@@ -61,6 +61,12 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 .view:not([data-tool="hand"]) .mk{pointer-events:none}
 .vbar button.on{outline:2px solid var(--fg)}
 @media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}main>*:not(#out),#out>*:not(.vwrap),.vbar{display:none!important}.vwrap{position:static}.view{height:auto;overflow:visible;border:0}.pg{width:100%!important;break-after:page}}
+.mk.err,.mk.warn,.mk.inf,.mk.xx{border:1px solid #d32f2f;border-radius:2px;background:rgba(229,57,53,.38)}
+.mk.warn{background:rgba(229,57,53,.24);border-style:dashed}
+.view[data-tool="del"] .mk,.view[data-tool="del"] .hl,.view[data-tool="del"] .cm{pointer-events:auto;cursor:pointer}
+.view[data-tool="del"] .ink{cursor:pointer}
+.view[data-tool="del"] .hl:hover,.view[data-tool="del"] .mk:hover,.view[data-tool="del"] .cm:hover{outline:2px solid #000}
+#pc{width:34px;height:28px;padding:0;border:0;background:none;cursor:pointer;vertical-align:middle}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -74,12 +80,12 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 <div class="chips" id="chips"></div>
 <button id="copy">Copy report</button>
 <h2>Marked drawing</h2>
-<div class="vwrap"><div class="vbar"><button data-tool="hand" class="on">Pan</button><button data-tool="hl">Highlight</button><button data-tool="oval">Circle</button><button data-tool="cloud">Cloud</button><button data-tool="pen">Pen</button><button data-tool="x">X</button><button data-tool="text">Note</button><button data-undo>Undo</button><button onclick="window.print()">Print</button><span>Zoom</span><button data-z="100">Fit</button><button data-z="200">200%</button><button data-z="300">300%</button><button data-z="450">450%</button><span>Yellow = checked · Red = problem. Click a finding or a mark to jump between them. To save the marked sheets, press Print and choose Save as PDF.</span></div><div class="view" id="view" data-tool="hand"></div></div>
+<div class="vwrap"><div class="vbar"><button data-tool="hand" class="on">Pan</button><button data-tool="hl">Highlight</button><button data-tool="oval">Circle</button><button data-tool="cloud">Cloud</button><button data-tool="pen">Pen</button><button data-tool="x">X</button><button data-tool="text">Note</button><button data-tool="del">Delete</button><label title="Pen colour">Pen colour <input type="color" id="pc" value="#d32f2f"></label><button data-undo>Undo</button><button onclick="window.print()">Print</button><span>Zoom</span><button data-z="100">Fit</button><button data-z="200">200%</button><button data-z="300">300%</button><button data-z="450">450%</button><span>Yellow = checked OK · Red = error, with a comment. Click a finding or a mark to jump between them. To save the marked sheets, press Print and choose Save as PDF.</span></div><div class="view" id="view" data-tool="hand"></div></div>
 <h2>Findings</h2><div id="finds"></div>
 <h2>Bar schedule read from the drawing</h2>
 <div class="scroll"><table id="tbl"></table></div>
 </section>
-<p class="note">Version 1 is tuned to the bar schedule layout (mark, diameter, multiplier, total Nr, bar length, total length, weight) and relies on the PDF having a text layer. Plan-callout checks are heuristic, so treat them as prompts to look, not verdicts. Not a substitute for engineer review.</p>
+<p class="note">Version 3 reads bar schedules, dimension chains, drawing numbers, dates and spelling from the PDF’s text layer, sheet by sheet. Plan-callout checks are heuristic, so treat them as prompts to look, not verdicts. Not a substitute for engineer review.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -104,10 +110,10 @@ async function readPdf(file){
   return pages;
 }
 
-function analyze(pages){
+function analyze(pages,pi,lo=0){
   const F=[];const add=(sev,title,detail=[],locs=[])=>F.push({sev,title,detail,locs});
   const B=(p,i)=>({p,x:i.x,y:i.y,w:i.w,h:i.h});
-  const find=(re,t,xx)=>{const o=[];PM.forEach((m,p)=>m.items.forEach(i=>{if(re.test(i.s))o.push({...B(p,i),t,xx});}));return o;};
+  const find=(re,t,xx)=>{const o=[];PM.forEach((m,p)=>{if(pi!=null&&p!==pi)return;m.items.forEach(i=>{if(re.test(i.s))o.push({...B(p,i),t,xx});});});return o;};
   const cell=(r,v,t)=>{const i=[...r.its].reverse().find(i=>i.s===String(v));return i?[{...B(r.p,i),t}]:[];};
   const lines=pages.flat();const flat=lines.join(" ").replace(/\s+/g," ");
   const bad=new Set();
@@ -116,11 +122,11 @@ function analyze(pages){
   const rows=new Map(),HM=/multipli/i.test(flat),rowRe2=/(?:^|\s)(\d{1,2}) (8|10|12|14|16|20|25|32)() (\d{1,4})((?: \d+(?:\.\d+)?){0,8}?) (\d{3,5}) (\d+(?:\.\d+)?) (\d+\.\d{2})(?=\s|$)/g;
   for(let li=0;li<lines.length;li++)for(const m of lines[li].matchAll(HM?rowRe:rowRe2)){
     const k=+m[1];if(rows.has(k))continue;
-    rows.set(k,{mark:k,dia:+m[2],mult:+m[3]||"\u2013",nr:+m[4],len:+m[6],tot:+m[7],wt:+m[8],p:LM[li].p,its:LM[li].its.filter(i=>i.o+i.s.length>m.index&&i.o<m.index+m[0].length)});
+    rows.set(k,{mark:k,dia:+m[2],mult:+m[3]||"\u2013",nr:+m[4],len:+m[6],tot:+m[7],wt:+m[8],gap:(m[5]||"").trim().split(/\s+/).filter(Boolean).map(Number),p:LM[li+lo].p,its:LM[li+lo].its.filter(i=>i.o+i.s.length>m.index&&i.o<m.index+m[0].length)});
   }
   const R=[...rows.values()].sort((a,b)=>a.mark-b.mark);
-  if(!R.length){add("error","Could not find a bar schedule","No rows in the expected layout were detected. The PDF may be scanned (no text layer) or use a different schedule layout.");return{F,R,bad};}
-  add("info",`Read ${R.length} schedule rows from ${pages.length} page(s)`);
+  if(!R.length&&0){add("error","Could not find a bar schedule","No rows in the expected layout were detected. The PDF may be scanned (no text layer) or use a different schedule layout.");return{F,R,bad};}
+  if(R.length)add("info",`Read ${R.length} schedule rows`);
   R.forEach(r=>PASS.push(...r.its.map(i=>B(r.p,i))));
   // marks sequence
   const maxM=Math.max(...R.map(r=>r.mark)),miss=[];
@@ -128,14 +134,16 @@ function analyze(pages){
   if(miss.length)add("warn","Bar marks missing from the schedule read","Marks not found: "+miss.join(", ")+". They may be missing from the drawing or not parsed.");
   // 2. row arithmetic
   const arith=[],al=[];
-  for(const r of R){const e=r.nr*r.len/1000;if(Math.abs(e-r.tot)>Math.max(.011,.002*r.tot)){bad.add(r.mark+"tot");al.push(...cell(r,r.tot,"= "+e.toFixed(2)+" m"));arith.push(`Bar ${r.mark}: ${r.nr} × ${r.len/1000} m = ${e.toFixed(2)} m, drawing says ${r.tot}`);}}
+  for(const r of R){const e=r.nr*r.len/1000;if(Math.abs(e-r.tot)>Math.max(.011,.002*r.tot)){bad.add(r.p+"/"+r.mark+"tot");al.push(...cell(r,r.tot,"= "+e.toFixed(2)+" m"));arith.push(`Bar ${r.mark}: ${r.nr} × ${r.len/1000} m = ${e.toFixed(2)} m, drawing says ${r.tot}`);}}
   if(arith.length)add("error","Total length ≠ Nr × bar length",arith,al);
+  const bl=[],bq=[];R.forEach(r=>{const s=r.gap.reduce((a,b)=>a+b,0),d=Math.abs(s-r.len);if(r.gap.length>1&&d>0&&d<=10){bl.push(`Bar ${r.mark}: bending dimensions add to ${s} mm, bar length says ${r.len} mm`);bq.push(...cell(r,r.len,"dims = "+s));}});
+  if(bl.length)add("error","Bending detail doesn’t add up to the bar length",bl,bq);
   // 3. unit weights
   const byD={};R.forEach(r=>(byD[r.dia]??=[]).push(r));
   for(const d in byD){
     const g=byD[d],u=g.map(r=>r.wt/(r.nr*r.len/1000)),mean=u.reduce((a,b)=>a+b)/u.length;
     const off=g.filter((r,i)=>Math.abs(u[i]-mean)>.01*mean);
-    if(off.length){off.forEach(r=>bad.add(r.mark+"wt"));add("error",`ø${d}: inconsistent unit weight`,off.map(r=>`Bar ${r.mark}: ${(r.wt/(r.nr*r.len/1000)).toFixed(3)} kg/m vs average ${mean.toFixed(3)}`),off.flatMap(r=>cell(r,r.wt)));}
+    if(off.length){off.forEach(r=>bad.add(r.p+"/"+r.mark+"wt"));add("error",`ø${d}: inconsistent unit weight`,off.map(r=>`Bar ${r.mark}: ${(r.wt/(r.nr*r.len/1000)).toFixed(3)} kg/m vs average ${mean.toFixed(3)}`),off.flatMap(r=>cell(r,r.wt)));}
     const th=UW[d];
     if(th&&Math.abs(mean-th)/th>.02){
       const sw=g.reduce((a,r)=>a+r.wt,0),st=g.reduce((a,r)=>a+r.nr*r.len/1000*th,0);
@@ -143,7 +151,7 @@ function analyze(pages){
     }
   }
   // 4. totals table
-  const si=flat.search(/SCHEDULE TOTAL/i),tail=si>=0?flat.slice(si):flat,T={};
+  const si=flat.search(/(SCHEDULE|BAR LIST) TOTAL/i),tail=si>=0?flat.slice(si):flat,T={};
   for(const m of tail.matchAll(/(?:^|\s)(8|10|12|14|16|20|25|32) (\d{1,5}) (\d+(?:\.\d+)?) (\d+\.\d{2})(?=\s|$)/g)){const d=+m[1];if(!T[d])T[d]={nr:+m[2],len:+m[3],wt:+m[4]};}
   const td=[];
   for(const d in T){const g=byD[d]||[],nr=g.reduce((a,r)=>a+r.nr,0),len=g.reduce((a,r)=>a+r.tot,0),wt=g.reduce((a,r)=>a+r.wt,0);
@@ -156,7 +164,7 @@ function analyze(pages){
     if(+gm[1]!==sn)td.push(`Grand total Nr: rows sum to ${sn}, drawing says ${gm[1]}`);
     if(Math.abs(sl-gm[2])>.1)td.push(`Grand total length: rows sum to ${sl.toFixed(2)} m, drawing says ${gm[2]}`);
     if(Math.abs(sw-gm[3])>.2)td.push(`Grand total weight: rows sum to ${sw.toFixed(2)} kg, drawing says ${gm[3]}`);}
-  if(td.length){const tl=[],hd=find(/SCHEDULE TOTAL/i)[0],tc=v=>{const x=hd&&PM[hd.p].items.find(i=>i.s===String(v)&&i.y<hd.y&&hd.y-i.y<140);if(x)tl.push(B(hd.p,x));};
+  if(td.length){const tl=[],hd=find(/(SCHEDULE|BAR LIST) TOTAL/i)[0],tc=v=>{const x=hd&&PM[hd.p].items.find(i=>i.s===String(v)&&i.y<hd.y&&hd.y-i.y<140);if(x)tl.push(B(hd.p,x));};
     for(const d in T){const g=byD[d]||[];if(g.reduce((s,r)=>s+r.nr,0)!==T[d].nr)tc(T[d].nr);if(Math.abs(g.reduce((s,r)=>s+r.tot,0)-T[d].len)>.05)tc(T[d].len);if(Math.abs(g.reduce((s,r)=>s+r.wt,0)-T[d].wt)>.1)tc(T[d].wt);}
     if(gm){if(+gm[1]!==R.reduce((s,r)=>s+r.nr,0))tc(gm[1]);if(Math.abs(R.reduce((s,r)=>s+r.tot,0)-gm[2])>.1)tc(gm[2]);if(Math.abs(R.reduce((s,r)=>s+r.wt,0)-gm[3])>.2)tc(gm[3]);}
     add("error","Schedule totals don’t match the rows",td,tl);}
@@ -189,12 +197,12 @@ function analyze(pages){
   if(orph.length&&ref.size>3)add("warn","Schedule bars with no plan or section callout found (heuristic)",orph.concat("They count toward the weight totals. Confirm each is shown on the drawing."),ol);
   // 6. title block and notes
   const dates={};(flat.match(/\b\d{2}\/\d{2}\/\d{4}\b/g)||[]).forEach(d=>dates[d]=(dates[d]||0)+1);
-  if(Object.keys(dates).length>1)add("warn","Different dates appear on the drawing",Object.entries(dates).map(([d,n])=>`${d} (${n}×)`).concat("Check that revision and issue dates are meant to differ."),Object.entries(dates).sort((a,b)=>b[1]-a[1]).slice(1).flatMap(([d])=>find(new RegExp(d))));
+  if(0)add("warn","Different dates appear on the drawing",Object.entries(dates).map(([d,n])=>`${d} (${n}×)`).concat("Check that revision and issue dates are meant to differ."),Object.entries(dates).sort((a,b)=>b[1]-a[1]).slice(1).flatMap(([d])=>find(new RegExp(d))));
   if(/FOR CONSTRUCTION/i.test(flat)&&/FOR APPROVAL/i.test(flat))add("warn","Conflicting status: “FOR CONSTRUCTION” and “FOR APPROVAL” both appear","Check the stamp, revision table and any “not for construction unless certified” note agree.",find(/FOR (CONSTRUCTION|APPROVAL)/i));
   const typos=[[/lenght/i,"Lenght → Length"],[/wieght/i,"Wieght → Weight"],[/dimention/i,"Dimention → Dimension"],[/reinforcment/i,"Reinforcment → Reinforcement"],[/diamter/i,"Diamter → Diameter"],[/multipli er/i,"\u201cMultipli er\u201d is split across two lines"],[/concreted/i,"Concreted \u2192 Concrete"],[/rebar form pile/i,"Form \u2192 From"],[/\byiel\b/i,"yiel \u2192 yield"]];
   const tf=typos.filter(([r])=>r.test(flat)).map(t=>t[1]);
   if(tf.length)add("info","Possible typos or label issues",tf,typos.filter(([r])=>r.test(flat)).flatMap(([r,t])=>find(r,t.split("\u2192").pop().trim(),1)));
-  if(/lateral/i.test(flat)&&/-\/-/.test(flat))add("warn","Concrete cover table has blank values (“-/-”)","Lateral cover appears unspecified. State it, and check cover against the exposure condition.",find(/-\/-/));
+  if(/(BEAM|SLAB)\s+C\d+(\/\d+)?\s+\d+\s+\d+\s+-\/-/.test(flat))add("warn","Concrete cover table has blank values (“-/-”)","Lateral cover appears unspecified. State it, and check cover against the exposure condition.",find(/-\/-/));
   const gl=[...new Set([...flat.matchAll(/GL ?\(([^)]*)\)/g)].map(m=>m[1].replace(/\s/g,"")))];
   if(gl.length>1)add("info","Several grid-line ranges are named",gl.map(g=>"GL("+g+")").concat("Confirm sheet titles, detail titles and the schedule heading refer to the same extent."));
   const h=flat.match(/BEAM (\S+) GL/i),ids=new Set((lines.filter(l=>/REIN/i.test(l)).join(" ").match(/\b\d{0,2}B\d+[a-z]?\b/gi)||[]).map(s=>s.toLowerCase()));
@@ -202,14 +210,72 @@ function analyze(pages){
   return{F,R,bad};
 }
 
+function analyzeAll(pages){
+  let off=0;const F=[],R=[],bad=new Set(),n=pages.length>1;
+  pages.forEach((pg,p)=>{const o=analyze([pg],p,off);off+=pg.length;o.F.forEach(f=>{if(n)f.title="Sheet "+(p+1)+": "+f.title;F.push(f);});R.push(...o.R);o.bad.forEach(b=>bad.add(b));});
+  docChecks(pages,F);
+  if(!R.length)F.push({sev:"info",title:"No bar schedule found",detail:"No rows in the expected layout were detected. The PDF may be scanned (no text layer) or use another layout.",locs:[]});
+  return{F,R,bad};
+}
+function docChecks(pages,F){
+  const add=(sev,title,detail=[],locs=[])=>F.push({sev,title,detail,locs});
+  const find=(re,p,t)=>{const o=[];PM.forEach((m,q)=>{if(p!=null&&q!==p)return;m.items.forEach(i=>{if(re.test(i.s))o.push({p:q,x:i.x,y:i.y,w:i.w,h:i.h,t});});});return o;};
+  const txt=pages.map(pg=>pg.join(" ").replace(/\s+/g," "));
+  // drawing numbers and revisions
+  const dn=txt.map(t=>t.match(/\b([A-Z]{2,5}-[A-Z]{2}-[A-Z]{2}-(\d{3,5})-(\d))\b/)||[]),e=[],l=[];
+  dn.forEach((d,p)=>{if(!d[0])return;let ok=true;
+    const bad=[...new Set([...txt[p].matchAll(/\bST-(\d{3,5})\b/g)].map(m=>m[1]).filter(r=>r!==d[2]))],rv=Math.max(-1,...[...txt[p].matchAll(/(?:^|\s)(\d) (?:FOR [A-Z]+|REVISED) \d{2}\/\d{2}\/\d{4}/g)].map(m=>+m[1]));
+    if(bad.length){ok=false;e.push(`Sheet ${p+1} is ${d[1]}, but detail tags say ST-${bad.join(", ST-")}`);bad.forEach(b=>l.push(...find(new RegExp("ST-"+b),p,"ST-"+d[2]+"?")));}
+    if(rv>=0&&rv!==+d[3]){ok=false;e.push(`Sheet ${p+1}: drawing number ends -${d[3]}, but the latest revision is ${rv}`);l.push(...find(new RegExp(d[1]),p,"rev "+rv+"?"));}
+    if(ok)PASS.push(...find(new RegExp(d[1]),p));});
+  if(e.length)add("error","Drawing number problems",e,l);else if(dn.some(d=>d[0]))add("info","Drawing numbers match their detail tags and revisions");
+  const ns=dn.map(d=>+d[2]).filter(n=>!isNaN(n));
+  if(ns.some((n,i)=>i&&n!==ns[i-1]+1))add("warn","Drawing numbers are not consecutive",ns.join(", "));
+  // member name: title block vs detail title
+  txt.forEach((t,p)=>{const u=[...new Set([...t.matchAll(/\b(COLUMN|FOOTING|WALL|BEAM) ([A-Z0-9a-z]+) REIN/g)].map(x=>x[1]+" "+x[2]))];
+    if(u.length>1)add("error",`Sheet ${p+1}: member name differs between title block and detail`,u,find(/(COLUMN|FOOTING|WALL|BEAM) [A-Z0-9a-z]+( REIN|$)/,p,"same name?"));});
+  // project reference
+  const pr={};txt.forEach((t,p)=>(t.match(/\bP[A-Z]?\d{5}\b/g)||[]).forEach(r=>pr[r]=(pr[r]||0)+1));
+  const pk=Object.keys(pr).sort((a,b)=>pr[b]-pr[a]);
+  if(pk.length>1)add("error","Project reference differs between sheets",pk.map(k=>`${k} (${pr[k]}×)`),pk.slice(1).flatMap(k=>find(new RegExp(k),null,"?")));
+  else if(pk.length)PASS.push(...find(new RegExp(pk[0])));
+  // dates
+  const ds={};txt.forEach(t=>(t.match(/\b\d{2}\/\d{2}\/\d{4}\b/g)||[]).forEach(d=>ds[d]=(ds[d]||0)+1));
+  const dk=Object.keys(ds).sort((a,b)=>ds[b]-ds[a]),inv=dk.filter(d=>{const[a,b,c]=d.split("/").map(Number),x=new Date(c,b-1,a);return x.getMonth()!==b-1||x.getDate()!==a;});
+  if(inv.length)add("error","Invalid date",inv,inv.flatMap(d=>find(new RegExp(d),null,"not a real date")));
+  if(dk.length>1)add("error","Dates differ across the drawing set",dk.map(d=>`${d} (${ds[d]}×)`),dk.slice(1).flatMap(d=>find(new RegExp(d),null,"date?")));
+  else if(dk.length&&!inv.length)PASS.push(...find(new RegExp(dk[0])));
+  // spelling by consistency
+  const W=new Map();PM.forEach((m,p)=>m.items.forEach(i=>(i.s.match(/[A-Za-z]{4,}/g)||[]).forEach(w=>{const k=w.toLowerCase(),o=W.get(k);if(o)o.n++;else W.set(k,{n:1,k,i,p});})));
+  const d1=(a,b)=>{const la=a.length,lb=b.length;if(a===b||Math.abs(la-lb)>1)return false;let i=0;while(i<la&&i<lb&&a[i]===b[i])i++;if(la===lb)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));const[s,g]=la<lb?[a,b]:[b,a];return s.slice(i)===g.slice(i+1);};
+  const fr=[...W.values()].filter(o=>o.n>=2),sp=[];
+  W.forEach(o=>{if(o.n!==1||o.k.length<5)return;const f=fr.find(q=>!q.k.startsWith(o.k)&&!o.k.startsWith(q.k)&&d1(o.k,q.k));if(f)sp.push({o,f});});
+  if(sp.length)add("warn","Possible spelling mistakes",sp.map(({o,f})=>`“${o.k}” appears once, “${f.k}” appears ${f.n}×`),sp.map(({o,f})=>({p:o.p,x:o.i.x,y:o.i.y,w:o.i.w,h:o.i.h,t:f.k+"?"})));
+  // column schedule vs plan labels
+  txt.forEach((t,p)=>{const cs=[...t.matchAll(/\b([A-Z]{1,2}\d+[A-Z]?) (\d{1,3}) (\d{2,4}x\d{2,4}) [A-Z]\d{2}\/\d{2}\b/g)];if(!cs.length)return;
+    const cnt={};for(const m of t.matchAll(/\b([A-Z]{1,2}\d+[A-Z]?) \((\d{2,4}x\d{2,4})\)/g))cnt[m[1]+" "+m[2]]=(cnt[m[1]+" "+m[2]]||0)+1;
+    const er=[],lc=[];for(const m of cs){const n=cnt[m[1]+" "+m[3]]||0,at=find(new RegExp("^"+m[1]+"$"),p);if(n!==+m[2]){er.push(`${m[1]} (${m[3]}): schedule says ${m[2]}, plan shows ${n}`);lc.push(...at.map(x=>({...x,t:"plan: "+n})));}else PASS.push(...at);}
+    if(er.length)add("error",`Sheet ${p+1}: column schedule doesn’t match the plan`,er,lc);else add("info",`Sheet ${p+1}: column schedule quantities match the plan labels`);});
+  // dimension chains
+  const lone=pages.map(()=>new Map()),chains=[];
+  LM.forEach(L=>{const T=[];L.its.forEach(i=>i.s.split(" ").forEach(s=>{if(/^\d{2,5}$/.test(s))T.push({v:+s,i});}));if(T.length===1)lone[L.p].set(T[0].v,T[0].i);else if(T.length>=3)chains.push({p:L.p,T});});
+  const de=[],dl=[];
+  chains.forEach(({p,T})=>{const M=T.reduce((a,b)=>b.v>a.v?b:a),rest=T.filter(t=>t!==M),sum=rest.reduce((a,t)=>a+t.v,0),all=sum+M.v,B=i=>({p,x:i.x,y:i.y,w:i.w,h:i.h});
+    let ok=sum===M.v||lone[p].has(all);
+    for(let a=0;a<rest.length&&!ok;a++){let s=0;for(let b=a;b<rest.length;b++){s+=rest[b].v;if(b>a&&s===M.v){ok=true;break;}}}
+    if(ok){T.forEach(t=>PASS.push(B(t.i)));if(lone[p].has(all))PASS.push(B(lone[p].get(all)));return;}
+    if(Math.abs(sum-M.v)/M.v<=.1){de.push(`Sheet ${p+1}: ${rest.map(t=>t.v).join(" + ")} = ${sum}, but ${M.v} is written`);dl.push({...B(M.i),t:"= "+sum+"?"});}
+    else{const n=[...lone[p]].find(([v])=>Math.abs(v-all)/all<=.015);if(n){de.push(`Sheet ${p+1}: ${T.map(t=>t.v).join(" + ")} = ${all}, but ${n[0]} is written`);dl.push({...B(n[1]),t:"= "+all+"?"});}}});
+  if(de.length)add("error","Dimension chain doesn’t add up",de,dl);else if(chains.length)add("info","Dimension chains that could be read add up");
+}
 function render({F,R,bad}){
   const ord={error:0,warn:1,info:2},label={error:"Error",warn:"Check",info:"Note"};
   F.sort((a,b)=>ord[a.sev]-ord[b.sev]);
   const n=s=>F.filter(f=>f.sev===s).length;
   $("#chips").innerHTML=["error","warn","info"].map(s=>`<span class="chip ${s}">${n(s)} ${label[s].toLowerCase()}${n(s)===1?"":"s"}</span>`).join("");
   $("#finds").innerHTML=F.map((f,i)=>{const d=[].concat(f.detail);return`<details data-i="${i}" class="${f.sev}"${f.sev!=="info"?" open":""}><summary><span class="tag">#${i+1} ${label[f.sev]}</span>${esc(f.title)}${f.locs.length?` <small>· marked on drawing (${f.locs.length})</small>`:""}</summary>${d.length?"<ul>"+d.map(x=>`<li>${esc(x)}</li>`).join("")+"</ul>":""}</details>`}).join("");
-  const c=(r,k,v)=>`<td class="${bad.has(r.mark+k)?"bad":""}">${v}</td>`;
-  $("#tbl").innerHTML="<tr><th>Mark</th><th>ø</th><th>Mult.</th><th>Nr</th><th>Length mm</th><th>Total m</th><th>Weight kg</th></tr>"+R.map(r=>`<tr><td>${r.mark}</td><td>${r.dia}</td><td>${r.mult}</td><td>${r.nr}</td><td>${r.len}</td>${c(r,"tot",r.tot)}${c(r,"wt",r.wt)}</tr>`).join("");
+  const c=(r,k,v)=>`<td class="${bad.has(r.p+"/"+r.mark+k)?"bad":""}">${v}</td>`;
+  $("#tbl").innerHTML="<tr><th>Sheet</th><th>Mark</th><th>ø</th><th>Mult.</th><th>Nr</th><th>Length mm</th><th>Total m</th><th>Weight kg</th></tr>"+R.map(r=>`<tr><td>${r.p+1}</td><td>${r.mark}</td><td>${r.dia}</td><td>${r.mult}</td><td>${r.nr}</td><td>${r.len}</td>${c(r,"tot",r.tot)}${c(r,"wt",r.wt)}</tr>`).join("");
   REPORT=F.map(f=>`[${label[f.sev]}] ${f.title}\n`+[].concat(f.detail).map(x=>"  - "+x).join("\n")).join("\n\n");
   $("#out").hidden=false;drawMarks(F).catch(e=>{$("#view").textContent="Couldn’t draw the pages: "+(e&&e.message||e);});
 }
@@ -226,7 +292,7 @@ async function drawMarks(F){
       const d=document.createElement("div");d.className="mk "+SC[f.sev]+(l.xx?" xx":"");d.dataset.f=i;d.dataset.n=i+1;d.title="#"+(i+1)+" "+f.title;
       d.style.cssText=`left:${(vx-4)/vp.width*100}%;top:${(vy-hh*.85)/vp.height*100}%;width:${(Math.max(l.w*vp.scale,10)+8)/vp.width*100}%;height:${hh/vp.height*100}%`;
       w.appendChild(d);}));
-    PASS.filter(l=>l.p===p).forEach(l=>hl(w,vp,l));F.forEach(f=>f.locs.filter(l=>l.p===p&&l.t).forEach(l=>lab(w,vp,l)));
+    PASS.filter(l=>l.p===p).forEach(l=>hl(w,vp,l));F.forEach(f=>f.locs.filter(l=>l.p===p).forEach((l,j)=>{const t=l.t||(j===0?f.title.replace(/^Sheet \d+: /,""):"");if(t)lab(w,vp,{...l,t});}));
   }
 }
 document.addEventListener("click",e=>{
@@ -241,11 +307,12 @@ const lab=(w,vp,l)=>{const [vx,vy]=vp.convertToViewportPoint(l.x,l.y),d=document
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tool]");if(t){TOOL=t.dataset.tool;$("#view").dataset.tool=TOOL;document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("on",b===t));}
   if(e.target.closest("[data-undo]")){const x=INK.pop();if(x)x.remove();}});
 $("#view").addEventListener("pointerdown",e=>{
+  if(TOOL==="del"){const t=e.target.closest(".mk,.hl,.cm,svg.ink *");if(t)t.remove();return;}
   const s=e.target.closest("svg.ink");if(!s||TOOL==="hand")return;e.preventDefault();
   const W=s.viewBox.baseVal.width,H=s.viewBox.baseVal.height,r=s.getBoundingClientRect(),P=ev=>[(ev.clientX-r.left)/r.width*W,(ev.clientY-r.top)/r.height*H],[x0,y0]=P(e);
-  const mk=(n,a)=>{const el=document.createElementNS(NS,n);for(const k in a)el.setAttribute(k,a[k]);s.appendChild(el);INK.push(el);return el;};
+  const mk=(n,a)=>{const el=document.createElementNS(NS,n);for(const k in a)el.setAttribute(k,a[k]);if(a.class!=="h")el.style.stroke=$("#pc").value;s.appendChild(el);INK.push(el);return el;};
   if(TOOL==="x"){const z=W*.008;mk("path",{d:`M${x0-z} ${y0-z}L${x0+z} ${y0+z}M${x0+z} ${y0-z}L${x0-z} ${y0+z}`});return;}
-  if(TOOL==="text"){const d=document.createElement("div");d.className="cm man";d.contentEditable="true";d.style.cssText=`left:${x0/W*100}%;top:${y0/H*100}%`;d.textContent="Comment";s.parentElement.appendChild(d);INK.push(d);setTimeout(()=>{d.focus();document.getSelection().selectAllChildren(d);},0);return;}
+  if(TOOL==="text"){const d=document.createElement("div");d.className="cm man";d.contentEditable="true";d.style.color=$("#pc").value;d.style.cssText=`left:${x0/W*100}%;top:${y0/H*100}%`;d.textContent="Comment";s.parentElement.appendChild(d);INK.push(d);setTimeout(()=>{d.focus();document.getSelection().selectAllChildren(d);},0);return;}
   const el=TOOL==="pen"?mk("path",{d:`M${x0} ${y0}`}):TOOL==="hl"?mk("rect",{class:"h"}):TOOL==="oval"?mk("ellipse",{}):mk("rect",{rx:W*.01,"stroke-dasharray":"10 6"});
   s.setPointerCapture(e.pointerId);
   const mv=ev=>{const[x,y]=P(ev);if(TOOL==="pen")el.setAttribute("d",el.getAttribute("d")+`L${x} ${y}`);else if(TOOL==="oval"){el.setAttribute("cx",(x0+x)/2);el.setAttribute("cy",(y0+y)/2);el.setAttribute("rx",Math.abs(x-x0)/2);el.setAttribute("ry",Math.abs(y-y0)/2);}else{el.setAttribute("x",Math.min(x,x0));el.setAttribute("y",Math.min(y,y0));el.setAttribute("width",Math.abs(x-x0));el.setAttribute("height",Math.abs(y-y0));}};
@@ -257,7 +324,7 @@ async function run(file){PM.length=0;LM.length=0;PASS.length=0;INK.length=0;
   try{
     const pages=await readPdf(file);
     if(!pages.flat().length){$("#status").textContent="This PDF has no text layer (probably a scan). Version 1 can’t read it.";return;}
-    render(analyze(pages));$("#status").textContent="Checked "+file.name+".";
+    render(analyzeAll(pages));$("#status").textContent="Checked "+file.name+".";
   }catch(e){$("#status").textContent="Couldn’t read that file: "+(e&&e.message||e);}
 }
 $("#file").addEventListener("change",e=>e.target.files[0]&&run(e.target.files[0]));

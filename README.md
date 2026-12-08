@@ -18,11 +18,14 @@ The PDF is read in the browser with pdf.js and is never uploaded anywhere.
 
 You can also open `index.html` directly in a browser. An internet connection is needed to load pdf.js (cdnjs) and the handwriting font (Google Fonts).
 
-## Current checks (version 2)
+## Current checks (version 3)
 
 - Bar schedule: Nr x length = total length, unit weights, per-diameter and grand totals, missing bar marks
 - Plan callouts: lengths not in the schedule, callouts without a quantity, schedule bars with no callout (heuristic)
 - Title block and notes: conflicting dates or status, blank cover values, typos, levels with 3 decimals
 
-Not yet checked: dimension chains, cross-sheet consistency, scanned PDFs (no text layer).
+- Dimension chains (parts add up to the overall), drawing numbers vs detail tags and revision, member names, project reference, dates (valid and consistent across sheets), column schedule vs plan labels, spelling by consistency across the set
+- Markup: yellow = checked OK, red = error with a comment; Delete tool and pen colour picker
+
+Not yet checked: scanned PDFs (no text layer) and geometry that is not in the text layer.
 Not a substitute for engineer review.
