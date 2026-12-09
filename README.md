@@ -6,6 +6,8 @@ A browser-only tool that checks construction shop drawings (PDF) and marks them 
 - Red circle / X with a comment = problem found
 - Manual tools: highlight, circle, cloud, pen, X, note, undo
 - Full screen button for the drawing viewer (Esc to exit)
+- Zoom: Ctrl + mouse wheel (or trackpad pinch) on a computer, two-finger pinch on a tablet or phone; Fit button resets the view
+- Responsive layout for computer, tablet and phone
 - Download PDF (marked sheets plus a findings page) or Download HTML (a single self-contained report file) once the check is done
 
 The PDF is read in the browser with pdf.js and is never uploaded anywhere.
