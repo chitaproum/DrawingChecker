@@ -72,6 +72,7 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 .view{touch-action:pan-x pan-y;overscroll-behavior:contain}.ink{touch-action:none}
 @media (max-width:640px){main{padding:12px 8px 32px}h1{font-size:20px}button{padding:6px 10px;font-size:14px}.vbar{gap:4px}.view{height:50vh}.drop{padding:22px 10px}th,td{padding:5px 6px}.cm{font-size:14px}}
 @media (min-width:1100px){main{max-width:1200px}.view{height:64vh}}
+.view.grab,.view.grab *{cursor:grabbing!important}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -85,7 +86,7 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 <div class="chips" id="chips"></div>
 <button id="copy">Copy report</button> <button id="dlpdf">Download PDF</button> <button id="dlhtml">Download HTML</button>
 <h2>Marked drawing</h2>
-<div class="vwrap"><div class="vbar"><button data-tool="hand" class="on">Pan</button><button data-tool="hl">Highlight</button><button data-tool="oval">Circle</button><button data-tool="cloud">Cloud</button><button data-tool="pen">Pen</button><button data-tool="x">X</button><button data-tool="text">Note</button><button data-tool="del">Delete</button><label title="Pen colour">Pen colour <input type="color" id="pc" value="#d32f2f"></label><button data-undo>Undo</button><button id="fsb">Full screen</button><button id="fit">Fit</button><span>Yellow = checked OK · Red = error, with a comment. Ctrl + scroll (computer) or pinch with two fingers (touch) to zoom. Click a finding or a mark to jump between them. To save the marked sheets, use Download PDF or Download HTML.</span></div><div class="view" id="view" data-tool="hand"></div></div>
+<div class="vwrap"><div class="vbar"><button data-tool="hand" class="on">Pan</button><button data-tool="hl">Highlight</button><button data-tool="oval">Circle</button><button data-tool="cloud">Cloud</button><button data-tool="pen">Pen</button><button data-tool="x">X</button><button data-tool="text">Note</button><button data-tool="del">Delete</button><label title="Pen colour">Pen colour <input type="color" id="pc" value="#d32f2f"></label><button data-undo>Undo</button><button id="fsb">Full screen</button><button id="fit">Fit</button><span>Yellow = checked OK · Red = error, with a comment. Ctrl + scroll (computer) or pinch with two fingers (touch) to zoom. Hold the mouse wheel button and drag to pan. Click a finding or a mark to jump between them. To save the marked sheets, use Download PDF or Download HTML.</span></div><div class="view" id="view" data-tool="hand"></div></div>
 <h2>Findings</h2><div id="finds"></div>
 <h2>Bar schedule read from the drawing</h2>
 <div class="scroll"><table id="tbl"></table></div>
@@ -312,7 +313,7 @@ const hl=(w,vp,l)=>{const [vx,vy]=vp.convertToViewportPoint(l.x,l.y),hh=Math.max
 const lab=(w,vp,l)=>{const [vx,vy]=vp.convertToViewportPoint(l.x,l.y),d=document.createElement("div");d.className="cm";d.textContent=l.t;d.style.cssText=`left:${(vx+Math.max(l.w*vp.scale,10)+10)/vp.width*100}%;top:${(vy-Math.max(l.h*vp.scale,10)*1.6)/vp.height*100}%`;w.appendChild(d);};
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tool]");if(t){TOOL=t.dataset.tool;$("#view").dataset.tool=TOOL;document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("on",b===t));}
   if(e.target.closest("[data-undo]")){const x=INK.pop();if(x)x.remove();}});
-$("#view").addEventListener("pointerdown",e=>{
+$("#view").addEventListener("pointerdown",e=>{if(e.button===1)return;
   if(TOOL==="del"){if(!e.isPrimary)return;const t=e.target.closest(".mk,.hl,.cm,svg.ink *");if(t)t.remove();return;}
   if(!e.isPrimary)return;
   const s=e.target.closest("svg.ink");if(!s||TOOL==="hand")return;e.preventDefault();
@@ -370,6 +371,14 @@ $("#fsb").onclick=fs;$("#dlpdf").onclick=dlPDF;$("#dlhtml").onclick=dlHTML;
 let Z=100,INKT=0,PINCH=0,pd=0;
 function setZ(nz,cx,cy){const v=$("#view");nz=Math.min(800,Math.max(100,nz));if(nz===Z)return;const r=v.getBoundingClientRect(),px=cx==null?r.width/2:cx-r.left,py=cy==null?r.height/2:cy-r.top,f=nz/Z,sx=v.scrollLeft+px,sy=v.scrollTop+py;Z=nz;document.querySelectorAll(".pg").forEach(p=>p.style.width=Z+"%");v.scrollLeft=sx*f-px;v.scrollTop=sy*f-py;}
 $("#fit").onclick=()=>{setZ(100);$("#view").scrollTo(0,0);};
+(()=>{const v=$("#view");let p=null;
+  v.addEventListener("pointerdown",e=>{if(e.button!==1)return;e.preventDefault();p={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop};v.setPointerCapture(e.pointerId);v.classList.add("grab");});
+  v.addEventListener("pointermove",e=>{if(!p)return;v.scrollLeft=p.l-(e.clientX-p.x);v.scrollTop=p.t-(e.clientY-p.y);});
+  const end=()=>{if(p){p=null;v.classList.remove("grab");}};
+  v.addEventListener("pointerup",end);v.addEventListener("pointercancel",end);
+  v.addEventListener("mousedown",e=>{if(e.button===1)e.preventDefault();});
+  v.addEventListener("auxclick",e=>{if(e.button===1)e.preventDefault();});
+})();
 $("#view").addEventListener("wheel",e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();setZ(Z*(e.deltaY<0?1.1:1/1.1),e.clientX,e.clientY);},{passive:false});
 const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),tmid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2];
 $("#view").addEventListener("touchstart",e=>{if(e.touches.length===2){pd=tdist(e.touches);PINCH=1;if(TOOL!=="hand"&&Date.now()-INKT<500){const x=INK.pop();if(x)x.remove();}}},{passive:true});
