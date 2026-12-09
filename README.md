@@ -5,7 +5,8 @@ A browser-only tool that checks construction shop drawings (PDF) and marks them 
 - Yellow highlight = item read and checked
 - Red circle / X with a comment = problem found
 - Manual tools: highlight, circle, cloud, pen, X, note, undo
-- Print button -> "Save as PDF" to keep the marked sheets
+- Full screen button for the drawing viewer (Esc to exit)
+- Download PDF (marked sheets plus a findings page) or Download HTML (a single self-contained report file) once the check is done
 
 The PDF is read in the browser with pdf.js and is never uploaded anywhere.
 
@@ -18,7 +19,7 @@ The PDF is read in the browser with pdf.js and is never uploaded anywhere.
 
 You can also open `index.html` directly in a browser. An internet connection is needed to load pdf.js (cdnjs) and the handwriting font (Google Fonts).
 
-## Current checks (version 3)
+## Current checks (version 4)
 
 - Bar schedule: Nr x length = total length, unit weights, per-diameter and grand totals, missing bar marks
 - Plan callouts: lengths not in the schedule, callouts without a quantity, schedule bars with no callout (heuristic)

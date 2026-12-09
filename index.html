@@ -67,6 +67,8 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 .view[data-tool="del"] .ink{cursor:pointer}
 .view[data-tool="del"] .hl:hover,.view[data-tool="del"] .mk:hover,.view[data-tool="del"] .cm:hover{outline:2px solid #000}
 #pc{width:34px;height:28px;padding:0;border:0;background:none;cursor:pointer;vertical-align:middle}
+.vwrap.fs{position:fixed;inset:0;z-index:50;padding:8px;box-sizing:border-box;background:var(--bg);display:flex;flex-direction:column}
+.vwrap.fs .view{flex:1;height:auto}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -78,9 +80,9 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 <div id="status"></div>
 <section id="out" hidden>
 <div class="chips" id="chips"></div>
-<button id="copy">Copy report</button>
+<button id="copy">Copy report</button> <button id="dlpdf">Download PDF</button> <button id="dlhtml">Download HTML</button>
 <h2>Marked drawing</h2>
-<div class="vwrap"><div class="vbar"><button data-tool="hand" class="on">Pan</button><button data-tool="hl">Highlight</button><button data-tool="oval">Circle</button><button data-tool="cloud">Cloud</button><button data-tool="pen">Pen</button><button data-tool="x">X</button><button data-tool="text">Note</button><button data-tool="del">Delete</button><label title="Pen colour">Pen colour <input type="color" id="pc" value="#d32f2f"></label><button data-undo>Undo</button><button onclick="window.print()">Print</button><span>Zoom</span><button data-z="100">Fit</button><button data-z="200">200%</button><button data-z="300">300%</button><button data-z="450">450%</button><span>Yellow = checked OK · Red = error, with a comment. Click a finding or a mark to jump between them. To save the marked sheets, press Print and choose Save as PDF.</span></div><div class="view" id="view" data-tool="hand"></div></div>
+<div class="vwrap"><div class="vbar"><button data-tool="hand" class="on">Pan</button><button data-tool="hl">Highlight</button><button data-tool="oval">Circle</button><button data-tool="cloud">Cloud</button><button data-tool="pen">Pen</button><button data-tool="x">X</button><button data-tool="text">Note</button><button data-tool="del">Delete</button><label title="Pen colour">Pen colour <input type="color" id="pc" value="#d32f2f"></label><button data-undo>Undo</button><button id="fsb">Full screen</button><span>Zoom</span><button data-z="100">Fit</button><button data-z="200">200%</button><button data-z="300">300%</button><button data-z="450">450%</button><span>Yellow = checked OK · Red = error, with a comment. Click a finding or a mark to jump between them. To save the marked sheets, use Download PDF or Download HTML.</span></div><div class="view" id="view" data-tool="hand"></div></div>
 <h2>Findings</h2><div id="finds"></div>
 <h2>Bar schedule read from the drawing</h2>
 <div class="scroll"><table id="tbl"></table></div>
@@ -88,6 +90,7 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 <p class="note">Version 3 reads bar schedules, dimension chains, drawing numbers, dates and spelling from the PDF’s text layer, sheet by sheet. Plan-callout checks are heuristic, so treat them as prompts to look, not verdicts. Not a substitute for engineer review.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -319,7 +322,48 @@ $("#view").addEventListener("pointerdown",e=>{
   const up=()=>{s.removeEventListener("pointermove",mv);s.removeEventListener("pointerup",up);};
   s.addEventListener("pointermove",mv);s.addEventListener("pointerup",up);
 });
-async function run(file){PM.length=0;LM.length=0;PASS.length=0;INK.length=0;
+let FN="";const BASE=()=>FN||"drawing";
+const vw=()=>document.querySelector(".vwrap");
+function fs(){const v=vw(),on=!v.classList.contains("fs");v.classList.toggle("fs",on);if(on){if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen();$("#fsb").textContent=on?"Exit full screen":"Full screen";}
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement){vw().classList.remove("fs");$("#fsb").textContent="Full screen";}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&vw().classList.contains("fs")){vw().classList.remove("fs");$("#fsb").textContent="Full screen";}});
+const dl=(name,blob)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+async function composite(pg){
+  const cv=pg.querySelector("canvas"),W=cv.width,H=cv.height,o=document.createElement("canvas");o.width=W;o.height=H;
+  const x=o.getContext("2d"),k=W/pg.getBoundingClientRect().width,R=el=>[parseFloat(el.style.left)/100*W,parseFloat(el.style.top)/100*H,parseFloat(el.style.width)/100*W,parseFloat(el.style.height)/100*H];
+  x.drawImage(cv,0,0);x.globalCompositeOperation="multiply";x.fillStyle="#fff200";
+  pg.querySelectorAll(".hl").forEach(e=>{const[a,b,c,d]=R(e);x.fillRect(a,b,c,d);});
+  x.globalCompositeOperation="source-over";
+  pg.querySelectorAll(".mk").forEach(e=>{const[a,b,c,d]=R(e);x.fillStyle="rgba(229,57,53,.38)";x.fillRect(a,b,c,d);x.strokeStyle="#d32f2f";x.lineWidth=1.5*k;x.strokeRect(a,b,c,d);});
+  const s=pg.querySelector("svg.ink");
+  if(s&&s.childElementCount){const c=s.cloneNode(true);c.setAttribute("width",W);c.setAttribute("height",H);
+    c.querySelectorAll("*").forEach(e=>{if(e.classList.contains("h")){e.setAttribute("fill","#fff200");e.setAttribute("opacity",".6");e.setAttribute("stroke","none");}else{e.setAttribute("fill","none");e.setAttribute("stroke",e.style.stroke||"#d32f2f");e.setAttribute("stroke-width",2.5*k);}});
+    const im=new Image();await new Promise(r=>{im.onload=r;im.onerror=r;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(c));});x.drawImage(im,0,0,W,H);}
+  x.textBaseline="top";
+  pg.querySelectorAll(".cm").forEach(e=>{const[a,b]=R(e);x.font=`600 ${16*k}px Caveat,"Segoe Print",cursive`;x.fillStyle=e.style.color||"#d32f2f";x.strokeStyle="#fff";x.lineWidth=3*k;x.strokeText(e.textContent,a,b);x.fillText(e.textContent,a,b);});
+  return o;
+}
+async function dlPDF(){
+  if(!(window.jspdf&&jspdf.jsPDF)){$("#status").textContent="The PDF library didn’t load. Check your connection and try again.";return;}
+  $("#status").textContent="Building PDF…";let doc=null;
+  try{
+    for(const pg of document.querySelectorAll(".pg")){const c=await composite(pg),W=c.width,H=c.height,o=W>H?"l":"p";
+      if(!doc)doc=new jspdf.jsPDF({orientation:o,unit:"px",format:[W,H],compress:true});else doc.addPage([W,H],o);
+      doc.addImage(c.toDataURL("image/jpeg",.88),"JPEG",0,0,W,H);}
+    doc.addPage("a4","p");doc.setFontSize(16);doc.text("Drawing check findings",30,40);doc.setFontSize(9);
+    const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight();let y=64;
+    REPORT.replace(/[^\x00-\xFF]/g,c=>({"\u2260":"!=","\u2192":"->","\u2019":"'","\u201c":"\"","\u201d":"\""})[c]||"?").split("\n").forEach(ln=>doc.splitTextToSize(ln,pw-60).forEach(t=>{if(y>ph-30){doc.addPage("a4","p");y=40;}doc.text(t,30,y);y+=12;}));
+    dl(BASE()+"-checked.pdf",doc.output("blob"));$("#status").textContent="PDF ready.";
+  }catch(e){$("#status").textContent="Couldn’t build the PDF: "+(e&&e.message||e);}
+}
+function dlHTML(){
+  const css=document.querySelector("style").textContent.replace(/@media print\{[\s\S]*?\}\}\n/,"");
+  const pgs=[...document.querySelectorAll(".pg")].map(pg=>{const c=pg.cloneNode(true),im=document.createElement("img");im.src=pg.querySelector("canvas").toDataURL("image/jpeg",.85);c.querySelector("canvas").replaceWith(im);c.querySelectorAll("[contenteditable]").forEach(e=>e.removeAttribute("contenteditable"));c.style.width="100%";return c.outerHTML;}).join("");
+  const h=`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Check report: ${esc(BASE())}</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap"><style>${css}.pg img{width:100%;display:block}.pg{break-after:page}</style></head><body><main><h1>Check report: ${esc(BASE())}</h1><div class="chips">${$("#chips").innerHTML}</div><h2>Marked drawing</h2>${pgs}<h2>Findings</h2>${$("#finds").innerHTML}<h2>Bar schedule</h2><div class="scroll"><table>${$("#tbl").innerHTML}</table></div></main></body></html>`;
+  dl(BASE()+"-checked.html",new Blob([h],{type:"text/html"}));
+}
+$("#fsb").onclick=fs;$("#dlpdf").onclick=dlPDF;$("#dlhtml").onclick=dlHTML;
+async function run(file){FN=file.name.replace(/\.pdf$/i,"");PM.length=0;LM.length=0;PASS.length=0;INK.length=0;
   $("#out").hidden=true;$("#status").textContent="Reading "+file.name+"…";
   try{
     const pages=await readPdf(file);
