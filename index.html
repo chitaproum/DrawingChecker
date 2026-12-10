@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Drawing Checker</title>
-<meta name="claude:search" content="Drawing Checker is a browser tool for reviewing construction drawings. Upload a PDF reinforcement shop drawing and it extracts the bar schedule, recomputes lengths, totals and weights, cross-checks plan callouts and title-block details, and lists errors and warnings, marking the drawing up like a hand-checked set: yellow highlights for checked items, red circles and comments for problems, plus pen, highlighter and note tools. Similar to a rebar schedule checker or drawing QA tool.">
+<meta name="claude:search" content="Drawing Checker is a browser tool for reviewing construction drawings and documents. Supports Read/View Only (Presentation and Book modes), Checking Drawing (Architect, Structure, MEP), and Checking Document with full markup tools.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=JetBrains+Mono:wght@600&family=Oswald:wght@600&display=swap">
 <style>
@@ -81,9 +81,9 @@ body.locked #lock {
   overflow: hidden;
 }
 
-/* ================= TOP GLOBAL BAR ================= */
+/* ================= TOP GLOBAL BAR & 3 MAIN MENUS ================= */
 .topbar {
-  height: 52px;
+  height: 54px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
   padding: 0 16px;
@@ -92,7 +92,7 @@ body.locked #lock {
   justify-content: space-between;
   gap: 12px;
   flex-shrink: 0;
-  z-index: 25;
+  z-index: 35;
 }
 
 .brand {
@@ -113,17 +113,110 @@ body.locked #lock {
   letter-spacing: 0.4px;
 }
 
+/* 3 Main Menus Bar */
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.nav-item {
+  position: relative;
+}
+
+.nav-btn {
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: 0.14s ease;
+}
+
+.nav-btn:hover { background: #e2e8f066; }
+
+.nav-btn.active {
+  background: var(--bg-surface);
+  color: var(--primary);
+  border-color: #cbd5e1;
+  box-shadow: var(--shadow-sm);
+}
+
+.nav-caret {
+  font-size: 9px;
+  opacity: 0.7;
+}
+
+.nav-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 195px;
+  background: var(--bg-surface);
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  padding: 5px;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 80;
+}
+
+.nav-dropdown.open { display: flex; }
+
+.sub-btn {
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sub-btn:hover { background: var(--bg-subtle); }
+
+.sub-btn.selected {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.sub-btn small {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
 .doc-meta-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex: 1;
+  gap: 8px;
   min-width: 0;
-  max-width: 760px;
+  max-width: 320px;
 }
 
 .doc-title {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -133,9 +226,9 @@ body.locked #lock {
 .status-pill {
   background: var(--bg-subtle);
   border: 1px solid var(--border);
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 99px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
@@ -175,9 +268,97 @@ body.locked #lock {
 /* ================= MAIN 3-COLUMN WORKSPACE ================= */
 .workspace {
   display: grid;
-  grid-template-columns: 275px minmax(0, 1fr) 310px;
+  grid-template-columns: 270px minmax(0, 1fr) 310px;
   flex: 1;
   overflow: hidden;
+}
+
+/* Read / View Only Layout Override */
+body.mode-view .workspace {
+  grid-template-columns: 1fr;
+}
+body.mode-view .sidebar-left,
+body.mode-view .sidebar-right,
+body.mode-view .markup-toolbar {
+  display: none !important;
+}
+
+/* Presentation & Book Controls Bar */
+.reader-bar {
+  display: none;
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 25;
+}
+body.mode-view .reader-bar { display: flex; }
+
+.reader-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reader-btn {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.reader-btn:hover { background: #334155; }
+.reader-btn:disabled { opacity: 0.4; cursor: default; }
+
+.reader-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  min-width: 110px;
+  text-align: center;
+}
+
+/* Presentation Mode Single-Page View */
+body.view-presentation .view {
+  background: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+body.view-presentation .pg {
+  display: none;
+  margin: 0 auto;
+  max-height: 100%;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+body.view-presentation .pg.active-slide {
+  display: block;
+}
+
+/* Book Mode Two-Page Spread View */
+body.view-book .view {
+  background: #334155;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+}
+body.view-book .pg {
+  display: none;
+  margin: 0;
+  flex: 1 1 0;
+  max-width: 720px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+body.view-book .pg.active-spread {
+  display: block;
 }
 
 /* ================= LEFT SIDEBAR: QUEUE & DRIVE FOLDERS ================= */
@@ -355,7 +536,7 @@ body.locked #lock {
   opacity: 0.75;
 }
 
-/* ================= 1. PEN STYLES + ADJUSTABLE LINE WEIGHT POPOVER ================= */
+/* ================= PEN STYLES + ADJUSTABLE LINE WEIGHT POPOVER ================= */
 .popover-wrap {
   position: relative;
   display: inline-flex;
@@ -465,7 +646,7 @@ body.locked #lock {
   cursor: pointer;
 }
 
-/* ================= 2. FONT STYLE & TEXT SIZE POPOVER ================= */
+/* ================= FONT STYLE & TEXT SIZE POPOVER ================= */
 .text-menu {
   position: absolute;
   top: 35px;
@@ -677,7 +858,7 @@ body.locked #lock {
 .view[data-tool="hand"] { cursor: grab; }
 .view.grab, .view.grab * { cursor: grabbing !important; }
 
-/* 3. ERASER CURSOR STYLE WHEN DELETE/ERASER IS ACTIVE */
+/* ERASER CURSOR STYLE WHEN DELETE/ERASER IS ACTIVE */
 .view[data-tool="del"],
 .view[data-tool="del"] .ink,
 .view[data-tool="del"] .mk,
@@ -791,14 +972,14 @@ body.locked #lock {
   stroke-dasharray: 1.5 1;
 }
 
-.view:not([data-tool="hand"]) .ink { pointer-events: auto; cursor: crosshair; }
-.view:not([data-tool="hand"]) .mk { pointer-events: none; }
-.view[data-tool="del"] .mk,
-.view[data-tool="del"] .hl,
-.view[data-tool="del"] .cm { pointer-events: auto; }
-.view[data-tool="del"] .hl:hover,
-.view[data-tool="del"] .mk:hover,
-.view[data-tool="del"] .cm:hover { outline: 2px solid #f43f5e; }
+body:not(.mode-view) .view:not([data-tool="hand"]) .ink { pointer-events: auto; cursor: crosshair; }
+body:not(.mode-view) .view:not([data-tool="hand"]) .mk { pointer-events: none; }
+body:not(.mode-view) .view[data-tool="del"] .mk,
+body:not(.mode-view) .view[data-tool="del"] .hl,
+body:not(.mode-view) .view[data-tool="del"] .cm { pointer-events: auto; }
+body:not(.mode-view) .view[data-tool="del"] .hl:hover,
+body:not(.mode-view) .view[data-tool="del"] .mk:hover,
+body:not(.mode-view) .view[data-tool="del"] .cm:hover { outline: 2px solid #f43f5e; }
 
 /* ================= RIGHT DRAWER: FINDINGS & BAR SCHEDULE ================= */
 .sidebar-right {
@@ -935,9 +1116,10 @@ td.bad {
   line-height: 1.35;
 }
 
-@media (max-width: 1024px) {
-  .workspace { grid-template-columns: 240px 1fr; }
+@media (max-width: 1140px) {
+  .workspace { grid-template-columns: 230px 1fr; }
   .sidebar-right { display: none; }
+  .doc-meta-bar { display: none; }
 }
 
 @media (max-width: 768px) {
@@ -949,10 +1131,10 @@ td.bad {
 }
 
 @media print {
-  .topbar, .sidebar-left, .sidebar-right, .markup-toolbar { display: none !important; }
+  .topbar, .sidebar-left, .sidebar-right, .markup-toolbar, .reader-bar { display: none !important; }
   .workspace { display: block; }
   .view { height: auto; overflow: visible; padding: 0; background: #fff; }
-  .pg { width: 100% !important; box-shadow: none; break-after: page; }
+  .pg { width: 100% !important; box-shadow: none; break-after: page; display: block !important; }
 }
 </style>
 </head>
@@ -971,16 +1153,66 @@ td.bad {
 <!-- MAIN APPLICATION -->
 <div class="app">
 
-  <!-- TOP DOCUMENT CONTROL HEADER -->
+  <!-- TOP DOCUMENT CONTROL HEADER WITH 3 MAIN MENU TYPES -->
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">CDE REVIEW</span>
       <span>Drawing Checker</span>
     </div>
 
+    <!-- 3 Main Menu Types & Sub-Menus -->
+    <nav class="main-nav" id="mainNav">
+      <!-- 1. Read or View Only -->
+      <div class="nav-item">
+        <button type="button" class="nav-btn" id="nav-view" data-menu="menu-view">
+          <span>1. Read or View Only</span>
+          <span class="nav-caret">▼</span>
+        </button>
+        <div class="nav-dropdown" id="menu-view">
+          <button type="button" class="sub-btn" data-appmode="view-presentation">
+            <span>a. View as Presentation</span>
+            <small>Slide</small>
+          </button>
+          <button type="button" class="sub-btn" data-appmode="view-book">
+            <span>b. View as Book</span>
+            <small>Spread</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Checking Drawing -->
+      <div class="nav-item">
+        <button type="button" class="nav-btn active" id="nav-drawing" data-menu="menu-drawing">
+          <span>2. Checking Drawing</span>
+          <span class="nav-caret">▼</span>
+        </button>
+        <div class="nav-dropdown" id="menu-drawing">
+          <button type="button" class="sub-btn" data-appmode="draw-architect">
+            <span>a. Architect</span>
+            <small>AR / AA</small>
+          </button>
+          <button type="button" class="sub-btn selected" data-appmode="draw-structure">
+            <span>b. Structure</span>
+            <small>ST / Rebar</small>
+          </button>
+          <button type="button" class="sub-btn" data-appmode="draw-mep">
+            <span>c. MEP</span>
+            <small>MC / EL / PL</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Checking Document -->
+      <div class="nav-item">
+        <button type="button" class="nav-btn" id="nav-doc" data-appmode="check-document">
+          <span>3. Checking Document</span>
+        </button>
+      </div>
+    </nav>
+
     <div class="doc-meta-bar">
       <span class="doc-title" id="activeDocTitle">No drawing loaded</span>
-      <span class="status-pill" id="status">Ready</span>
+      <span class="status-pill" id="status">Structure QA</span>
     </div>
 
     <div class="topbar-actions">
@@ -1031,8 +1263,26 @@ td.bad {
       </div>
     </aside>
 
-    <!-- CENTER WORKSPACE: ICON MARKUP TOOLBAR + PDF CANVAS -->
+    <!-- CENTER WORKSPACE: READER BAR / MARKUP TOOLBAR + PDF CANVAS -->
     <main class="canvas-stage">
+      <!-- Presentation & Book Navigation Bar (Active in Read or View Only) -->
+      <div class="reader-bar" id="readerBar">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="brand-badge" id="readerModeBadge">PRESENTATION</span>
+          <span style="font-size:12.5px; color:#cbd5e1;" id="readerDocName">Read-only mode</span>
+        </div>
+        <div class="reader-controls">
+          <button type="button" class="reader-btn" id="prevPageBtn">◀ Previous</button>
+          <span class="reader-label" id="pageIndicator">Sheet 1 of 1</span>
+          <button type="button" class="reader-btn" id="nextPageBtn">Next ▶</button>
+        </div>
+        <div class="reader-controls">
+          <button type="button" class="reader-btn" id="readerFsBtn">Full screen</button>
+          <button type="button" class="reader-btn" id="exitViewBtn" style="background:#1d4ed8; border-color:#1d4ed8;">Back to Checking</button>
+        </div>
+      </div>
+
+      <!-- Markup Toolbar (Active in Checking Drawing & Checking Document) -->
       <div class="markup-toolbar">
         <div class="tool-pill-bar">
           <!-- Group 1: Pan (Hand), Circle, Scalloped Revision Cloud -->
@@ -1187,7 +1437,7 @@ td.bad {
         <label class="drop" id="drop">
           <input type="file" id="file" accept="application/pdf" hidden>
           <b>Choose a PDF or drop it here</b>
-          <span style="font-size:13px;">Upload a shop drawing (PDF). Checked items are highlighted yellow and problems are circled in red with a comment. Processed locally in your browser.</span>
+          <span style="font-size:13px;">Select a mode above (Read/View Only, Checking Drawing: Architect / Structure / MEP, or Checking Document) and upload a PDF.</span>
         </label>
       </div>
 
@@ -1201,7 +1451,7 @@ td.bad {
     <aside class="sidebar-right">
       <div class="drawer-tabs">
         <button class="drawer-tab active" onclick="switchDrawerTab('findings', this)">Findings</button>
-        <button class="drawer-tab" onclick="switchDrawerTab('schedule', this)">Bar Schedule</button>
+        <button class="drawer-tab" id="tabScheduleBtn" onclick="switchDrawerTab('schedule', this)">Bar Schedule</button>
       </div>
 
       <div class="chips" id="chips">
@@ -1212,7 +1462,7 @@ td.bad {
 
       <!-- Tab 1: Findings -->
       <div id="panel-findings" class="drawer-content">
-        <div id="finds"><p class="mut" style="text-align:center; padding:24px 8px;">Upload or select a PDF drawing to inspect automated QA findings and redlines.</p></div>
+        <div id="finds"><p class="mut" style="text-align:center; padding:24px 8px;">Upload or select a PDF to inspect automated QA findings and redlines.</p></div>
       </div>
 
       <!-- Tab 2: Extracted Bar Schedule -->
@@ -1220,8 +1470,8 @@ td.bad {
         <div class="scroll"><table id="tbl"></table></div>
       </div>
 
-      <div class="drawer-footer">
-        Hand pans · Pen/Pencil/Highlight have adjustable size · Text supports multiple fonts &amp; sizes · Eraser shows eraser cursor.
+      <div class="drawer-footer" id="drawerFooter">
+        Active Mode: Checking Drawing → Structure (Rebar Schedule, Levels, Cover &amp; Title Block).
       </div>
     </aside>
 
@@ -1235,7 +1485,12 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const UW={8:.395,10:.617,12:.888,14:1.208,16:1.578,20:2.466,25:3.853,32:6.313};
 const D="[øØ⌀∅]";
-let REPORT="",PDF=null;const PM=[],LM=[],PASS=[];
+let REPORT="",PDF=null,LAST_PAGES=null;const PM=[],LM=[],PASS=[];
+
+// Active App Mode: "view-presentation" | "view-book" | "draw-architect" | "draw-structure" | "draw-mep" | "check-document"
+let APP_MODE = "draw-structure";
+let LAST_CHECK_MODE = "draw-structure";
+let READER_PAGE = 0;
 
 // Active Markup Tool & Style States
 let PEN_STYLE = "pen";
@@ -1243,10 +1498,152 @@ const PEN_SIZES = { pen: 3, pencil: 2, highlight: 18 };
 let TEXT_FONT = '"Caveat", "Segoe Print", cursive';
 let TEXT_SIZE = 16;
 
+// ================= 3 MAIN MENUS & SUB-MENUS LOGIC =================
+function closeAllMenus() {
+  document.querySelectorAll('.nav-dropdown, .color-menu, .pen-menu, .text-menu').forEach(m => m.classList.remove('open'));
+}
+
+document.querySelectorAll('[data-menu]').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const target = document.getElementById(btn.dataset.menu);
+    const wasOpen = target.classList.contains('open');
+    closeAllMenus();
+    if (!wasOpen) target.classList.add('open');
+  });
+});
+
+document.querySelectorAll('[data-appmode]').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    setAppMode(btn.dataset.appmode);
+    closeAllMenus();
+  });
+});
+
+function setAppMode(mode) {
+  APP_MODE = mode;
+  const isView = mode.startsWith('view-');
+  const isDraw = mode.startsWith('draw-');
+  const isDoc  = mode === 'check-document';
+
+  if (!isView) LAST_CHECK_MODE = mode;
+
+  // Update Top Navigation Highlights
+  $('#nav-view').classList.toggle('active', isView);
+  $('#nav-drawing').classList.toggle('active', isDraw);
+  $('#nav-doc').classList.toggle('active', isDoc);
+
+  document.querySelectorAll('.sub-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.appmode === mode);
+  });
+
+  // Update Body Classes for Layout Modes
+  document.body.classList.toggle('mode-view', isView);
+  document.body.classList.toggle('view-presentation', mode === 'view-presentation');
+  document.body.classList.toggle('view-book', mode === 'view-book');
+
+  const modeLabels = {
+    'view-presentation': 'Presentation Mode',
+    'view-book': 'Book View Mode',
+    'draw-architect': 'Architect QA',
+    'draw-structure': 'Structure QA',
+    'draw-mep': 'MEP QA',
+    'check-document': 'Document QA'
+  };
+
+  const footerNotes = {
+    'view-presentation': 'Read-Only Presentation Mode: Use Previous / Next or Left / Right arrow keys.',
+    'view-book': 'Read-Only Book Spread Mode: Viewing two pages side-by-side.',
+    'draw-architect': 'Checking Drawing → Architect: Title block, revision codes, dates, dimension chains & spelling.',
+    'draw-structure': 'Checking Drawing → Structure: Bar schedule math, weights, callouts, levels, cover & columns.',
+    'draw-mep': 'Checking Drawing → MEP: System tags, drawing numbers, revisions, dates, dimensions & spelling.',
+    'check-document': 'Checking Document: Cross-sheet numbering, dates, project references & spelling checks.'
+  };
+
+  $('#status').textContent = modeLabels[mode] || 'Ready';
+  $('#drawerFooter').textContent = footerNotes[mode] || '';
+
+  // Show Bar Schedule tab only for Structure mode
+  const schedTab = $('#tabScheduleBtn');
+  if (mode === 'draw-structure') {
+    schedTab.style.display = 'block';
+  } else {
+    schedTab.style.display = 'none';
+    switchDrawerTab('findings', document.querySelectorAll('.drawer-tab')[0]);
+  }
+
+  // In Read/View Only modes, force Hand tool & update page spread
+  if (isView) {
+    TOOL = 'hand';
+    $('#view').dataset.tool = 'hand';
+    $('#readerModeBadge').textContent = mode === 'view-presentation' ? 'PRESENTATION' : 'BOOK VIEW';
+    $('#readerDocName').textContent = FN || 'Read-only mode';
+    READER_PAGE = 0;
+    updateReaderPages();
+  } else {
+    // Re-run analysis if a PDF is already loaded so discipline-specific checks update immediately
+    if (LAST_PAGES && PDF) {
+      PASS.length = 0;
+      const res = analyzeAll(LAST_PAGES);
+      render(res);
+    }
+  }
+}
+
+function updateReaderPages() {
+  const pgs = [...document.querySelectorAll('.pg')];
+  const total = pgs.length;
+  pgs.forEach(p => p.classList.remove('active-slide', 'active-spread'));
+  if (!total) {
+    $('#pageIndicator').textContent = 'No pages';
+    $('#prevPageBtn').disabled = true;
+    $('#nextPageBtn').disabled = true;
+    return;
+  }
+
+  if (APP_MODE === 'view-presentation') {
+    READER_PAGE = Math.max(0, Math.min(total - 1, READER_PAGE));
+    pgs[READER_PAGE].classList.add('active-slide');
+    $('#pageIndicator').textContent = `Sheet ${READER_PAGE + 1} of ${total}`;
+    $('#prevPageBtn').disabled = READER_PAGE === 0;
+    $('#nextPageBtn').disabled = READER_PAGE >= total - 1;
+  } else if (APP_MODE === 'view-book') {
+    // Spread index on even boundaries: [0,1], [2,3], ...
+    READER_PAGE = Math.max(0, Math.min(total - 1, READER_PAGE - (READER_PAGE % 2)));
+    pgs[READER_PAGE].classList.add('active-spread');
+    if (pgs[READER_PAGE + 1]) {
+      pgs[READER_PAGE + 1].classList.add('active-spread');
+      $('#pageIndicator').textContent = `Pages ${READER_PAGE + 1}–${READER_PAGE + 2} of ${total}`;
+    } else {
+      $('#pageIndicator').textContent = `Page ${READER_PAGE + 1} of ${total}`;
+    }
+    $('#prevPageBtn').disabled = READER_PAGE === 0;
+    $('#nextPageBtn').disabled = READER_PAGE + 2 >= total;
+  }
+}
+
+$('#prevPageBtn').onclick = () => {
+  READER_PAGE -= (APP_MODE === 'view-book' ? 2 : 1);
+  updateReaderPages();
+};
+$('#nextPageBtn').onclick = () => {
+  READER_PAGE += (APP_MODE === 'view-book' ? 2 : 1);
+  updateReaderPages();
+};
+$('#exitViewBtn').onclick = () => setAppMode(LAST_CHECK_MODE);
+$('#readerFsBtn').onclick = () => fs();
+
+document.addEventListener('keydown', e => {
+  if (!APP_MODE.startsWith('view-')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') $('#nextPageBtn').click();
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') $('#prevPageBtn').click();
+});
+
 // Right-side Drawer Tab Switcher
 function switchDrawerTab(tab, btn) {
   document.querySelectorAll('.drawer-tab').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
   $('#panel-findings').style.display = tab === 'findings' ? 'block' : 'none';
   $('#panel-schedule').style.display = tab === 'schedule' ? 'block' : 'none';
 }
@@ -1279,10 +1676,10 @@ function updatePenPreview() {
 
 penToolBtn.addEventListener('click', e => {
   e.stopPropagation();
-  colorMenu.classList.remove('open');
-  textMenu.classList.remove('open');
+  const wasOpen = penMenu.classList.contains('open');
+  closeAllMenus();
   updatePenPreview();
-  penMenu.classList.toggle('open');
+  if (!wasOpen) penMenu.classList.add('open');
 });
 
 penMenu.addEventListener('click', e => e.stopPropagation());
@@ -1314,9 +1711,9 @@ const fontSizeBadge = $('#fontSizeBadge');
 
 textToolBtn.addEventListener('click', e => {
   e.stopPropagation();
-  colorMenu.classList.remove('open');
-  penMenu.classList.remove('open');
-  textMenu.classList.toggle('open');
+  const wasOpen = textMenu.classList.contains('open');
+  closeAllMenus();
+  if (!wasOpen) textMenu.classList.add('open');
 });
 
 textMenu.addEventListener('click', e => e.stopPropagation());
@@ -1346,9 +1743,9 @@ const pcInput = $('#pc');
 
 colorTriggerBtn.addEventListener('click', e => {
   e.stopPropagation();
-  penMenu.classList.remove('open');
-  textMenu.classList.remove('open');
-  colorMenu.classList.toggle('open');
+  const wasOpen = colorMenu.classList.contains('open');
+  closeAllMenus();
+  if (!wasOpen) colorMenu.classList.add('open');
 });
 
 document.querySelectorAll('.color-option').forEach(option => {
@@ -1364,11 +1761,7 @@ document.querySelectorAll('.color-option').forEach(option => {
   });
 });
 
-document.addEventListener('click', () => {
-  colorMenu.classList.remove('open');
-  penMenu.classList.remove('open');
-  textMenu.classList.remove('open');
-});
+document.addEventListener('click', closeAllMenus);
 
 // Scalloped Revision Cloud Path Generator
 function buildCloudPath(x, y, w, h, arcStep) {
@@ -1420,89 +1813,105 @@ function analyze(pages,pi,lo=0){
   const cell=(r,v,t)=>{const i=[...r.its].reverse().find(i=>i.s===String(v));return i?[{...B(r.p,i),t}]:[];};
   const lines=pages.flat();const flat=lines.join(" ").replace(/\s+/g," ");
   const bad=new Set();
-  const rowRe=/(?:^|\s)(\d{1,2}) (8|10|12|14|16|20|25|32) (\d) (\d{1,4})((?: \d+(?:\.\d+)?){0,6}?) (\d{3,5}) (\d+(?:\.\d+)?) (\d+\.\d{2})(?=\s|$)/g;
-  const rows=new Map(),HM=/multipli/i.test(flat),rowRe2=/(?:^|\s)(\d{1,2}) (8|10|12|14|16|20|25|32)() (\d{1,4})((?: \d+(?:\.\d+)?){0,8}?) (\d{3,5}) (\d+(?:\.\d+)?) (\d+\.\d{2})(?=\s|$)/g;
-  for(let li=0;li<lines.length;li++)for(const m of lines[li].matchAll(HM?rowRe:rowRe2)){
-    const k=+m[1];if(rows.has(k))continue;
-    rows.set(k,{mark:k,dia:+m[2],mult:+m[3]||"\u2013",nr:+m[4],len:+m[6],tot:+m[7],wt:+m[8],gap:(m[5]||"").trim().split(/\s+/).filter(Boolean).map(Number),p:LM[li+lo].p,its:LM[li+lo].its.filter(i=>i.o+i.s.length>m.index&&i.o<m.index+m[0].length)});
-  }
-  const R=[...rows.values()].sort((a,b)=>a.mark-b.mark);
-  if(!R.length&&0){add("error","Could not find a bar schedule","No rows in the expected layout were detected. The PDF may be scanned (no text layer) or use a different schedule layout.");return{F,R,bad};}
-  if(R.length)add("info",`Read ${R.length} schedule rows`);
-  R.forEach(r=>PASS.push(...r.its.map(i=>B(r.p,i))));
-  const maxM=Math.max(...R.map(r=>r.mark)),miss=[];
-  for(let i=1;i<=maxM;i++)if(!rows.has(i))miss.push(i);
-  if(miss.length)add("warn","Bar marks missing from the schedule read","Marks not found: "+miss.join(", ")+". They may be missing from the drawing or not parsed.");
-  const arith=[],al=[];
-  for(const r of R){const e=r.nr*r.len/1000;if(Math.abs(e-r.tot)>Math.max(.011,.002*r.tot)){bad.add(r.p+"/"+r.mark+"tot");al.push(...cell(r,r.tot,"= "+e.toFixed(2)+" m"));arith.push(`Bar ${r.mark}: ${r.nr} × ${r.len/1000} m = ${e.toFixed(2)} m, drawing says ${r.tot}`);}}
-  if(arith.length)add("error","Total length ≠ Nr × bar length",arith,al);
-  const bl=[],bq=[];R.forEach(r=>{const s=r.gap.reduce((a,b)=>a+b,0),d=Math.abs(s-r.len);if(r.gap.length>1&&d>0&&d<=10){bl.push(`Bar ${r.mark}: bending dimensions add to ${s} mm, bar length says ${r.len} mm`);bq.push(...cell(r,r.len,"dims = "+s));}});
-  if(bl.length)add("error","Bending detail doesn’t add up to the bar length",bl,bq);
-  const byD={};R.forEach(r=>(byD[r.dia]??=[]).push(r));
-  for(const d in byD){
-    const g=byD[d],u=g.map(r=>r.wt/(r.nr*r.len/1000)),mean=u.reduce((a,b)=>a+b)/u.length;
-    const off=g.filter((r,i)=>Math.abs(u[i]-mean)>.01*mean);
-    if(off.length){off.forEach(r=>bad.add(r.p+"/"+r.mark+"wt"));add("error",`ø${d}: inconsistent unit weight`,off.map(r=>`Bar ${r.mark}: ${(r.wt/(r.nr*r.len/1000)).toFixed(3)} kg/m vs average ${mean.toFixed(3)}`),off.flatMap(r=>cell(r,r.wt)));}
-    const th=UW[d];
-    if(th&&Math.abs(mean-th)/th>.02){
-      const sw=g.reduce((a,r)=>a+r.wt,0),st=g.reduce((a,r)=>a+r.nr*r.len/1000*th,0);
-      add("warn",`ø${d}: unit weight differs from theoretical`,[`Drawing uses ${mean.toFixed(3)} kg/m, theoretical ${th} kg/m (${((mean-th)/th*100).toFixed(1)}%).`,`Schedule weight ${sw.toFixed(1)} kg vs ${st.toFixed(1)} kg at theoretical. Fine if a stated basis (for example JIS nominal weights) is intended; otherwise correct it.`],g.flatMap(r=>cell(r,r.wt)));
+  const isStructure = APP_MODE === 'draw-structure';
+
+  let R = [];
+  if (isStructure) {
+    const rowRe=/(?:^|\s)(\d{1,2}) (8|10|12|14|16|20|25|32) (\d) (\d{1,4})((?: \d+(?:\.\d+)?){0,6}?) (\d{3,5}) (\d+(?:\.\d+)?) (\d+\.\d{2})(?=\s|$)/g;
+    const rows=new Map(),HM=/multipli/i.test(flat),rowRe2=/(?:^|\s)(\d{1,2}) (8|10|12|14|16|20|25|32)() (\d{1,4})((?: \d+(?:\.\d+)?){0,8}?) (\d{3,5}) (\d+(?:\.\d+)?) (\d+\.\d{2})(?=\s|$)/g;
+    for(let li=0;li<lines.length;li++)for(const m of lines[li].matchAll(HM?rowRe:rowRe2)){
+      const k=+m[1];if(rows.has(k))continue;
+      rows.set(k,{mark:k,dia:+m[2],mult:+m[3]||"\u2013",nr:+m[4],len:+m[6],tot:+m[7],wt:+m[8],gap:(m[5]||"").trim().split(/\s+/).filter(Boolean).map(Number),p:LM[li+lo].p,its:LM[li+lo].its.filter(i=>i.o+i.s.length>m.index&&i.o<m.index+m[0].length)});
     }
+    R=[...rows.values()].sort((a,b)=>a.mark-b.mark);
+    if(R.length)add("info",`Read ${R.length} schedule rows`);
+    R.forEach(r=>PASS.push(...r.its.map(i=>B(r.p,i))));
+    const maxM=Math.max(...R.map(r=>r.mark)),miss=[];
+    for(let i=1;i<=maxM;i++)if(!rows.has(i))miss.push(i);
+    if(miss.length)add("warn","Bar marks missing from the schedule read","Marks not found: "+miss.join(", ")+". They may be missing from the drawing or not parsed.");
+    const arith=[],al=[];
+    for(const r of R){const e=r.nr*r.len/1000;if(Math.abs(e-r.tot)>Math.max(.011,.002*r.tot)){bad.add(r.p+"/"+r.mark+"tot");al.push(...cell(r,r.tot,"= "+e.toFixed(2)+" m"));arith.push(`Bar ${r.mark}: ${r.nr} × ${r.len/1000} m = ${e.toFixed(2)} m, drawing says ${r.tot}`);}}
+    if(arith.length)add("error","Total length ≠ Nr × bar length",arith,al);
+    const bl=[],bq=[];R.forEach(r=>{const s=r.gap.reduce((a,b)=>a+b,0),d=Math.abs(s-r.len);if(r.gap.length>1&&d>0&&d<=10){bl.push(`Bar ${r.mark}: bending dimensions add to ${s} mm, bar length says ${r.len} mm`);bq.push(...cell(r,r.len,"dims = "+s));}});
+    if(bl.length)add("error","Bending detail doesn’t add up to the bar length",bl,bq);
+    const byD={};R.forEach(r=>(byD[r.dia]??=[]).push(r));
+    for(const d in byD){
+      const g=byD[d],u=g.map(r=>r.wt/(r.nr*r.len/1000)),mean=u.reduce((a,b)=>a+b)/u.length;
+      const off=g.filter((r,i)=>Math.abs(u[i]-mean)>.01*mean);
+      if(off.length){off.forEach(r=>bad.add(r.p+"/"+r.mark+"wt"));add("error",`ø${d}: inconsistent unit weight`,off.map(r=>`Bar ${r.mark}: ${(r.wt/(r.nr*r.len/1000)).toFixed(3)} kg/m vs average ${mean.toFixed(3)}`),off.flatMap(r=>cell(r,r.wt)));}
+      const th=UW[d];
+      if(th&&Math.abs(mean-th)/th>.02){
+        const sw=g.reduce((a,r)=>a+r.wt,0),st=g.reduce((a,r)=>a+r.nr*r.len/1000*th,0);
+        add("warn",`ø${d}: unit weight differs from theoretical`,[`Drawing uses ${mean.toFixed(3)} kg/m, theoretical ${th} kg/m (${((mean-th)/th*100).toFixed(1)}%).`,`Schedule weight ${sw.toFixed(1)} kg vs ${st.toFixed(1)} kg at theoretical. Fine if a stated basis (for example JIS nominal weights) is intended; otherwise correct it.`],g.flatMap(r=>cell(r,r.wt)));
+      }
+    }
+    const si=flat.search(/(SCHEDULE|BAR LIST) TOTAL/i),tail=si>=0?flat.slice(si):flat,T={};
+    for(const m of tail.matchAll(/(?:^|\s)(8|10|12|14|16|20|25|32) (\d{1,5}) (\d+(?:\.\d+)?) (\d+\.\d{2})(?=\s|$)/g)){const d=+m[1];if(!T[d])T[d]={nr:+m[2],len:+m[3],wt:+m[4]};}
+    const td=[];
+    for(const d in T){const g=byD[d]||[],nr=g.reduce((a,r)=>a+r.nr,0),len=g.reduce((a,r)=>a+r.tot,0),wt=g.reduce((a,r)=>a+r.wt,0);
+      if(nr!==T[d].nr)td.push(`ø${d} Nr: rows sum to ${nr}, total table says ${T[d].nr}`);
+      if(Math.abs(len-T[d].len)>.05)td.push(`ø${d} length: rows sum to ${len.toFixed(2)} m, total table says ${T[d].len} m`);
+      if(Math.abs(wt-T[d].wt)>.1)td.push(`ø${d} weight: rows sum to ${wt.toFixed(2)} kg, total table says ${T[d].wt} kg`);}
+    for(const d in byD)if(!T[d]&&Object.keys(T).length)td.push(`ø${d} has bars in the schedule but no line in the total table`);
+    const gm=tail.match(/(?:grand\s+)?total (\d{3,6}) (\d+(?:\.\d+)?) (\d+\.\d{2})/i);
+    if(gm){const sn=R.reduce((a,r)=>a+r.nr,0),sl=R.reduce((a,r)=>a+r.tot,0),sw=R.reduce((a,r)=>a+r.wt,0);
+      if(+gm[1]!==sn)td.push(`Grand total Nr: rows sum to ${sn}, drawing says ${gm[1]}`);
+      if(Math.abs(sl-gm[2])>.1)td.push(`Grand total length: rows sum to ${sl.toFixed(2)} m, drawing says ${gm[2]}`);
+      if(Math.abs(sw-gm[3])>.2)td.push(`Grand total weight: rows sum to ${sw.toFixed(2)} kg, drawing says ${gm[3]}`);}
+    if(td.length){const tl=[],hd=find(/(SCHEDULE|BAR LIST) TOTAL/i)[0],tc=v=>{const x=hd&&PM[hd.p].items.find(i=>i.s===String(v)&&i.y<hd.y&&hd.y-i.y<140);if(x)tl.push(B(hd.p,x));};
+      for(const d in T){const g=byD[d]||[];if(g.reduce((s,r)=>s+r.nr,0)!==T[d].nr)tc(T[d].nr);if(Math.abs(g.reduce((s,r)=>s+r.tot,0)-T[d].len)>.05)tc(T[d].len);if(Math.abs(g.reduce((s,r)=>s+r.wt,0)-T[d].wt)>.1)tc(T[d].wt);}
+      if(gm){if(+gm[1]!==R.reduce((s,r)=>s+r.nr,0))tc(gm[1]);if(Math.abs(R.reduce((s,r)=>s+r.tot,0)-gm[2])>.1)tc(gm[2]);if(Math.abs(R.reduce((s,r)=>s+r.wt,0)-gm[3])>.2)tc(gm[3]);}
+      add("error","Schedule totals don’t match the rows",td,tl);}
+    else if(Object.keys(T).length)add("info","Per-diameter and grand totals match the rows");
+    const g2=flat.match(/grand total:? (\d+) (\d+) (\d+(?:\.\d+)?) (\d+\.\d{2})/i);
+    if(g2){const sl=R.reduce((a,r)=>a+r.tot,0),sn=R.reduce((a,r)=>a+r.nr,0),sw=R.reduce((a,r)=>a+r.wt,0),e=[];
+      if(+g2[2]!==sn)e.push(`Nr: rows sum to ${sn}, grand total says ${g2[2]}`);
+      if(Math.abs(sl-g2[3])>.05)e.push(`Length: rows sum to ${sl.toFixed(2)} m, grand total says ${g2[3]} m`);
+      if(Math.abs(sw-g2[4])>.1)e.push(`Weight: rows sum to ${sw.toFixed(2)} kg, grand total says ${g2[4]} kg`);
+      if(e.length)add("error","Grand total doesn\u2019t match the rows",e,find(new RegExp("^("+g2[2]+"|"+g2[3]+"|"+g2[4]+")$"),"check"));}
+
+    const sched=new Set(R.map(r=>r.dia+"/"+r.len)),seen=new Set(),noq=[],nof=[],nl=[],ql=[];
+    const cr=new RegExp(`(?:(\\d{1,2}) )?(?:(\\d{1,2}) ?)?${D} ?(\\d{1,2}), ?L=(\\d+) ?mm(?: (\\d{1,2})(?=\\s|$))?`,"g");
+    for(const m of flat.matchAll(cr)){
+      const key=m[0].trim();if(seen.has(key))continue;seen.add(key);
+      const dia=+m[3],L=+m[4],lead=[m[1],m[2]].filter(Boolean).length;
+      if(!sched.has(dia+"/"+L)){nof.push(`ø${dia}, L=${L} mm (“${key}”)`);nl.push(...find(new RegExp("L= ?"+L+"\\b")));}else PASS.push(...find(new RegExp("L= ?"+L+"\\b")));
+      if(lead===0||(lead===1&&!m[5])){noq.push(`“${key}”`);ql.push(...find(new RegExp("L= ?"+L+"\\b")));}
+    }
+    if(nof.length)add("error","Callout length not found in the schedule",nof,nl);
+    if(noq.length)add("warn","Callouts that seem to have no bar quantity",noq.concat("Other callouts read like “mark quantity ø, L=”, for example “5 1 ø20, L=3935 mm”."),ql);
+    const ref=new Set();
+    for(const m of flat.matchAll(new RegExp(`(?:^|\\s)(\\d{1,2}) \\d{1,2} ?${D} ?\\d{1,2}(?![\\d/,])`,"g")))ref.add(+m[1]);
+    for(const m of flat.matchAll(new RegExp(`${D} ?\\d{1,2}(?![\\d/,]) (\\d{1,2})(?=\\s|$)`,"g")))ref.add(+m[1]);
+    for(const m of flat.matchAll(cr)){if(m[5])ref.add(+m[5]);if(m[2])ref.add(+m[1]);else if(m[1]&&!m[5])ref.add(+m[1]);}
+    const ol=R.filter(r=>!ref.has(r.mark)).flatMap(r=>{const i=r.its.find(i=>i.s===String(r.mark));return i?[B(r.p,i)]:[];}),orph=R.filter(r=>!ref.has(r.mark)).map(r=>`Bar ${r.mark} (ø${r.dia}, ${r.len} mm, Nr ${r.nr})`);
+    if(orph.length&&ref.size>3)add("warn","Schedule bars with no plan or section callout found (heuristic)",orph.concat("They count toward the weight totals. Confirm each is shown on the drawing."),ol);
+    if(/(BEAM|SLAB)\s+C\d+(\/\d+)?\s+\d+\s+\d+\s+-\/-/.test(flat))add("warn","Concrete cover table has blank values (“-/-”)","Lateral cover appears unspecified. State it, and check cover against the exposure condition.",find(/-\/-/));
   }
-  const si=flat.search(/(SCHEDULE|BAR LIST) TOTAL/i),tail=si>=0?flat.slice(si):flat,T={};
-  for(const m of tail.matchAll(/(?:^|\s)(8|10|12|14|16|20|25|32) (\d{1,5}) (\d+(?:\.\d+)?) (\d+\.\d{2})(?=\s|$)/g)){const d=+m[1];if(!T[d])T[d]={nr:+m[2],len:+m[3],wt:+m[4]};}
-  const td=[];
-  for(const d in T){const g=byD[d]||[],nr=g.reduce((a,r)=>a+r.nr,0),len=g.reduce((a,r)=>a+r.tot,0),wt=g.reduce((a,r)=>a+r.wt,0);
-    if(nr!==T[d].nr)td.push(`ø${d} Nr: rows sum to ${nr}, total table says ${T[d].nr}`);
-    if(Math.abs(len-T[d].len)>.05)td.push(`ø${d} length: rows sum to ${len.toFixed(2)} m, total table says ${T[d].len} m`);
-    if(Math.abs(wt-T[d].wt)>.1)td.push(`ø${d} weight: rows sum to ${wt.toFixed(2)} kg, total table says ${T[d].wt} kg`);}
-  for(const d in byD)if(!T[d]&&Object.keys(T).length)td.push(`ø${d} has bars in the schedule but no line in the total table`);
-  const gm=tail.match(/(?:grand\s+)?total (\d{3,6}) (\d+(?:\.\d+)?) (\d+\.\d{2})/i);
-  if(gm){const sn=R.reduce((a,r)=>a+r.nr,0),sl=R.reduce((a,r)=>a+r.tot,0),sw=R.reduce((a,r)=>a+r.wt,0);
-    if(+gm[1]!==sn)td.push(`Grand total Nr: rows sum to ${sn}, drawing says ${gm[1]}`);
-    if(Math.abs(sl-gm[2])>.1)td.push(`Grand total length: rows sum to ${sl.toFixed(2)} m, drawing says ${gm[2]}`);
-    if(Math.abs(sw-gm[3])>.2)td.push(`Grand total weight: rows sum to ${sw.toFixed(2)} kg, drawing says ${gm[3]}`);}
-  if(td.length){const tl=[],hd=find(/(SCHEDULE|BAR LIST) TOTAL/i)[0],tc=v=>{const x=hd&&PM[hd.p].items.find(i=>i.s===String(v)&&i.y<hd.y&&hd.y-i.y<140);if(x)tl.push(B(hd.p,x));};
-    for(const d in T){const g=byD[d]||[];if(g.reduce((s,r)=>s+r.nr,0)!==T[d].nr)tc(T[d].nr);if(Math.abs(g.reduce((s,r)=>s+r.tot,0)-T[d].len)>.05)tc(T[d].len);if(Math.abs(g.reduce((s,r)=>s+r.wt,0)-T[d].wt)>.1)tc(T[d].wt);}
-    if(gm){if(+gm[1]!==R.reduce((s,r)=>s+r.nr,0))tc(gm[1]);if(Math.abs(R.reduce((s,r)=>s+r.tot,0)-gm[2])>.1)tc(gm[2]);if(Math.abs(R.reduce((s,r)=>s+r.wt,0)-gm[3])>.2)tc(gm[3]);}
-    add("error","Schedule totals don’t match the rows",td,tl);}
-  else if(Object.keys(T).length)add("info","Per-diameter and grand totals match the rows");
-  const g2=flat.match(/grand total:? (\d+) (\d+) (\d+(?:\.\d+)?) (\d+\.\d{2})/i);
-  if(g2){const sl=R.reduce((a,r)=>a+r.tot,0),sn=R.reduce((a,r)=>a+r.nr,0),sw=R.reduce((a,r)=>a+r.wt,0),e=[];
-    if(+g2[2]!==sn)e.push(`Nr: rows sum to ${sn}, grand total says ${g2[2]}`);
-    if(Math.abs(sl-g2[3])>.05)e.push(`Length: rows sum to ${sl.toFixed(2)} m, grand total says ${g2[3]} m`);
-    if(Math.abs(sw-g2[4])>.1)e.push(`Weight: rows sum to ${sw.toFixed(2)} kg, grand total says ${g2[4]} kg`);
-    if(e.length)add("error","Grand total doesn\u2019t match the rows",e,find(new RegExp("^("+g2[2]+"|"+g2[3]+"|"+g2[4]+")$"),"check"));}
-  const lv=find(/(^|\s)[+-]\d{1,2}\.\d{3}\b/,"3 decimals?");
-  if(lv.length)add("warn","Level written with 3 decimals","Other levels use 2 decimals, so check for a stray digit.",lv);
-  const sched=new Set(R.map(r=>r.dia+"/"+r.len)),seen=new Set(),noq=[],nof=[],nl=[],ql=[];
-  const cr=new RegExp(`(?:(\\d{1,2}) )?(?:(\\d{1,2}) ?)?${D} ?(\\d{1,2}), ?L=(\\d+) ?mm(?: (\\d{1,2})(?=\\s|$))?`,"g");
-  for(const m of flat.matchAll(cr)){
-    const key=m[0].trim();if(seen.has(key))continue;seen.add(key);
-    const dia=+m[3],L=+m[4],lead=[m[1],m[2]].filter(Boolean).length;
-    if(!sched.has(dia+"/"+L)){nof.push(`ø${dia}, L=${L} mm (“${key}”)`);nl.push(...find(new RegExp("L= ?"+L+"\\b")));}else PASS.push(...find(new RegExp("L= ?"+L+"\\b")));
-    if(lead===0||(lead===1&&!m[5])){noq.push(`“${key}”`);ql.push(...find(new RegExp("L= ?"+L+"\\b")));}
-    else if(lead===0)noq.push(`“${key}”`);
+
+  // Drawing-specific checks (Architect, Structure, MEP)
+  if (APP_MODE.startsWith('draw-')) {
+    const lv=find(/(^|\s)[+-]\d{1,2}\.\d{3}\b/,"3 decimals?");
+    if(lv.length)add("warn","Level written with 3 decimals","Other levels use 2 decimals, so check for a stray digit.",lv);
+    const gl=[...new Set([...flat.matchAll(/GL ?\(([^)]*)\)/g)].map(m=>m[1].replace(/\s/g,"")))];
+    if(gl.length>1)add("info","Several grid-line ranges are named",gl.map(g=>"GL("+g+")").concat("Confirm sheet titles, detail titles and the schedule heading refer to the same extent."));
   }
-  if(nof.length)add("error","Callout length not found in the schedule",nof,nl);
-  if(noq.length)add("warn","Callouts that seem to have no bar quantity",noq.concat("Other callouts read like “mark quantity ø, L=”, for example “5 1 ø20, L=3935 mm”."),ql);
-  const ref=new Set();
-  for(const m of flat.matchAll(new RegExp(`(?:^|\\s)(\\d{1,2}) \\d{1,2} ?${D} ?\\d{1,2}(?![\\d/,])`,"g")))ref.add(+m[1]);
-  for(const m of flat.matchAll(new RegExp(`${D} ?\\d{1,2}(?![\\d/,]) (\\d{1,2})(?=\\s|$)`,"g")))ref.add(+m[1]);
-  for(const m of flat.matchAll(cr)){if(m[5])ref.add(+m[5]);if(m[2])ref.add(+m[1]);else if(m[1]&&!m[5])ref.add(+m[1]);}
-  const ol=R.filter(r=>!ref.has(r.mark)).flatMap(r=>{const i=r.its.find(i=>i.s===String(r.mark));return i?[B(r.p,i)]:[];}),orph=R.filter(r=>!ref.has(r.mark)).map(r=>`Bar ${r.mark} (ø${r.dia}, ${r.len} mm, Nr ${r.nr})`);
-  if(orph.length&&ref.size>3)add("warn","Schedule bars with no plan or section callout found (heuristic)",orph.concat("They count toward the weight totals. Confirm each is shown on the drawing."),ol);
-  const dates={};(flat.match(/\b\d{2}\/\d{2}\/\d{4}\b/g)||[]).forEach(d=>dates[d]=(dates[d]||0)+1);
-  if(0)add("warn","Different dates appear on the drawing",Object.entries(dates).map(([d,n])=>`${d} (${n}×)`).concat("Check that revision and issue dates are meant to differ."),Object.entries(dates).sort((a,b)=>b[1]-a[1]).slice(1).flatMap(([d])=>find(new RegExp(d))));
+
+  // Discipline-specific title block / tag notes
+  if (APP_MODE === 'draw-architect') {
+    const arCodes = [...new Set([...flat.matchAll(/\b(AR|AA|ID)-\d{3,5}\b/g)].map(m => m[0]))];
+    add("info", arCodes.length ? `Architect sheet codes found: ${arCodes.join(", ")}` : "Architect QA active: checked levels, grid ranges, title block & dimensions");
+  } else if (APP_MODE === 'draw-mep') {
+    const mepCodes = [...new Set([...flat.matchAll(/\b(MC|EL|PL|HVAC|FP)-\d{3,5}\b/g)].map(m => m[0]))];
+    add("info", mepCodes.length ? `MEP system codes found: ${mepCodes.join(", ")}` : "MEP QA active: checked system tags, levels, title block & dimensions");
+  }
+
+  // General QA checks (All Checking Modes)
   if(/FOR CONSTRUCTION/i.test(flat)&&/FOR APPROVAL/i.test(flat))add("warn","Conflicting status: “FOR CONSTRUCTION” and “FOR APPROVAL” both appear","Check the stamp, revision table and any “not for construction unless certified” note agree.",find(/FOR (CONSTRUCTION|APPROVAL)/i));
   const typos=[[/lenght/i,"Lenght → Length"],[/wieght/i,"Wieght → Weight"],[/dimention/i,"Dimention → Dimension"],[/reinforcment/i,"Reinforcment → Reinforcement"],[/diamter/i,"Diamter → Diameter"],[/multipli er/i,"\u201cMultipli er\u201d is split across two lines"],[/concreted/i,"Concreted \u2192 Concrete"],[/rebar form pile/i,"Form \u2192 From"],[/\byiel\b/i,"yiel \u2192 yield"]];
   const tf=typos.filter(([r])=>r.test(flat)).map(t=>t[1]);
   if(tf.length)add("info","Possible typos or label issues",tf,typos.filter(([r])=>r.test(flat)).flatMap(([r,t])=>find(r,t.split("\u2192").pop().trim(),1)));
-  if(/(BEAM|SLAB)\s+C\d+(\/\d+)?\s+\d+\s+\d+\s+-\/-/.test(flat))add("warn","Concrete cover table has blank values (“-/-”)","Lateral cover appears unspecified. State it, and check cover against the exposure condition.",find(/-\/-/));
-  const gl=[...new Set([...flat.matchAll(/GL ?\(([^)]*)\)/g)].map(m=>m[1].replace(/\s/g,"")))];
-  if(gl.length>1)add("info","Several grid-line ranges are named",gl.map(g=>"GL("+g+")").concat("Confirm sheet titles, detail titles and the schedule heading refer to the same extent."));
-  const h=flat.match(/BEAM (\S+) GL/i),ids=new Set((lines.filter(l=>/REIN/i.test(l)).join(" ").match(/\b\d{0,2}B\d+[a-z]?\b/gi)||[]).map(s=>s.toLowerCase()));
-  if(h&&ids.size>1&&!(ids.size===1))add("info",`Schedule is titled for beam ${h[1]}, but the drawing titles mention ${[...ids].join(", ")}`,"Check the schedule heading covers all of them.");
+
   return{F,R,bad};
 }
 
@@ -1510,9 +1919,11 @@ function analyzeAll(pages){
   let off=0;const F=[],R=[],bad=new Set(),n=pages.length>1;
   pages.forEach((pg,p)=>{const o=analyze([pg],p,off);off+=pg.length;o.F.forEach(f=>{if(n)f.title="Sheet "+(p+1)+": "+f.title;F.push(f);});R.push(...o.R);o.bad.forEach(b=>bad.add(b));});
   docChecks(pages,F);
-  if(!R.length)F.push({sev:"info",title:"No bar schedule found",detail:"No rows in the expected layout were detected. The PDF may be scanned (no text layer) or use another layout.",locs:[]});
+  if(APP_MODE==='draw-structure' && !R.length)F.push({sev:"info",title:"No bar schedule found",detail:"No rows in the expected layout were detected. The PDF may be scanned (no text layer) or use another layout.",locs:[]});
+  if(APP_MODE==='check-document')F.unshift({sev:"info",title:`Document QA completed (${pages.length} page${pages.length===1?"":"s"})`,detail:"Checked document numbering, revision alignment, project references, dates, and spelling across all pages.",locs:[]});
   return{F,R,bad};
 }
+
 function docChecks(pages,F){
   const add=(sev,title,detail=[],locs=[])=>F.push({sev,title,detail,locs});
   const find=(re,p,t)=>{const o=[];PM.forEach((m,q)=>{if(p!=null&&q!==p)return;m.items.forEach(i=>{if(re.test(i.s))o.push({p:q,x:i.x,y:i.y,w:i.w,h:i.h,t});});});return o;};
@@ -1542,21 +1953,28 @@ function docChecks(pages,F){
   const fr=[...W.values()].filter(o=>o.n>=2),sp=[];
   W.forEach(o=>{if(o.n!==1||o.k.length<5)return;const f=fr.find(q=>!q.k.startsWith(o.k)&&!o.k.startsWith(q.k)&&d1(o.k,q.k));if(f)sp.push({o,f});});
   if(sp.length)add("warn","Possible spelling mistakes",sp.map(({o,f})=>`“${o.k}” appears once, “${f.k}” appears ${f.n}×`),sp.map(({o,f})=>({p:o.p,x:o.i.x,y:o.i.y,w:o.i.w,h:o.i.h,t:f.k+"?"})));
-  txt.forEach((t,p)=>{const cs=[...t.matchAll(/\b([A-Z]{1,2}\d+[A-Z]?) (\d{1,3}) (\d{2,4}x\d{2,4}) [A-Z]\d{2}\/\d{2}\b/g)];if(!cs.length)return;
-    const cnt={};for(const m of t.matchAll(/\b([A-Z]{1,2}\d+[A-Z]?) \((\d{2,4}x\d{2,4})\)/g))cnt[m[1]+" "+m[3]]=(cnt[m[1]+" "+m[3]]||0)+1;
-    const er=[],lc=[];for(const m of cs){const n=cnt[m[1]+" "+m[3]]||0,at=find(new RegExp("^"+m[1]+"$"),p);if(n!==+m[2]){er.push(`${m[1]} (${m[3]}): schedule says ${m[2]}, plan shows ${n}`);lc.push(...at.map(x=>({...x,t:"plan: "+n})));}else PASS.push(...at);}
-    if(er.length)add("error",`Sheet ${p+1}: column schedule doesn’t match the plan`,er,lc);else add("info",`Sheet ${p+1}: column schedule quantities match the plan labels`);});
-  const lone=pages.map(()=>new Map()),chains=[];
-  LM.forEach(L=>{const T=[];L.its.forEach(i=>i.s.split(" ").forEach(s=>{if(/^\d{2,5}$/.test(s))T.push({v:+s,i});}));if(T.length===1)lone[L.p].set(T[0].v,T[0].i);else if(T.length>=3)chains.push({p:L.p,T});});
-  const de=[],dl=[];
-  chains.forEach(({p,T})=>{const M=T.reduce((a,b)=>b.v>a.v?b:a),rest=T.filter(t=>t!==M),sum=rest.reduce((a,t)=>a+t.v,0),all=sum+M.v,B=i=>({p,x:i.x,y:i.y,w:i.w,h:i.h});
-    let ok=sum===M.v||lone[p].has(all);
-    for(let a=0;a<rest.length&&!ok;a++){let s=0;for(let b=a;b<rest.length;b++){s+=rest[b].v;if(b>a&&s===M.v){ok=true;break;}}}
-    if(ok){T.forEach(t=>PASS.push(B(t.i)));if(lone[p].has(all))PASS.push(B(lone[p].get(all)));return;}
-    if(Math.abs(sum-M.v)/M.v<=.1){de.push(`Sheet ${p+1}: ${rest.map(t=>t.v).join(" + ")} = ${sum}, but ${M.v} is written`);dl.push({...B(M.i),t:"= "+sum+"?"});}
-    else{const n=[...lone[p]].find(([v])=>Math.abs(v-all)/all<=.015);if(n){de.push(`Sheet ${p+1}: ${T.map(t=>t.v).join(" + ")} = ${all}, but ${n[0]} is written`);dl.push({...B(n[1]),t:"= "+all+"?"});}}});
-  if(de.length)add("error","Dimension chain doesn’t add up",de,dl);else if(chains.length)add("info","Dimension chains that could be read add up");
+
+  if (APP_MODE === 'draw-structure') {
+    txt.forEach((t,p)=>{const cs=[...t.matchAll(/\b([A-Z]{1,2}\d+[A-Z]?) (\d{1,3}) (\d{2,4}x\d{2,4}) [A-Z]\d{2}\/\d{2}\b/g)];if(!cs.length)return;
+      const cnt={};for(const m of t.matchAll(/\b([A-Z]{1,2}\d+[A-Z]?) \((\d{2,4}x\d{2,4})\)/g))cnt[m[1]+" "+m[3]]=(cnt[m[1]+" "+m[3]]||0)+1;
+      const er=[],lc=[];for(const m of cs){const n=cnt[m[1]+" "+m[3]]||0,at=find(new RegExp("^"+m[1]+"$"),p);if(n!==+m[2]){er.push(`${m[1]} (${m[3]}): schedule says ${m[2]}, plan shows ${n}`);lc.push(...at.map(x=>({...x,t:"plan: "+n})));}else PASS.push(...at);}
+      if(er.length)add("error",`Sheet ${p+1}: column schedule doesn’t match the plan`,er,lc);else add("info",`Sheet ${p+1}: column schedule quantities match the plan labels`);});
+  }
+
+  if (APP_MODE.startsWith('draw-')) {
+    const lone=pages.map(()=>new Map()),chains=[];
+    LM.forEach(L=>{const T=[];L.its.forEach(i=>i.s.split(" ").forEach(s=>{if(/^\d{2,5}$/.test(s))T.push({v:+s,i});}));if(T.length===1)lone[L.p].set(T[0].v,T[0].i);else if(T.length>=3)chains.push({p:L.p,T});});
+    const de=[],dl=[];
+    chains.forEach(({p,T})=>{const M=T.reduce((a,b)=>b.v>a.v?b:a),rest=T.filter(t=>t!==M),sum=rest.reduce((a,t)=>a+t.v,0),all=sum+M.v,B=i=>({p,x:i.x,y:i.y,w:i.w,h:i.h});
+      let ok=sum===M.v||lone[p].has(all);
+      for(let a=0;a<rest.length&&!ok;a++){let s=0;for(let b=a;b<rest.length;b++){s+=rest[b].v;if(b>a&&s===M.v){ok=true;break;}}}
+      if(ok){T.forEach(t=>PASS.push(B(t.i)));if(lone[p].has(all))PASS.push(B(lone[p].get(all)));return;}
+      if(Math.abs(sum-M.v)/M.v<=.1){de.push(`Sheet ${p+1}: ${rest.map(t=>t.v).join(" + ")} = ${sum}, but ${M.v} is written`);dl.push({...B(M.i),t:"= "+sum+"?"});}
+      else{const n=[...lone[p]].find(([v])=>Math.abs(v-all)/all<=.015);if(n){de.push(`Sheet ${p+1}: ${T.map(t=>t.v).join(" + ")} = ${all}, but ${n[0]} is written`);dl.push({...B(n[1]),t:"= "+all+"?"});}}});
+    if(de.length)add("error","Dimension chain doesn’t add up",de,dl);else if(chains.length)add("info","Dimension chains that could be read add up");
+  }
 }
+
 function render({F,R,bad}){
   const ord={error:0,warn:1,info:2},label={error:"Error",warn:"Check",info:"Note"};
   F.sort((a,b)=>ord[a.sev]-ord[b.sev]);
@@ -1589,29 +2007,32 @@ async function drawMarks(F){
       w.appendChild(d);}));
     PASS.filter(l=>l.p===p).forEach(l=>hl(w,vp,l));F.forEach(f=>f.locs.filter(l=>l.p===p).forEach((l,j)=>{const t=l.t||(j===0?f.title.replace(/^Sheet \d+: /,""):"");if(t)lab(w,vp,{...l,t});}));
   }
+  updateReaderPages();
 }
+
 document.addEventListener("click",e=>{
   const s=e.target.closest("details summary");
   if(s){const i=s.parentElement.dataset.i,ms=document.querySelectorAll(`.mk[data-f="${i}"]`);if(ms.length){const v=$("#view"),a=ms[0].getBoundingClientRect(),b=v.getBoundingClientRect();v.scrollBy({left:a.left-b.left-b.width/2,top:a.top-b.top-b.height/2,behavior:"smooth"});ms.forEach(x=>{x.classList.add("flash");setTimeout(()=>x.classList.remove("flash"),1900);});}}
   const mk=e.target.closest(".mk");if(mk){switchDrawerTab('findings', document.querySelectorAll('.drawer-tab')[0]);const d=$(`details[data-i="${mk.dataset.f}"]`);if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"center"});}}
   const z=e.target.closest("[data-z]");if(z)document.querySelectorAll(".pg").forEach(p=>p.style.width=z.dataset.z+"%");
 });
+
 const INK=[];let TOOL="hand";const NS="http://www.w3.org/2000/svg";
 const hl=(w,vp,l)=>{const [vx,vy]=vp.convertToViewportPoint(l.x,l.y),hh=Math.max(l.h*vp.scale,9)*1.25,d=document.createElement("div");d.className="hl";d.style.cssText=`left:${(vx-2)/vp.width*100}%;top:${(vy-hh*.8)/vp.height*100}%;width:${(Math.max(l.w*vp.scale,8)+4)/vp.width*100}%;height:${hh/vp.height*100}%`;w.appendChild(d);};
 const lab=(w,vp,l)=>{const [vx,vy]=vp.convertToViewportPoint(l.x,l.y),d=document.createElement("div");d.className="cm";d.textContent=l.t;d.style.cssText=`left:${(vx+Math.max(l.w*vp.scale,10)+10)/vp.width*100}%;top:${(vy-Math.max(l.h*vp.scale,10)*1.6)/vp.height*100}%`;w.appendChild(d);};
 
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-tool]");
-  if(t){
+  if(t && !APP_MODE.startsWith('view-')){
     TOOL=t.dataset.tool;
     $("#view").dataset.tool=TOOL;
     document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("on",b===t));
   }
-  if(e.target.closest("[data-undo]")){const x=INK.pop();if(x)x.remove();}
+  if(e.target.closest("[data-undo]") && !APP_MODE.startsWith('view-')){const x=INK.pop();if(x)x.remove();}
 });
 
 $("#view").addEventListener("pointerdown",e=>{
-  if(e.button===1 || TOOL==="hand")return;
+  if(APP_MODE.startsWith('view-') || e.button===1 || TOOL==="hand")return;
   if(TOOL==="del"){if(!e.isPrimary)return;const t=e.target.closest(".mk,.hl,.cm,svg.ink *");if(t)t.remove();return;}
   if(!e.isPrimary)return;
   const s=e.target.closest("svg.ink");if(!s)return;
@@ -1691,9 +2112,9 @@ $("#view").addEventListener("pointerdown",e=>{
 
 let FN="";const BASE=()=>FN||"drawing";
 const vw=()=>document.querySelector(".vwrap");
-function fs(){const v=vw(),on=!v.classList.contains("fs");v.classList.toggle("fs",on);if(on){if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen();$("#fsb").textContent=on?"Exit full screen":"Full screen";}
-document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement){vw().classList.remove("fs");$("#fsb").textContent="Full screen";}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&vw().classList.contains("fs")){vw().classList.remove("fs");$("#fsb").textContent="Full screen";}});
+function fs(){const v=vw(),on=!v.classList.contains("fs");v.classList.toggle("fs",on);if(on){if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen();$("#fsb").textContent=on?"Exit full screen":"Full screen";$("#readerFsBtn").textContent=on?"Exit full screen":"Full screen";}
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement){vw().classList.remove("fs");$("#fsb").textContent="Full screen";$("#readerFsBtn").textContent="Full screen";}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&vw().classList.contains("fs")){vw().classList.remove("fs");$("#fsb").textContent="Full screen";$("#readerFsBtn").textContent="Full screen";}});
 const dl=(name,blob)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
 
 async function composite(pg){
@@ -1853,13 +2274,21 @@ function gout(keep){const t=TOK;TOK=null;ROOT=null;CUR=null;PROJ=[];try{sessionS
   document.body.classList.add("locked");gui();if(!keep)lmsg("Signed out.");}
 $("#lockbtn").onclick=gconnect;$("#gout").onclick=()=>gout();
 (()=>{try{const s=JSON.parse(sessionStorage.getItem("dc_sess")||"null");if(s&&s.e>Date.now()&&ALLOWED.includes(s.u)){TOK=s.t;document.body.classList.remove("locked");ginit();}}catch(e){}})();
-async function run(file,did){FN=file.name.replace(/\.pdf$/i,"");Z=100;PM.length=0;LM.length=0;PASS.length=0;INK.length=0;
+
+async function run(file,did){
+  FN=file.name.replace(/\.pdf$/i,"");Z=100;PM.length=0;LM.length=0;PASS.length=0;INK.length=0;READER_PAGE=0;
   $("#activeDocTitle").textContent=file.name;
+  $("#readerDocName").textContent=file.name;
   $("#status").textContent="Reading…";
   try{
     const pages=await readPdf(file);
+    LAST_PAGES=pages;
     if(!pages.flat().length){$("#status").textContent="Scanned PDF (no text layer)";return;}
-    const res=analyzeAll(pages);render(res);$("#status").textContent="Checked";if(did===undefined&&TOK&&CUR)did=await saveOrig(file);rec(file.name,did,res.F);
+    const res=analyzeAll(pages);
+    render(res);
+    $("#status").textContent="Checked";
+    if(did===undefined&&TOK&&CUR)did=await saveOrig(file);
+    rec(file.name,did,res.F);
   }catch(e){$("#status").textContent="Read failed";}
 }
 $("#file").addEventListener("change",e=>e.target.files[0]&&run(e.target.files[0]));
