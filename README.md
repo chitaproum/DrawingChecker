@@ -21,6 +21,9 @@ is saved into it, and "Save marked PDF to Drive" stores the marked-up result. Cl
 The page only asks for the `drive.file` permission, so it can see only files and folders it created itself. A folder you made by
 hand in Drive will not appear; create the project from the page instead (New project box, then Add).
 
+This copy already contains the Google client ID for https://chitaproum.github.io, so you can just press "Connect Google Drive".
+The steps below are only needed if you want to use a different Google project or site address.
+
 One-time setup (about 5 minutes):
 
 1. Go to https://console.cloud.google.com and create a project (or pick one).

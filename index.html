@@ -94,7 +94,7 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 <div class="app"><aside id="side">
 <section class="box"><h3>Recently checked files</h3><ul id="recent" class="lst"></ul></section>
 <section class="box"><h3>Project folders</h3>
-<div id="gstat" class="mut">Not connected. Recent files are listed on this device only.</div>
+<div id="gstat" class="mut">Not connected. Press Connect Google Drive to use your project folders. Recent files are listed on this device only.</div>
 <div class="row"><button id="gconn">Connect Google Drive</button><button id="gset" title="Google client ID">Setup</button></div>
 <div class="row" id="cidrow" hidden><input id="cid" placeholder="Google OAuth client ID"><button id="cidsave">Save</button></div>
 <ul id="projects" class="lst"></ul>
@@ -408,7 +408,8 @@ $("#view").addEventListener("touchmove",e=>{if(e.touches.length===2&&pd){e.preve
 $("#view").addEventListener("touchend",e=>{if(e.touches.length<2){pd=0;setTimeout(()=>{PINCH=0;},60);}});
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}};
 let TOK=null,ROOT=null,CUR=null,PROJ=[];
-const gid=()=>LS("dc_cid")||"",gmsg=t=>{$("#gstat").textContent=t;},gjson={"Content-Type":"application/json"};
+const DEFAULT_CID="205986224305-7u4m6lmppgkgvs81pgr4jbcdnl6bsjoq.apps.googleusercontent.com";
+const gid=()=>LS("dc_cid")||DEFAULT_CID,gmsg=t=>{$("#gstat").textContent=t;},gjson={"Content-Type":"application/json"};
 const gapi=async(path,opt={})=>{const r=await fetch("https://www.googleapis.com"+path,{...opt,headers:{Authorization:"Bearer "+TOK,...(opt.headers||{})}});if(r.status===401){TOK=null;gui();throw new Error("Google sign-in expired. Press Connect Google Drive again.");}if(!r.ok)throw new Error("Google Drive error "+r.status);return r;};
 const gq=async q=>(await(await gapi("/drive/v3/files?pageSize=100&fields=files(id,name,mimeType,webViewLink)&q="+encodeURIComponent(q))).json()).files;
 function gui(){
