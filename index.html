@@ -1407,7 +1407,7 @@ td.bad { color: var(--err); font-weight: 700; }
       <div class="totp-setup-panel" id="totpSetupPanel" hidden>
         <div>Scan in <strong>Google Authenticator</strong> (or enter setup key manually) so your code works on any computer or phone:</div>
         <div class="totp-qr-wrap">
-          <img id="totpQrImg" width="96" height="96" alt="Authenticator QR" style="border-radius:4px; flex-shrink:0;">
+          <img id="totpQrImg" width="120" height="120" alt="Authenticator QR" hidden style="border-radius:4px; flex-shrink:0; background:#fff; image-rendering:pixelated;">
           <div style="min-width:0; flex:1;">
             <div style="font-weight:700; color:var(--text-main);">Account: Thach Chitaproum</div>
             <span class="totp-secret-code" id="totpSecretDisplay"></span>
@@ -2621,7 +2621,7 @@ const gjson = { "Content-Type": "application/json" };
 
 const gapi = async (path, opt = {}) => {
   const r = await fetch("https://www.googleapis.com" + path, { ...opt, headers: { Authorization: "Bearer " + TOK, ...(opt.headers || {}) } });
-  if (r.status === 401) { gout(true); lmsg("Session expired. Please sign in again."); throw new Error("Expired"); }
+  if (r.status === 401) { dropDrive("Drive session expired. Click Connect Drive to reconnect."); throw new Error("Expired"); }
   if (!r.ok) { let m = ""; try { m = (await r.json()).error.message; } catch (e) {} throw new Error("Drive error " + r.status + (m ? ": " + m : "")); }
   return r;
 };
@@ -3082,12 +3082,23 @@ $("#fsb").onclick = fs; $("#fsExitFloat").onclick = fs;
 // ================= GOOGLE AUTH & GOOGLE AUTHENTICATOR (RFC 6238 TOTP) =================
 const ALLOWED = ["chitaproum@gmail.com"];
 const OWNER_FULL_NAME = "Thach Chitaproum";
-// Default persistent Base32 secret so Google Authenticator works across any device immediately
+const TOTP_ISSUER = "CDE Hub";
+// Default Base32 secret (same as before, so an already-enrolled Authenticator entry keeps working)
 const DEFAULT_TOTP_SECRET = "JBSWY3DPEHPK3PXP2226CDE";
+const SESSION_MS = 8 * 3600 * 1000;
+
+let AUTH = null;          // "totp" | "google"
+let SESS_E = 0;           // app-session expiry
+let TOK_E = 0;            // Drive-token expiry
+
+const lmsg = t => { $("#lockmsg").textContent = t; };
+// show a message where the person can actually see it (lock screen vs. sidebar)
+const say = t => document.body.classList.contains("locked") ? lmsg(t) : gmsg(t);
+
+const cleanSecret = x => String(x || "").replace(/[\s=-]+/g, "").toUpperCase();
 const getTotpSecret = () => {
-  const saved = (LS("cde_totp_secret") || "").replace(/\s+/g, "").toUpperCase();
-  if (!saved || /[^A-Z2-7]/.test(saved)) return DEFAULT_TOTP_SECRET;
-  return saved;
+  const saved = cleanSecret(LS("cde_totp_secret"));
+  return (saved.length >= 16 && !/[^A-Z2-7]/.test(saved)) ? saved : DEFAULT_TOTP_SECRET;
 };
 
 function base32ToBytes(b32) {
@@ -3099,9 +3110,7 @@ function base32ToBytes(b32) {
     if (val === -1) continue;
     bits += val.toString(2).padStart(5, "0");
   }
-  for (let i = 0; i + 8 <= bits.length; i += 8) {
-    out.push(parseInt(bits.slice(i, i + 8), 2));
-  }
+  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2));
   return new Uint8Array(out);
 }
 
@@ -3121,6 +3130,7 @@ async function generateTotpAt(secretB32, counter) {
 async function verifyTotpCode(code) {
   const clean = String(code || "").replace(/\D/g, "");
   if (clean.length !== 6) return false;
+  if (!(window.crypto && crypto.subtle)) { lmsg("Authenticator needs a secure (https) page."); return false; }
   const secret = getTotpSecret();
   const step = Math.floor(Date.now() / 30000);
   for (const delta of [-1, 0, 1]) {
@@ -3129,11 +3139,26 @@ async function verifyTotpCode(code) {
   return false;
 }
 
+// ---- Setup panel (QR is drawn locally, the secret is never sent to a third-party QR service) ----
+function loadScript(src) {
+  return new Promise((ok, no) => {
+    const el = document.createElement("script"); el.src = src; el.onload = ok;
+    el.onerror = () => no(new Error("Couldn't load " + src)); document.head.appendChild(el);
+  });
+}
+async function renderTotpQr(uri) {
+  const img = $("#totpQrImg");
+  try {
+    if (!window.qrcode) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js");
+    const qr = window.qrcode(0, "M"); qr.addData(uri); qr.make();
+    img.src = qr.createDataURL(4, 2); img.hidden = false;
+  } catch (e) { img.hidden = true; }   // fall back to manual key entry
+}
 function refreshTotpSetupUI() {
   const sec = getTotpSecret();
-  $("#totpSecretDisplay").textContent = sec;
-  const otpUri = `otpauth://totp/CDE%20Hub:${encodeURIComponent(OWNER_FULL_NAME)}?secret=${sec}&issuer=CDE%20Hub`;
-  $("#totpQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(otpUri)}`;
+  $("#totpSecretDisplay").textContent = sec.replace(/(.{4})/g, "$1 ").trim();
+  const otpUri = `otpauth://totp/${encodeURIComponent(TOTP_ISSUER)}:${encodeURIComponent(OWNER_FULL_NAME)}?secret=${sec}&issuer=${encodeURIComponent(TOTP_ISSUER)}&algorithm=SHA1&digits=6&period=30`;
+  renderTotpQr(otpUri);
 }
 
 $("#toggleTotpSetupBtn").addEventListener("click", () => {
@@ -3143,53 +3168,75 @@ $("#toggleTotpSetupBtn").addEventListener("click", () => {
 });
 
 $("#copyTotpKeyBtn").addEventListener("click", async () => {
-  await navigator.clipboard.writeText(getTotpSecret());
-  lmsg("Authenticator setup key copied!");
+  try { await navigator.clipboard.writeText(getTotpSecret()); lmsg("Authenticator setup key copied!"); }
+  catch (e) { lmsg("Couldn't copy. Select the key and copy it manually."); }
 });
 
 $("#editTotpKeyBtn").addEventListener("click", () => {
   const cur = getTotpSecret();
-  const next = prompt("Enter custom Base32 secret key (A-Z, 2-7):", cur);
+  const next = prompt("Enter custom Base32 secret key (A-Z, 2-7).\nNote: it is stored on THIS device only; use the same key in Authenticator.", cur);
   if (!next) return;
-  const cleaned = next.replace(/[^A-Za-z2-7]/g, "").toUpperCase();
+  const cleaned = cleanSecret(next).replace(/[^A-Z2-7]/g, "");
   if (cleaned.length < 16) { lmsg("Secret key must be at least 16 Base32 characters."); return; }
   LS("cde_totp_secret", cleaned);
   refreshTotpSetupUI();
-  lmsg("Updated Authenticator secret key.");
+  lmsg("Updated Authenticator secret key on this device.");
 });
 
+// ---- Unlock with Authenticator code ----
+let totpBusy = false, totpFails = 0, totpLockUntil = 0;
+
+function persistSession() {
+  sessionStorage.setItem("dc_sess", JSON.stringify({ t: TOK, e: SESS_E, te: TOK_E, u: ALLOWED[0], authMethod: AUTH }));
+}
+
 async function unlockWithAuthenticator() {
-  const code = $("#totpCodeInput").value;
-  if (await verifyTotpCode(code)) {
-    sessionStorage.setItem("dc_sess", JSON.stringify({ t: null, e: Date.now() + 8 * 3600 * 1000, u: ALLOWED[0], authMethod: "totp" }));
-    document.body.classList.remove("locked");
-    $("#totpCodeInput").value = "";
-    lmsg("");
-    gmsg("Unlocked via Authenticator (Click 'Connect Drive' anytime to sync folders)");
-    renderExplorerLists();
-  } else {
-    lmsg("Invalid or expired 6-digit Google Authenticator code.");
-  }
+  if (totpBusy) return;
+  const wait = totpLockUntil - Date.now();
+  if (wait > 0) { lmsg(`Too many wrong codes. Try again in ${Math.ceil(wait / 1000)}s.`); return; }
+  totpBusy = true;
+  try {
+    const code = $("#totpCodeInput").value;
+    if (await verifyTotpCode(code)) {
+      totpFails = 0;
+      AUTH = "totp"; SESS_E = Date.now() + SESSION_MS; TOK = null; TOK_E = 0;
+      persistSession();
+      document.body.classList.remove("locked");
+      $("#totpCodeInput").value = "";
+      lmsg("");
+      gmsg("Unlocked via Authenticator. Click “Connect Drive” to sync your folders.");
+      renderExplorerLists();
+      // if this device signed in with Google before, try to reconnect Drive automatically
+      if (LS("cde_user_hint")) gconnect(true);
+    } else {
+      if (++totpFails >= 5) { totpFails = 0; totpLockUntil = Date.now() + 30000; lmsg("Too many wrong codes. Try again in 30s."); }
+      else lmsg("Invalid or expired code. Check that your phone/computer date & time are set to automatic.");
+    }
+  } finally { totpBusy = false; }
 }
 
 $("#totpVerifyBtn").addEventListener("click", unlockWithAuthenticator);
-$("#totpCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") unlockWithAuthenticator(); });
+$("#totpCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); unlockWithAuthenticator(); } });
 $("#totpCodeInput").addEventListener("input", () => {
-  if ($("#totpCodeInput").value.replace(/\D/g, "").length === 6) unlockWithAuthenticator();
+  const el = $("#totpCodeInput");
+  const digits = el.value.replace(/\D/g, "").slice(0, 6);
+  if (el.value !== digits) el.value = digits;
+  if (digits.length === 6) unlockWithAuthenticator();
 });
 
-const lmsg = t => { $("#lockmsg").textContent = t; };
-$("#gconn").onclick = gconnect;
+// ---- Google sign-in / Drive ----
+$("#gconn").onclick = () => gconnect(false);   // (was passing the click event as "silent", which hid all errors)
 $("#gset").onclick = () => { $("#cidrow").hidden = !$("#cidrow").hidden; $("#cid").value = gid(); };
 $("#cidsave").onclick = () => { LS("dc_cid", $("#cid").value.trim()); $("#cidrow").hidden = true; gmsg("Client ID saved."); };
 
 function gload() {
   return new Promise((ok, no) => {
     if (window.google && google.accounts) return ok();
-    const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client";
-    s.onload = ok; s.onerror = () => no(new Error("Couldn't load Google sign-in.")); document.head.appendChild(s);
+    const el = document.createElement("script"); el.src = "https://accounts.google.com/gsi/client";
+    el.onload = ok; el.onerror = () => no(new Error("Couldn't load Google sign-in.")); document.head.appendChild(el);
   });
 }
+gload().catch(() => {});   // preload so the sign-in popup opens right on click (not blocked)
 
 async function gconnect(silent = false) {
   try {
@@ -3200,29 +3247,41 @@ async function gconnect(silent = false) {
       scope: "https://www.googleapis.com/auth/drive.file openid email",
       hint,
       callback: async r => {
-        if (r.error) { if (!silent) lmsg("Sign-in failed: " + r.error); return; }
+        if (r.error) { if (!silent) say("Sign-in failed: " + r.error); return; }
         await gverify(r.access_token, r.expires_in);
-      }
+      },
+      error_callback: e => { if (!silent) say("Couldn't open Google sign-in (" + ((e && e.type) || "error") + "). Allow pop-ups for this site and try again."); }
     }).requestAccessToken({ prompt: silent ? "" : undefined });
-  } catch (e) { if (!silent) gmsg(e.message); }
+  } catch (e) { if (!silent) say(e.message); }
+}
+
+// Drive lost/expired: Authenticator users stay unlocked, Google users are signed out
+function dropDrive(msg) {
+  if (AUTH === "totp") {
+    TOK = null; ROOT = null; CUR = null; PROJ = []; FOLDER_FILES = {}; TOK_E = 0;
+    persistSession(); renderExplorerLists(); gmsg(msg);
+  } else { gout(true); lmsg(msg); }
 }
 
 async function gverify(tok, exp) {
   TOK = tok;
   try {
     const u = await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + tok } })).json();
-    if (!u.email || !ALLOWED.includes(u.email.toLowerCase())) { gout(true); lmsg("Unauthorized Google account."); return; }
+    if (!u.email || !ALLOWED.includes(u.email.toLowerCase())) { dropDrive("Unauthorized Google account."); return; }
     LS("cde_user_hint", u.email);
-    sessionStorage.setItem("dc_sess", JSON.stringify({ t: tok, e: Date.now() + (exp - 60) * 1000, u: u.email }));
+    TOK_E = Date.now() + (exp - 60) * 1000;
+    if (AUTH !== "totp") { AUTH = "google"; SESS_E = TOK_E; }
+    persistSession();
     document.body.classList.remove("locked"); lmsg("");
     const f = await gq("name='Drawing Checker' and mimeType='application/vnd.google-apps.folder' and trashed=false");
     ROOT = f[0] ? f[0].id : (await (await gapi("/drive/v3/files?fields=id", { method: "POST", headers: gjson, body: JSON.stringify({ name: "Drawing Checker", mimeType: "application/vnd.google-apps.folder" }) })).json()).id;
     await refreshExplorer();
-  } catch (e) { TOK = null; lmsg("Verification failed."); }
+  } catch (e) { if (AUTH !== "totp") TOK = null; say("Verification failed. Please try again."); }
 }
 
 function gout(keep) {
-  TOK = null; ROOT = null; CUR = null; PROJ = [];
+  TOK = null; ROOT = null; CUR = null; PROJ = []; FOLDER_FILES = {};
+  AUTH = null; SESS_E = 0; TOK_E = 0;
   sessionStorage.removeItem("dc_sess");
   LS("cde_user_hint", null);
   document.body.classList.add("locked");
@@ -3231,19 +3290,24 @@ function gout(keep) {
 $("#lockbtn").onclick = () => gconnect(false);
 $("#gout").onclick = () => gout(false);
 
+// ---- Restore session on reload ----
 (() => {
   try {
-    const s = JSON.parse(sessionStorage.getItem("dc_sess") || "null");
-    if (s && s.e > Date.now() && ALLOWED.includes(s.u)) {
-      TOK = s.t; document.body.classList.remove("locked");
-      if (TOK) {
+    const sv = JSON.parse(sessionStorage.getItem("dc_sess") || "null");
+    if (sv && sv.e > Date.now() && ALLOWED.includes(sv.u)) {
+      AUTH = sv.authMethod || "google"; SESS_E = sv.e; TOK_E = sv.te || sv.e;
+      document.body.classList.remove("locked");
+      if (sv.t && TOK_E > Date.now()) {
+        TOK = sv.t;
         gq("name='Drawing Checker' and mimeType='application/vnd.google-apps.folder' and trashed=false").then(async f => {
           ROOT = f[0]?.id; if (ROOT) await refreshExplorer();
-        });
+        }).catch(() => {});
       } else {
-        gmsg("Unlocked via Authenticator (Click 'Connect Drive' to sync Drive)");
+        TOK = null;
+        gmsg("Unlocked via Authenticator. Click “Connect Drive” to sync your folders.");
+        if (AUTH === "totp" && LS("cde_user_hint")) gconnect(true);
       }
-    }
+    } else if (sv) sessionStorage.removeItem("dc_sess");
   } catch (e) {}
   renderExplorerLists();
 })();
