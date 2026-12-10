@@ -5,7 +5,7 @@
 <title>Drawing Checker</title>
 <meta name="claude:search" content="Drawing Checker is a browser tool for reviewing construction drawings. Upload a PDF reinforcement shop drawing and it extracts the bar schedule, recomputes lengths, totals and weights, cross-checks plan callouts and title-block details, and lists errors and warnings, marking the drawing up like a hand-checked set: yellow highlights for checked items, red circles and comments for problems, plus pen, highlighter and note tools. Similar to a rebar schedule checker or drawing QA tool.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=JetBrains+Mono:wght@600&family=Oswald:wght@600&display=swap">
 <style>
 :root {
   --bg-app: #f1f5f9;
@@ -258,10 +258,7 @@ body.locked #lock {
   gap: 8px;
 }
 
-.row {
-  display: flex;
-  gap: 6px;
-}
+.row { display: flex; gap: 6px; }
 
 .row input {
   flex: 1;
@@ -346,14 +343,7 @@ body.locked #lock {
   margin: 0 4px;
 }
 
-/* 3-Style Pen Dropdown (Pen, Pencil, Highlight) */
-.pen-picker-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.pen-caret {
+.tool-caret {
   position: absolute;
   right: 2px;
   bottom: 2px;
@@ -365,28 +355,46 @@ body.locked #lock {
   opacity: 0.75;
 }
 
+/* ================= 1. PEN STYLES + ADJUSTABLE LINE WEIGHT POPOVER ================= */
+.popover-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .pen-menu {
   position: absolute;
-  top: 34px;
+  top: 35px;
   left: 0;
-  background: #f1f5f9;
+  width: 216px;
+  background: #f8fafc;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: var(--shadow-md);
-  padding: 4px;
+  padding: 8px;
   display: none;
-  gap: 4px;
+  flex-direction: column;
+  gap: 8px;
   z-index: 65;
 }
 
 .pen-menu.open { display: flex; }
 
+.pen-modes-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: #ffffff;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
 .pen-style-btn {
-  width: 44px;
-  height: 44px;
+  height: 46px;
   border: 1px solid transparent;
   border-bottom: 2.5px solid transparent;
-  background: #ffffff;
+  background: transparent;
   border-radius: 6px;
   display: flex;
   flex-direction: column;
@@ -406,8 +414,113 @@ body.locked #lock {
 }
 
 .pen-style-btn span {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
+  color: var(--text-muted);
+}
+
+.size-box {
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.size-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.size-badge {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.stroke-preview-wrap {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.range-slider {
+  width: 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* ================= 2. FONT STYLE & TEXT SIZE POPOVER ================= */
+.text-menu {
+  position: absolute;
+  top: 35px;
+  left: -40px;
+  width: 224px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+  padding: 8px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 65;
+}
+
+.text-menu.open { display: flex; }
+
+.font-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.font-opt {
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-main);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.font-opt:hover { background: var(--bg-subtle); }
+
+.font-opt.selected {
+  background: var(--primary-soft);
+  border-color: #bfdbfe;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.font-opt small {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-size: 10px;
   color: var(--text-muted);
 }
 
@@ -444,7 +557,7 @@ body.locked #lock {
 
 .color-menu {
   position: absolute;
-  top: 34px;
+  top: 35px;
   left: 50%;
   transform: translateX(-50%);
   width: 146px;
@@ -564,6 +677,15 @@ body.locked #lock {
 .view[data-tool="hand"] { cursor: grab; }
 .view.grab, .view.grab * { cursor: grabbing !important; }
 
+/* 3. ERASER CURSOR STYLE WHEN DELETE/ERASER IS ACTIVE */
+.view[data-tool="del"],
+.view[data-tool="del"] .ink,
+.view[data-tool="del"] .mk,
+.view[data-tool="del"] .hl,
+.view[data-tool="del"] .cm {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g transform='rotate(-35 12 12)'><rect x='4' y='7' width='16' height='10' rx='2' fill='%23ffffff' stroke='%230f172a' stroke-width='1.8'/><rect x='4' y='7' width='7' height='10' rx='1.5' fill='%23f43f5e' stroke='%230f172a' stroke-width='1.8'/></g></svg>") 6 18, cell !important;
+}
+
 .pg {
   position: relative;
   width: 100%;
@@ -673,11 +795,10 @@ body.locked #lock {
 .view:not([data-tool="hand"]) .mk { pointer-events: none; }
 .view[data-tool="del"] .mk,
 .view[data-tool="del"] .hl,
-.view[data-tool="del"] .cm { pointer-events: auto; cursor: pointer; }
-.view[data-tool="del"] .ink { cursor: pointer; }
+.view[data-tool="del"] .cm { pointer-events: auto; }
 .view[data-tool="del"] .hl:hover,
 .view[data-tool="del"] .mk:hover,
-.view[data-tool="del"] .cm:hover { outline: 2px solid #000; }
+.view[data-tool="del"] .cm:hover { outline: 2px solid #f43f5e; }
 
 /* ================= RIGHT DRAWER: FINDINGS & BAR SCHEDULE ================= */
 .sidebar-right {
@@ -914,73 +1035,118 @@ td.bad {
     <main class="canvas-stage">
       <div class="markup-toolbar">
         <div class="tool-pill-bar">
-          <!-- 1. Pan (Hand), Circle, Scalloped Revision Cloud -->
-          <button class="icon-tool on" data-tool="hand" title="Pan Canvas (Drag to move)">
+          <!-- Group 1: Pan (Hand), Circle, Scalloped Revision Cloud -->
+          <button class="icon-tool on" data-tool="hand" title="Pan Canvas (Click & Drag)">
             <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
           </button>
-          <button class="icon-tool" data-tool="oval" title="Circle Error (C)">
+          <button class="icon-tool" data-tool="oval" title="Circle Error">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></svg>
           </button>
-          <button class="icon-tool" data-tool="cloud" title="Revision Cloud (R)">
+          <button class="icon-tool" data-tool="cloud" title="Revision Cloud">
             <svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
           </button>
 
           <div class="tool-sep"></div>
 
-          <!-- 2. Pen with 3 Styles (Pen, Pencil, Highlight), Cross (X), Text Note -->
-          <div class="pen-picker-wrap" id="penPickerWrap">
-            <button class="icon-tool" id="penToolBtn" data-tool="pen" title="Pen Styles (Pen / Pencil / Highlight)">
-              <!-- Dynamic icon updated by selected style -->
+          <!-- Group 2: Pen (3 Styles + Adjustable Line-Weight), Cross (X), Text Note (Font Styles + Adjustable Size) -->
+          <div class="popover-wrap" id="penPickerWrap">
+            <button class="icon-tool" id="penToolBtn" data-tool="pen" title="Pen, Pencil & Highlighter (Adjustable Size)">
               <svg id="activePenIcon" viewBox="0 0 24 24">
                 <path d="M12 19l7-7 3 3-7 7-3-3z"/>
                 <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
               </svg>
-              <span class="pen-caret"></span>
+              <span class="tool-caret"></span>
             </button>
 
             <div class="pen-menu" id="penMenu">
-              <!-- Style 1: Pen -->
-              <button type="button" class="pen-style-btn selected" data-penstyle="pen" title="Pen (Fine solid line)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <path d="M9 3h6v4l-2 4h-2L9 7V3z" fill="#FF0000" fill-opacity="0.25"/>
-                  <line x1="12" y1="11" x2="12" y2="16"/>
-                  <path d="M8 19c2 1 6-1 8 0" stroke="#FF0000" stroke-width="2.2"/>
-                </svg>
-                <span>Pen</span>
-              </button>
+              <div class="pen-modes-row">
+                <button type="button" class="pen-style-btn selected" data-penstyle="pen" title="Pen">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M9 3h6v4l-2 4h-2L9 7V3z" fill="#FF0000" fill-opacity="0.25"/>
+                    <line x1="12" y1="11" x2="12" y2="16"/>
+                    <path d="M8 19c2 1 6-1 8 0" stroke="#FF0000" stroke-width="2.2"/>
+                  </svg>
+                  <span>Pen</span>
+                </button>
 
-              <!-- Style 2: Pencil -->
-              <button type="button" class="pen-style-btn" data-penstyle="pencil" title="Pencil (Soft sketch line)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <polygon points="9,4 15,4 15,10 12,15 9,10"/>
-                  <polygon points="10.5,12.5 13.5,12.5 12,15" fill="currentColor"/>
-                  <path d="M8 19c2 1 6-1 8 0" stroke="#9333ea" stroke-width="2" stroke-dasharray="2 1"/>
-                </svg>
-                <span>Pencil</span>
-              </button>
+                <button type="button" class="pen-style-btn" data-penstyle="pencil" title="Pencil">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <polygon points="9,4 15,4 15,10 12,15 9,10"/>
+                    <polygon points="10.5,12.5 13.5,12.5 12,15" fill="currentColor"/>
+                    <path d="M8 19c2 1 6-1 8 0" stroke="#9333ea" stroke-width="2" stroke-dasharray="2 1"/>
+                  </svg>
+                  <span>Pencil</span>
+                </button>
 
-              <!-- Style 3: Highlight -->
-              <button type="button" class="pen-style-btn" data-penstyle="highlight" title="Highlighter (Wide translucent marker)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <rect x="8" y="3" width="8" height="6" rx="1" fill="#FFF200"/>
-                  <polygon points="10,9 14,9 14,13 10,15"/>
-                  <line x1="7" y1="19" x2="17" y2="19" stroke="#EAB308" stroke-width="4.5"/>
-                </svg>
-                <span>Highlight</span>
-              </button>
+                <button type="button" class="pen-style-btn" data-penstyle="highlight" title="Highlight">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="8" y="3" width="8" height="6" rx="1" fill="#FFF200"/>
+                    <polygon points="10,9 14,9 14,13 10,15"/>
+                    <line x1="7" y1="19" x2="17" y2="19" stroke="#EAB308" stroke-width="4.5"/>
+                  </svg>
+                  <span>Highlight</span>
+                </button>
+              </div>
+
+              <!-- Adjustable Line-Weight Slider & Wavy Preview -->
+              <div class="size-box">
+                <div class="size-box-head">
+                  <span>Size</span>
+                  <span class="size-badge" id="penSizeBadge">3</span>
+                </div>
+                <div class="stroke-preview-wrap">
+                  <svg width="176" height="28" viewBox="0 0 176 28">
+                    <path id="penPreviewPath" d="M 12 18 Q 52 6, 88 15 T 164 12" fill="none" stroke="#FF0000" stroke-width="3" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <input type="range" class="range-slider" id="penSizeSlider" min="1" max="36" value="3">
+              </div>
             </div>
           </div>
 
           <button class="icon-tool" data-tool="x" title="Mark Cross (X)">
             <svg viewBox="0 0 24 24"><line x1="17" y1="7" x2="7" y2="17"/><line x1="7" y1="7" x2="17" y2="17"/></svg>
           </button>
-          <button class="icon-tool" data-tool="text" title="Add Note / Comment (N)">
-            <svg viewBox="0 0 24 24"><polyline points="5 7 5 4 19 4 19 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-          </button>
+
+          <!-- Text Note Button with Font Style & Text Size Popover -->
+          <div class="popover-wrap" id="textPickerWrap">
+            <button class="icon-tool" id="textToolBtn" data-tool="text" title="Add Note (Font Styles & Size)">
+              <svg viewBox="0 0 24 24"><polyline points="5 7 5 4 19 4 19 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+              <span class="tool-caret"></span>
+            </button>
+
+            <div class="text-menu" id="textMenu">
+              <div class="font-list">
+                <button type="button" class="font-opt selected" data-font='"Caveat", "Segoe Print", cursive' style='font-family:"Caveat", cursive; font-size:16px;'>
+                  <span>Handwritten</span><small>Caveat</small>
+                </button>
+                <button type="button" class="font-opt" data-font='-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif' style='font-family:"Segoe UI", Arial, sans-serif;'>
+                  <span>CAD Sans</span><small>Clean</small>
+                </button>
+                <button type="button" class="font-opt" data-font='"JetBrains Mono", Consolas, monospace' style='font-family:"JetBrains Mono", monospace; font-size:12px;'>
+                  <span>Technical Mono</span><small>Mono</small>
+                </button>
+                <button type="button" class="font-opt" data-font='Georgia, "Times New Roman", serif' style='font-family:Georgia, serif;'>
+                  <span>Classic Serif</span><small>Serif</small>
+                </button>
+                <button type="button" class="font-opt" data-font='"Oswald", Impact, sans-serif' style='font-family:"Oswald", Impact, sans-serif; letter-spacing:0.4px;'>
+                  <span>Bold Stamp</span><small>Header</small>
+                </button>
+              </div>
+
+              <div class="size-box">
+                <div class="size-box-head">
+                  <span>Text Size</span>
+                  <span class="size-badge" id="fontSizeBadge">16 px</span>
+                </div>
+                <input type="range" class="range-slider" id="fontSizeSlider" min="10" max="48" value="16">
+              </div>
+            </div>
+          </div>
 
           <div class="tool-sep"></div>
 
-          <!-- 3. 10-Color Preset Dropdown, Undo, Delete -->
+          <!-- Group 3: 10-Color Preset Dropdown, Undo, Eraser -->
           <div class="color-picker-wrap" id="colorPickerWrap">
             <input type="hidden" id="pc" value="#FF0000">
             <button type="button" class="color-trigger" id="colorTriggerBtn" title="Select Markup Color">
@@ -1005,7 +1171,7 @@ td.bad {
           <button class="icon-tool" data-undo title="Undo (Ctrl+Z)">
             <svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
           </button>
-          <button class="icon-tool" data-tool="del" title="Delete Selected Markup">
+          <button class="icon-tool" data-tool="del" title="Eraser (Click any markup to erase)">
             <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
           </button>
         </div>
@@ -1055,7 +1221,7 @@ td.bad {
       </div>
 
       <div class="drawer-footer">
-        Click Hand to drag &amp; pan · Pen has Pen, Pencil &amp; Highlight styles · Cloud draws a scalloped revision cloud · Ctrl + scroll to zoom.
+        Hand pans · Pen/Pencil/Highlight have adjustable size · Text supports multiple fonts &amp; sizes · Eraser shows eraser cursor.
       </div>
     </aside>
 
@@ -1070,7 +1236,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const UW={8:.395,10:.617,12:.888,14:1.208,16:1.578,20:2.466,25:3.853,32:6.313};
 const D="[øØ⌀∅]";
 let REPORT="",PDF=null;const PM=[],LM=[],PASS=[];
-let PEN_STYLE = "pen"; // "pen" | "pencil" | "highlight"
+
+// Active Markup Tool & Style States
+let PEN_STYLE = "pen";
+const PEN_SIZES = { pen: 3, pencil: 2, highlight: 18 };
+let TEXT_FONT = '"Caveat", "Segoe Print", cursive';
+let TEXT_SIZE = 16;
 
 // Right-side Drawer Tab Switcher
 function switchDrawerTab(tab, btn) {
@@ -1080,10 +1251,13 @@ function switchDrawerTab(tab, btn) {
   $('#panel-schedule').style.display = tab === 'schedule' ? 'block' : 'none';
 }
 
-// 3-Style Pen Dropdown Logic
+// 1. 3-Style Pen + Line-Weight Slider Logic
 const penToolBtn = $('#penToolBtn');
 const penMenu = $('#penMenu');
 const activePenIcon = $('#activePenIcon');
+const penSizeSlider = $('#penSizeSlider');
+const penSizeBadge = $('#penSizeBadge');
+const penPreviewPath = $('#penPreviewPath');
 
 const PEN_ICONS = {
   pen: `<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>`,
@@ -1091,25 +1265,76 @@ const PEN_ICONS = {
   highlight: `<path d="M15.5 4.5l4 4L8 20H4v-4L15.5 4.5z"/><line x1="3" y1="21" x2="14" y2="21" stroke-width="2.5"/>`
 };
 
+function updatePenPreview() {
+  const sz = PEN_SIZES[PEN_STYLE];
+  const col = $('#pc').value;
+  penSizeSlider.value = sz;
+  penSizeBadge.textContent = sz;
+  penPreviewPath.setAttribute('stroke', col);
+  penPreviewPath.setAttribute('stroke-width', Math.min(22, sz));
+  penPreviewPath.style.opacity = PEN_STYLE === 'highlight' ? '0.45' : (PEN_STYLE === 'pencil' ? '0.72' : '1');
+  penPreviewPath.setAttribute('stroke-dasharray', PEN_STYLE === 'pencil' ? '2 1.5' : 'none');
+  penPreviewPath.setAttribute('stroke-linecap', PEN_STYLE === 'highlight' ? 'butt' : 'round');
+}
+
 penToolBtn.addEventListener('click', e => {
   e.stopPropagation();
   colorMenu.classList.remove('open');
+  textMenu.classList.remove('open');
+  updatePenPreview();
   penMenu.classList.toggle('open');
 });
 
+penMenu.addEventListener('click', e => e.stopPropagation());
+
+penSizeSlider.addEventListener('input', () => {
+  PEN_SIZES[PEN_STYLE] = parseInt(penSizeSlider.value, 10);
+  updatePenPreview();
+});
+
 document.querySelectorAll('.pen-style-btn').forEach(btn => {
-  btn.addEventListener('click', e => {
-    e.stopPropagation();
+  btn.addEventListener('click', () => {
     PEN_STYLE = btn.getAttribute('data-penstyle');
     document.querySelectorAll('.pen-style-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
     activePenIcon.innerHTML = PEN_ICONS[PEN_STYLE];
+    updatePenPreview();
 
-    // Activate pen tool immediately
     TOOL = "pen";
     $("#view").dataset.tool = "pen";
     document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === penToolBtn));
-    penMenu.classList.remove('open');
+  });
+});
+
+// 2. Text Note Font Styles & Adjustable Size Logic
+const textToolBtn = $('#textToolBtn');
+const textMenu = $('#textMenu');
+const fontSizeSlider = $('#fontSizeSlider');
+const fontSizeBadge = $('#fontSizeBadge');
+
+textToolBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  colorMenu.classList.remove('open');
+  penMenu.classList.remove('open');
+  textMenu.classList.toggle('open');
+});
+
+textMenu.addEventListener('click', e => e.stopPropagation());
+
+fontSizeSlider.addEventListener('input', () => {
+  TEXT_SIZE = parseInt(fontSizeSlider.value, 10);
+  fontSizeBadge.textContent = TEXT_SIZE + ' px';
+});
+
+document.querySelectorAll('.font-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    TEXT_FONT = btn.getAttribute('data-font');
+    document.querySelectorAll('.font-opt').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+
+    TOOL = "text";
+    $("#view").dataset.tool = "text";
+    document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === textToolBtn));
   });
 });
 
@@ -1122,6 +1347,7 @@ const pcInput = $('#pc');
 colorTriggerBtn.addEventListener('click', e => {
   e.stopPropagation();
   penMenu.classList.remove('open');
+  textMenu.classList.remove('open');
   colorMenu.classList.toggle('open');
 });
 
@@ -1133,6 +1359,7 @@ document.querySelectorAll('.color-option').forEach(option => {
     activeColorSwatch.style.background = hex;
     document.querySelectorAll('.color-option').forEach(b => b.classList.remove('selected'));
     option.classList.add('selected');
+    updatePenPreview();
     colorMenu.classList.remove('open');
   });
 });
@@ -1140,6 +1367,7 @@ document.querySelectorAll('.color-option').forEach(option => {
 document.addEventListener('click', () => {
   colorMenu.classList.remove('open');
   penMenu.classList.remove('open');
+  textMenu.classList.remove('open');
 });
 
 // Scalloped Revision Cloud Path Generator
@@ -1151,22 +1379,18 @@ function buildCloudPath(x, y, w, h, arcStep) {
   const dx = w / nx;
   const dy = h / ny;
   let d = `M ${x.toFixed(1)} ${y.toFixed(1)} `;
-  // Top edge (left to right, bulging upward -> sweep-flag = 1)
   for (let i = 0; i < nx; i++) {
     const x2 = x + (i + 1) * dx;
     d += `A ${(dx / 2).toFixed(1)} ${(dx * 0.36).toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y.toFixed(1)} `;
   }
-  // Right edge (top to bottom, bulging right -> sweep-flag = 1)
   for (let i = 0; i < ny; i++) {
     const y2 = y + (i + 1) * dy;
     d += `A ${(dy * 0.36).toFixed(1)} ${(dy / 2).toFixed(1)} 0 0 1 ${(x + w).toFixed(1)} ${y2.toFixed(1)} `;
   }
-  // Bottom edge (right to left, bulging downward -> sweep-flag = 1)
   for (let i = 0; i < nx; i++) {
     const x2 = x + w - (i + 1) * dx;
     d += `A ${(dx / 2).toFixed(1)} ${(dx * 0.36).toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${(y + h).toFixed(1)} `;
   }
-  // Left edge (bottom to top, bulging left -> sweep-flag = 1)
   for (let i = 0; i < ny; i++) {
     const y2 = y + h - (i + 1) * dy;
     d += `A ${(dy * 0.36).toFixed(1)} ${(dy / 2).toFixed(1)} 0 0 1 ${x.toFixed(1)} ${y2.toFixed(1)} `;
@@ -1415,7 +1639,9 @@ $("#view").addEventListener("pointerdown",e=>{
     const d=document.createElement("div");
     d.className="cm man";
     d.contentEditable="true";
-    d.style.cssText=`left:${x0/W*100}%;top:${y0/H*100}%;color:${col};`;
+    d.dataset.fontsize = TEXT_SIZE;
+    d.dataset.fontfamily = TEXT_FONT;
+    d.style.cssText=`left:${x0/W*100}%;top:${y0/H*100}%;color:${col};font-size:${TEXT_SIZE}px;font-family:${TEXT_FONT};`;
     d.textContent="Comment";
     s.parentElement.appendChild(d);
     INK.push(d);
@@ -1426,17 +1652,14 @@ $("#view").addEventListener("pointerdown",e=>{
   let el;
   if(TOOL==="pen"){
     el = mk("path", { d: `M${x0} ${y0}` });
+    const sz = PEN_SIZES[PEN_STYLE];
+    el.dataset.penstyle = PEN_STYLE;
+    el.dataset.pensize = sz;
+    el.style.strokeWidth = sz;
     if(PEN_STYLE === "highlight"){
       el.classList.add("hl-stroke");
-      el.dataset.penstyle = "highlight";
-      el.style.strokeWidth = Math.max(14, W * 0.014);
     } else if(PEN_STYLE === "pencil"){
       el.classList.add("pencil-stroke");
-      el.dataset.penstyle = "pencil";
-      el.style.strokeWidth = 1.8;
-    } else {
-      el.dataset.penstyle = "pen";
-      el.style.strokeWidth = 2.6;
     }
   } else if(TOOL==="oval"){
     el = mk("ellipse", {});
@@ -1487,20 +1710,21 @@ async function composite(pg){
     c.setAttribute("height",H);
     c.querySelectorAll("*").forEach(e=>{
       const st = e.dataset.penstyle;
+      const sz = parseFloat(e.dataset.pensize) || 2.5;
       e.setAttribute("fill","none");
       e.setAttribute("stroke",e.style.stroke||"#d32f2f");
       if(st === "highlight"){
         e.setAttribute("opacity","0.45");
         e.setAttribute("stroke-linecap","butt");
-        e.setAttribute("stroke-width", (parseFloat(e.style.strokeWidth) || 18));
+        e.setAttribute("stroke-width", sz * k);
       } else if(st === "pencil"){
         e.setAttribute("opacity","0.72");
         e.setAttribute("stroke-linecap","round");
-        e.setAttribute("stroke-width", 1.8 * k);
+        e.setAttribute("stroke-width", sz * k);
       } else {
         e.setAttribute("stroke-linecap","round");
         e.setAttribute("stroke-linejoin","round");
-        e.setAttribute("stroke-width", 2.5 * k);
+        e.setAttribute("stroke-width", sz * k);
       }
     });
     const im=new Image();
@@ -1508,7 +1732,17 @@ async function composite(pg){
     x.drawImage(im,0,0,W,H);
   }
   x.textBaseline="top";
-  pg.querySelectorAll(".cm").forEach(e=>{const[a,b]=R(e);x.font=`600 ${16*k}px Caveat,"Segoe Print",cursive`;x.fillStyle=e.style.color||"#d32f2f";x.strokeStyle="#fff";x.lineWidth=3*k;x.strokeText(e.textContent,a,b);x.fillText(e.textContent,a,b);});
+  pg.querySelectorAll(".cm").forEach(e=>{
+    const[a,b]=R(e);
+    const fsz = (parseFloat(e.dataset.fontsize) || 16) * k;
+    const ff = e.dataset.fontfamily || 'Caveat,"Segoe Print",cursive';
+    x.font=`600 ${fsz}px ${ff}`;
+    x.fillStyle=e.style.color||"#d32f2f";
+    x.strokeStyle="#fff";
+    x.lineWidth=3*k;
+    x.strokeText(e.textContent,a,b);
+    x.fillText(e.textContent,a,b);
+  });
   return o;
 }
 
@@ -1528,7 +1762,7 @@ async function dlPDF(toDrive){
 function dlHTML(){
   const css=document.querySelector("style").textContent.replace(/@media print\{[\s\S]*?\}\}\n/,"");
   const pgs=[...document.querySelectorAll(".pg")].map(pg=>{const c=pg.cloneNode(true),im=document.createElement("img");im.src=pg.querySelector("canvas").toDataURL("image/jpeg",.85);c.querySelector("canvas").replaceWith(im);c.querySelectorAll("[contenteditable]").forEach(e=>e.removeAttribute("contenteditable"));c.style.width="100%";return c.outerHTML;}).join("");
-  const h=`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Check report: ${esc(BASE())}</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap"><style>${css}.pg img{width:100%;display:block}.pg{break-after:page}</style></head><body style="height:auto;overflow:auto;padding:20px;background:#fff;"><main style="max-width:1040px;margin:0 auto;"><h1>Check report: ${esc(BASE())}</h1><div class="chips">${$("#chips").innerHTML}</div><h2>Marked drawing</h2>${pgs}<h2>Findings</h2>${$("#finds").innerHTML}<h2>Bar schedule</h2><div class="scroll"><table>${$("#tbl").innerHTML}</table></div></main></body></html>`;
+  const h=`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Check report: ${esc(BASE())}</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=JetBrains+Mono:wght@600&family=Oswald:wght@600&display=swap"><style>${css}.pg img{width:100%;display:block}.pg{break-after:page}</style></head><body style="height:auto;overflow:auto;padding:20px;background:#fff;"><main style="max-width:1040px;margin:0 auto;"><h1>Check report: ${esc(BASE())}</h1><div class="chips">${$("#chips").innerHTML}</div><h2>Marked drawing</h2>${pgs}<h2>Findings</h2>${$("#finds").innerHTML}<h2>Bar schedule</h2><div class="scroll"><table>${$("#tbl").innerHTML}</table></div></main></body></html>`;
   dl(BASE()+"-checked.html",new Blob([h],{type:"text/html"}));
 }
 $("#fsb").onclick=fs;$("#dlpdf").onclick=()=>dlPDF();$("#dsave").onclick=()=>dlPDF(true);$("#dlhtml").onclick=dlHTML;
