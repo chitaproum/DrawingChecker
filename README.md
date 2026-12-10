@@ -12,6 +12,27 @@ A browser-only tool that checks construction shop drawings (PDF) and marks them 
 
 The PDF is read in the browser with pdf.js and is never uploaded anywhere.
 
+## Project folders in Google Drive (optional)
+
+The left panel lists recently checked files (kept on this device) and your project folders (kept in your Google Drive).
+Projects are folders inside a "Drawing Checker" folder that the page creates in your Drive. Select a project and every PDF you check
+is saved into it, and "Save marked PDF to Drive" stores the marked-up result. Click a saved PDF to check it again.
+
+The page only asks for the `drive.file` permission, so it can see only files and folders it created itself. A folder you made by
+hand in Drive will not appear; create the project from the page instead (New project box, then Add).
+
+One-time setup (about 5 minutes):
+
+1. Go to https://console.cloud.google.com and create a project (or pick one).
+2. APIs & Services -> Library -> enable "Google Drive API".
+3. APIs & Services -> OAuth consent screen: choose External, fill in the app name and your email, and add your Google account as a test user.
+4. APIs & Services -> Credentials -> Create credentials -> OAuth client ID -> Web application.
+5. Under "Authorized JavaScript origins" add your site address, for example `https://<your-username>.github.io` (no path, no trailing slash).
+6. Copy the client ID, open the site, press "Setup" in the Project folders box, paste it, Save, then press "Connect Google Drive".
+
+Google sign-in lasts about an hour, so press Connect again on your next visit. The client ID is stored only in your browser.
+This feature needs the GitHub Pages (or any normal web) version, not the preview inside Claude.
+
 ## Run it on GitHub Pages
 
 1. Create a new repository on GitHub.

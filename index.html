@@ -73,18 +73,40 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 @media (max-width:640px){main{padding:12px 8px 32px}h1{font-size:20px}button{padding:6px 10px;font-size:14px}.vbar{gap:4px}.view{height:50vh}.drop{padding:22px 10px}th,td{padding:5px 6px}.cm{font-size:14px}}
 @media (min-width:1100px){main{max-width:1200px}.view{height:64vh}}
 .view.grab,.view.grab *{cursor:grabbing!important}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;max-width:1560px;margin:0 auto;padding:24px 16px 48px}
+.app main{max-width:none;margin:0;padding:0}
+#side .box{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+#side h3{margin:0 0 8px;font-size:15px;text-decoration:underline}
+.lst{list-style:none;margin:0;padding:0}.lst li{margin:4px 0}
+.lst a{display:block;color:var(--fg);text-decoration:none;padding:4px 6px;border-radius:6px;overflow-wrap:anywhere}
+.lst a:hover,.lst a.cur{background:var(--bg)}.lst a.cur{font-weight:700;color:var(--acc)}
+.lst small{display:block;color:var(--mut);font-size:12px}
+.lst .sub{padding-left:14px;font-size:13px}
+.mut{color:var(--mut);font-size:13px}
+#side .row{display:flex;gap:6px;margin-top:8px}
+#side input{flex:1;min-width:0;font:inherit;padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}
+@media (max-width:900px){.app{grid-template-columns:1fr;padding:12px 8px 32px}}
+@media print{#side{display:none!important}.app{display:block}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<main>
+<div class="app"><aside id="side">
+<section class="box"><h3>Recently checked files</h3><ul id="recent" class="lst"></ul></section>
+<section class="box"><h3>Project folders</h3>
+<div id="gstat" class="mut">Not connected. Recent files are listed on this device only.</div>
+<div class="row"><button id="gconn">Connect Google Drive</button><button id="gset" title="Google client ID">Setup</button></div>
+<div class="row" id="cidrow" hidden><input id="cid" placeholder="Google OAuth client ID"><button id="cidsave">Save</button></div>
+<ul id="projects" class="lst"></ul>
+<div class="row" id="newp" hidden><input id="pname" placeholder="New project, e.g. P26123 House"><button id="padd">Add</button></div>
+</section></aside><main>
 <h1>Drawing Checker</h1>
 <p class="sub">Upload a shop drawing (PDF). Checked items are highlighted yellow and problems are circled in red with a comment, like a hand-marked check set. You can add your own marks too. The file is read in your browser and is not uploaded anywhere.</p>
 <label class="drop" id="drop"><input type="file" id="file" accept="application/pdf" hidden><b>Choose a PDF</b> or drop it here</label>
 <div id="status"></div>
 <section id="out" hidden>
 <div class="chips" id="chips"></div>
-<button id="copy">Copy report</button> <button id="dlpdf">Download PDF</button> <button id="dlhtml">Download HTML</button>
+<button id="copy">Copy report</button> <button id="dlpdf">Download PDF</button> <button id="dlhtml">Download HTML</button> <button id="dsave" hidden>Save marked PDF to Drive</button>
 <h2>Marked drawing</h2>
 <div class="vwrap"><div class="vbar"><button data-tool="hand" class="on">Pan</button><button data-tool="hl">Highlight</button><button data-tool="oval">Circle</button><button data-tool="cloud">Cloud</button><button data-tool="pen">Pen</button><button data-tool="x">X</button><button data-tool="text">Note</button><button data-tool="del">Delete</button><label title="Pen colour">Pen colour <input type="color" id="pc" value="#d32f2f"></label><button data-undo>Undo</button><button id="fsb">Full screen</button><button id="fit">Fit</button><span>Yellow = checked OK · Red = error, with a comment. Ctrl + scroll (computer) or pinch with two fingers (touch) to zoom. Hold the mouse wheel button and drag to pan. Click a finding or a mark to jump between them. To save the marked sheets, use Download PDF or Download HTML.</span></div><div class="view" id="view" data-tool="hand"></div></div>
 <h2>Findings</h2><div id="finds"></div>
@@ -92,7 +114,7 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 <div class="scroll"><table id="tbl"></table></div>
 </section>
 <p class="note">Version 3 reads bar schedules, dimension chains, drawing numbers, dates and spelling from the PDF’s text layer, sheet by sheet. Plan-callout checks are heuristic, so treat them as prompts to look, not verdicts. Not a substitute for engineer review.</p>
-</main>
+</main></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -348,7 +370,7 @@ async function composite(pg){
   pg.querySelectorAll(".cm").forEach(e=>{const[a,b]=R(e);x.font=`600 ${16*k}px Caveat,"Segoe Print",cursive`;x.fillStyle=e.style.color||"#d32f2f";x.strokeStyle="#fff";x.lineWidth=3*k;x.strokeText(e.textContent,a,b);x.fillText(e.textContent,a,b);});
   return o;
 }
-async function dlPDF(){
+async function dlPDF(toDrive){
   if(!(window.jspdf&&jspdf.jsPDF)){$("#status").textContent="The PDF library didn’t load. Check your connection and try again.";return;}
   $("#status").textContent="Building PDF…";let doc=null;
   try{
@@ -358,7 +380,7 @@ async function dlPDF(){
     doc.addPage("a4","p");doc.setFontSize(16);doc.text("Drawing check findings",30,40);doc.setFontSize(9);
     const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight();let y=64;
     REPORT.replace(/[^\x00-\xFF]/g,c=>({"\u2260":"!=","\u2192":"->","\u2019":"'","\u201c":"\"","\u201d":"\""})[c]||"?").split("\n").forEach(ln=>doc.splitTextToSize(ln,pw-60).forEach(t=>{if(y>ph-30){doc.addPage("a4","p");y=40;}doc.text(t,30,y);y+=12;}));
-    dl(BASE()+"-checked.pdf",doc.output("blob"));$("#status").textContent="PDF ready.";
+    const bl=doc.output("blob");if(toDrive){const r=await gup(BASE()+"-checked.pdf",bl,"application/pdf",CUR);$("#status").textContent="Saved to Google Drive: "+r.name;}else{dl(BASE()+"-checked.pdf",bl);$("#status").textContent="PDF ready.";}
   }catch(e){$("#status").textContent="Couldn’t build the PDF: "+(e&&e.message||e);}
 }
 function dlHTML(){
@@ -367,7 +389,7 @@ function dlHTML(){
   const h=`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Check report: ${esc(BASE())}</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap"><style>${css}.pg img{width:100%;display:block}.pg{break-after:page}</style></head><body><main><h1>Check report: ${esc(BASE())}</h1><div class="chips">${$("#chips").innerHTML}</div><h2>Marked drawing</h2>${pgs}<h2>Findings</h2>${$("#finds").innerHTML}<h2>Bar schedule</h2><div class="scroll"><table>${$("#tbl").innerHTML}</table></div></main></body></html>`;
   dl(BASE()+"-checked.html",new Blob([h],{type:"text/html"}));
 }
-$("#fsb").onclick=fs;$("#dlpdf").onclick=dlPDF;$("#dlhtml").onclick=dlHTML;
+$("#fsb").onclick=fs;$("#dlpdf").onclick=()=>dlPDF();$("#dsave").onclick=()=>dlPDF(true);$("#dlhtml").onclick=dlHTML;
 let Z=100,INKT=0,PINCH=0,pd=0;
 function setZ(nz,cx,cy){const v=$("#view");nz=Math.min(800,Math.max(100,nz));if(nz===Z)return;const r=v.getBoundingClientRect(),px=cx==null?r.width/2:cx-r.left,py=cy==null?r.height/2:cy-r.top,f=nz/Z,sx=v.scrollLeft+px,sy=v.scrollTop+py;Z=nz;document.querySelectorAll(".pg").forEach(p=>p.style.width=Z+"%");v.scrollLeft=sx*f-px;v.scrollTop=sy*f-py;}
 $("#fit").onclick=()=>{setZ(100);$("#view").scrollTo(0,0);};
@@ -384,12 +406,50 @@ const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),t
 $("#view").addEventListener("touchstart",e=>{if(e.touches.length===2){pd=tdist(e.touches);PINCH=1;if(TOOL!=="hand"&&Date.now()-INKT<500){const x=INK.pop();if(x)x.remove();}}},{passive:true});
 $("#view").addEventListener("touchmove",e=>{if(e.touches.length===2&&pd){e.preventDefault();const d=tdist(e.touches),[cx,cy]=tmid(e.touches);setZ(Z*d/pd,cx,cy);pd=d;}},{passive:false});
 $("#view").addEventListener("touchend",e=>{if(e.touches.length<2){pd=0;setTimeout(()=>{PINCH=0;},60);}});
-async function run(file){FN=file.name.replace(/\.pdf$/i,"");Z=100;PM.length=0;LM.length=0;PASS.length=0;INK.length=0;
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}};
+let TOK=null,ROOT=null,CUR=null,PROJ=[];
+const gid=()=>LS("dc_cid")||"",gmsg=t=>{$("#gstat").textContent=t;},gjson={"Content-Type":"application/json"};
+const gapi=async(path,opt={})=>{const r=await fetch("https://www.googleapis.com"+path,{...opt,headers:{Authorization:"Bearer "+TOK,...(opt.headers||{})}});if(r.status===401){TOK=null;gui();throw new Error("Google sign-in expired. Press Connect Google Drive again.");}if(!r.ok)throw new Error("Google Drive error "+r.status);return r;};
+const gq=async q=>(await(await gapi("/drive/v3/files?pageSize=100&fields=files(id,name,mimeType,webViewLink)&q="+encodeURIComponent(q))).json()).files;
+function gui(){
+  $("#gconn").hidden=!!TOK;$("#newp").hidden=!TOK;$("#dsave").hidden=!(TOK&&CUR);
+  $("#projects").innerHTML=PROJ.map(p=>`<li><a href="#" data-p="${p.id}" class="${p.id===CUR?"cur":""}">${esc(p.name)}</a><ul class="lst sub" id="pf-${p.id}"></ul></li>`).join("")||`<li class="mut">${TOK?"No projects yet. Add one below.":"Connect Google Drive to keep your projects."}</li>`;
+  $("#recent").innerHTML=(LS("dc_recent")||[]).map((r,i)=>`<li><a href="#" data-r="${i}"><b>${esc(r.n)}</b><small>${r.e} error${r.e===1?"":"s"} \u00b7 ${r.w} check${r.w===1?"":"s"}${r.pn?" \u00b7 "+esc(r.pn):""} \u00b7 ${new Date(r.t).toLocaleDateString()}</small></a></li>`).join("")||`<li class="mut">Nothing yet.</li>`;
+}
+function gload(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=()=>no(new Error("Couldn\u2019t load Google sign-in. Check your connection."));document.head.appendChild(s);});}
+async function gconnect(){
+  if(!gid()){$("#cidrow").hidden=false;gmsg("Paste your Google OAuth client ID first (see the README).");return;}
+  try{await gload();google.accounts.oauth2.initTokenClient({client_id:gid(),scope:"https://www.googleapis.com/auth/drive.file",callback:async r=>{if(r.error){gmsg("Sign-in failed: "+r.error);return;}TOK=r.access_token;await ginit();}}).requestAccessToken();}catch(e){gmsg(e.message);}
+}
+async function gprojects(){PROJ=(await gq(`'${ROOT}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`)).sort((a,b)=>a.name.localeCompare(b.name));}
+async function ginit(){
+  try{const f=await gq("name='Drawing Checker' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    ROOT=f[0]?f[0].id:(await(await gapi("/drive/v3/files?fields=id",{method:"POST",headers:gjson,body:JSON.stringify({name:"Drawing Checker",mimeType:"application/vnd.google-apps.folder"})})).json()).id;
+    await gprojects();gmsg("Connected to Google Drive.");}catch(e){gmsg(e.message);}
+  gui();
+}
+async function gup(name,blob,mime,parent){const b="dcb"+Date.now(),meta=JSON.stringify({name,parents:[parent]});
+  const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`,blob,`\r\n--${b}--`]);
+  return (await gapi("/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body})).json();}
+async function saveOrig(file){try{const ex=await gq(`'${CUR}' in parents and name='${file.name.replace(/'/g,"\\'")}' and trashed=false`);if(ex[0])return ex[0].id;const r=await gup(file.name,file,"application/pdf",CUR);gmsg("Saved the original PDF to the project folder.");return r.id;}catch(e){gmsg(e.message);return null;}}
+async function openDrive(id,name){try{$("#status").textContent="Downloading from Google Drive\u2026";const b=await(await gapi(`/drive/v3/files/${id}?alt=media`)).blob();run(new File([b],name,{type:"application/pdf"}),id);}catch(e){gmsg(e.message);}}
+function rec(name,did,F){const p=PROJ.find(x=>x.id===CUR),l=(LS("dc_recent")||[]).filter(r=>r.n!==name);l.unshift({n:name,d:did||null,pn:p?p.name:"",t:Date.now(),e:F.filter(f=>f.sev==="error").length,w:F.filter(f=>f.sev==="warn").length});LS("dc_recent",l.slice(0,10));gui();}
+$("#gconn").onclick=gconnect;
+$("#gset").onclick=()=>{$("#cidrow").hidden=!$("#cidrow").hidden;$("#cid").value=gid();};
+$("#cidsave").onclick=()=>{LS("dc_cid",$("#cid").value.trim());$("#cidrow").hidden=true;gmsg("Client ID saved. Press Connect Google Drive.");};
+$("#padd").onclick=async()=>{const n=$("#pname").value.trim();if(!n||!TOK)return;try{const r=await(await gapi("/drive/v3/files?fields=id,name",{method:"POST",headers:gjson,body:JSON.stringify({name:n,mimeType:"application/vnd.google-apps.folder",parents:[ROOT]})})).json();$("#pname").value="";await gprojects();CUR=r.id;gui();}catch(e){gmsg(e.message);}};
+$("#side").addEventListener("click",async e=>{const a=e.target.closest("a");if(!a)return;e.preventDefault();const d=a.dataset;
+  if(d.p){CUR=d.p;gui();try{const fl=await gq(`'${CUR}' in parents and trashed=false`);$("#pf-"+CUR).innerHTML=fl.map(f=>`<li><a href="#" data-f="${f.id}" data-n="${esc(f.name)}" data-l="${esc(f.webViewLink||"")}">${esc(f.name)}</a></li>`).join("")||`<li class="mut">Empty</li>`;}catch(er){gmsg(er.message);}}
+  else if(d.f){if(/\.pdf$/i.test(d.n))openDrive(d.f,d.n);else if(d.l)window.open(d.l,"_blank","noopener");}
+  else if(d.r!==undefined){const r=(LS("dc_recent")||[])[+d.r];if(r&&r.d&&TOK)openDrive(r.d,r.n);else gmsg("Connect Google Drive to reopen saved files, or choose the PDF again.");}
+});
+gui();
+async function run(file,did){FN=file.name.replace(/\.pdf$/i,"");Z=100;PM.length=0;LM.length=0;PASS.length=0;INK.length=0;
   $("#out").hidden=true;$("#status").textContent="Reading "+file.name+"…";
   try{
     const pages=await readPdf(file);
     if(!pages.flat().length){$("#status").textContent="This PDF has no text layer (probably a scan). Version 1 can’t read it.";return;}
-    render(analyzeAll(pages));$("#status").textContent="Checked "+file.name+".";
+    const res=analyzeAll(pages);render(res);$("#status").textContent="Checked "+file.name+".";if(did===undefined&&TOK&&CUR)did=await saveOrig(file);rec(file.name,did,res.F);
   }catch(e){$("#status").textContent="Couldn’t read that file: "+(e&&e.message||e);}
 }
 $("#file").addEventListener("change",e=>e.target.files[0]&&run(e.target.files[0]));
