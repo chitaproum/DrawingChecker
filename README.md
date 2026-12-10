@@ -12,6 +12,17 @@ A browser-only tool that checks construction shop drawings (PDF) and marks them 
 
 The PDF is read in the browser with pdf.js and is never uploaded anywhere.
 
+## Login (only you)
+
+The page starts locked and shows a "Sign in with Google" screen. After you sign in, it checks the Google account's email against the
+`ALLOWED` list near the end of the script in `index.html` (currently one address). Any other account is signed out again.
+To allow someone else, add their address to that list and add them as a test user in Google Cloud (Audience -> Test users).
+Signing in also connects your Google Drive, and stays valid for about an hour or until you close the tab. Use "Sign out" to end it early.
+
+Important limit: this is a lock in the web page itself, and the page's code is public on GitHub Pages. It keeps your Drive data safe
+(that needs your Google account) and stops casual visitors, but it cannot hide the page's code. For a truly private site, put the site
+behind Cloudflare Access or host it on a private service.
+
 ## Project folders in Google Drive (optional)
 
 The left panel lists recently checked files (kept on this device) and your project folders (kept in your Google Drive).

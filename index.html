@@ -87,15 +87,21 @@ button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;
 #side input{flex:1;min-width:0;font:inherit;padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}
 @media (max-width:900px){.app{grid-template-columns:1fr;padding:12px 8px 32px}}
 @media print{#side{display:none!important}.app{display:block}}
+#lock{display:none}
+body.locked .app{display:none}
+body.locked #lock{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.lockbox{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:28px;max-width:380px;text-align:center}
+.lockbox h1{margin:0 0 8px}
 [hidden]{display:none!important}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="lock"><div class="lockbox"><h1>Drawing Checker</h1><p class="mut">Private tool. Sign in with the authorised Google account to continue.</p><button id="lockbtn">Sign in with Google</button><p id="lockmsg" class="mut"></p></div></div>
 <div class="app"><aside id="side">
 <section class="box"><h3>Recently checked files</h3><ul id="recent" class="lst"></ul></section>
 <section class="box"><h3>Project folders</h3>
 <div id="gstat" class="mut">Not connected. Press Connect Google Drive to use your project folders. Recent files are listed on this device only.</div>
-<div class="row"><button id="gconn">Connect Google Drive</button><button id="gset" title="Google client ID">Setup</button></div>
+<div class="row"><button id="gconn">Connect Google Drive</button><button id="gset" title="Google client ID">Setup</button><button id="gout">Sign out</button></div>
 <div class="row" id="cidrow" hidden><input id="cid" placeholder="Google OAuth client ID"><button id="cidsave">Save</button></div>
 <ul id="projects" class="lst"></ul>
 <div class="row" id="newp" hidden><input id="pname" placeholder="New project, e.g. P26123 House"><button id="padd">Add</button></div>
@@ -410,7 +416,7 @@ const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k))
 let TOK=null,ROOT=null,CUR=null,PROJ=[];
 const DEFAULT_CID="205986224305-7u4m6lmppgkgvs81pgr4jbcdnl6bsjoq.apps.googleusercontent.com";
 const gid=()=>LS("dc_cid")||DEFAULT_CID,gmsg=t=>{$("#gstat").textContent=t;},gjson={"Content-Type":"application/json"};
-const gapi=async(path,opt={})=>{const r=await fetch("https://www.googleapis.com"+path,{...opt,headers:{Authorization:"Bearer "+TOK,...(opt.headers||{})}});if(r.status===401){TOK=null;gui();throw new Error("Google sign-in expired. Press Connect Google Drive again.");}if(!r.ok)throw new Error("Google Drive error "+r.status);return r;};
+const gapi=async(path,opt={})=>{const r=await fetch("https://www.googleapis.com"+path,{...opt,headers:{Authorization:"Bearer "+TOK,...(opt.headers||{})}});if(r.status===401){gout(true);lmsg("Your sign-in expired. Please sign in again.");throw new Error("Google sign-in expired.");}if(!r.ok)throw new Error("Google Drive error "+r.status);return r;};
 const gq=async q=>(await(await gapi("/drive/v3/files?pageSize=100&fields=files(id,name,mimeType,webViewLink)&q="+encodeURIComponent(q))).json()).files;
 function gui(){
   $("#gconn").hidden=!!TOK;$("#newp").hidden=!TOK;$("#dsave").hidden=!(TOK&&CUR);
@@ -420,7 +426,7 @@ function gui(){
 function gload(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=()=>no(new Error("Couldn\u2019t load Google sign-in. Check your connection."));document.head.appendChild(s);});}
 async function gconnect(){
   if(!gid()){$("#cidrow").hidden=false;gmsg("Paste your Google OAuth client ID first (see the README).");return;}
-  try{await gload();google.accounts.oauth2.initTokenClient({client_id:gid(),scope:"https://www.googleapis.com/auth/drive.file",callback:async r=>{if(r.error){gmsg("Sign-in failed: "+r.error);return;}TOK=r.access_token;await ginit();}}).requestAccessToken();}catch(e){gmsg(e.message);}
+  try{await gload();google.accounts.oauth2.initTokenClient({client_id:gid(),scope:"https://www.googleapis.com/auth/drive.file openid email",callback:async r=>{if(r.error){gmsg("Sign-in failed: "+r.error);lmsg("Sign-in failed: "+r.error);return;}await gverify(r.access_token,r.expires_in);}}).requestAccessToken();}catch(e){gmsg(e.message);}
 }
 async function gprojects(){PROJ=(await gq(`'${ROOT}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`)).sort((a,b)=>a.name.localeCompare(b.name));}
 async function ginit(){
@@ -445,6 +451,21 @@ $("#side").addEventListener("click",async e=>{const a=e.target.closest("a");if(!
   else if(d.r!==undefined){const r=(LS("dc_recent")||[])[+d.r];if(r&&r.d&&TOK)openDrive(r.d,r.n);else gmsg("Connect Google Drive to reopen saved files, or choose the PDF again.");}
 });
 gui();
+const ALLOWED=["chitaproum@gmail.com"];
+const lmsg=t=>{$("#lockmsg").textContent=t;};
+async function gverify(tok,exp){
+  TOK=tok;
+  try{const u=await(await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+tok}})).json();
+    if(!u.email||u.email_verified===false||!ALLOWED.includes(u.email.toLowerCase())){gout(true);lmsg("This Google account ("+(u.email||"unknown")+") isn\u2019t allowed to use this tool.");return;}
+    try{sessionStorage.setItem("dc_sess",JSON.stringify({t:tok,e:Date.now()+(exp-60)*1000,u:u.email}));}catch(e){}
+    document.body.classList.remove("locked");lmsg("");await ginit();
+  }catch(e){TOK=null;lmsg("Couldn\u2019t verify the sign-in. Try again.");}
+}
+function gout(keep){const t=TOK;TOK=null;ROOT=null;CUR=null;PROJ=[];try{sessionStorage.removeItem("dc_sess");}catch(e){}
+  if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{});
+  document.body.classList.add("locked");gui();if(!keep)lmsg("Signed out.");}
+$("#lockbtn").onclick=gconnect;$("#gout").onclick=()=>gout();
+(()=>{try{const s=JSON.parse(sessionStorage.getItem("dc_sess")||"null");if(s&&s.e>Date.now()&&ALLOWED.includes(s.u)){TOK=s.t;document.body.classList.remove("locked");ginit();}}catch(e){}})();
 async function run(file,did){FN=file.name.replace(/\.pdf$/i,"");Z=100;PM.length=0;LM.length=0;PASS.length=0;INK.length=0;
   $("#out").hidden=true;$("#status").textContent="Reading "+file.name+"…";
   try{
