@@ -318,6 +318,7 @@ body.locked #lock {
   color: var(--text-main);
   cursor: pointer;
   transition: 0.12s ease;
+  position: relative;
 }
 
 .icon-tool svg {
@@ -343,6 +344,71 @@ body.locked #lock {
   height: 18px;
   background: var(--border);
   margin: 0 4px;
+}
+
+/* 3-Style Pen Dropdown (Pen, Pencil, Highlight) */
+.pen-picker-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.pen-caret {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 0;
+  height: 0;
+  border-left: 3px solid transparent;
+  border-right: 3px solid transparent;
+  border-top: 3.5px solid currentColor;
+  opacity: 0.75;
+}
+
+.pen-menu {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  padding: 4px;
+  display: none;
+  gap: 4px;
+  z-index: 65;
+}
+
+.pen-menu.open { display: flex; }
+
+.pen-style-btn {
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-bottom: 2.5px solid transparent;
+  background: #ffffff;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  color: var(--text-main);
+  transition: 0.12s;
+}
+
+.pen-style-btn:hover { background: var(--bg-subtle); }
+
+.pen-style-btn.selected {
+  border-bottom-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.pen-style-btn span {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
 /* Custom 10-Color Preset Dropdown */
@@ -495,6 +561,7 @@ body.locked #lock {
   overscroll-behavior: contain;
 }
 
+.view[data-tool="hand"] { cursor: grab; }
 .view.grab, .view.grab * { cursor: grabbing !important; }
 
 .pg {
@@ -587,13 +654,19 @@ body.locked #lock {
   fill: none;
   stroke: #d32f2f;
   stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.ink .h {
-  fill: #fff200;
-  stroke: none;
-  opacity: 0.7;
+.ink .hl-stroke {
   mix-blend-mode: multiply;
+  opacity: 0.45;
+  stroke-linecap: butt;
+}
+
+.ink .pencil-stroke {
+  opacity: 0.72;
+  stroke-dasharray: 1.5 1;
 }
 
 .view:not([data-tool="hand"]) .ink { pointer-events: auto; cursor: crosshair; }
@@ -841,26 +914,63 @@ td.bad {
     <main class="canvas-stage">
       <div class="markup-toolbar">
         <div class="tool-pill-bar">
-          <!-- Group 1: Pan/Select, Yellow Highlight, Circle, Box/Cloud -->
-          <button class="icon-tool on" data-tool="hand" title="Pan & Select (V)">
+          <!-- 1. Pan (Hand), Circle, Scalloped Revision Cloud -->
+          <button class="icon-tool on" data-tool="hand" title="Pan Canvas (Drag to move)">
             <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-          </button>
-          <button class="icon-tool" data-tool="hl" title="Highlight Checked OK (H)">
-            <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </button>
           <button class="icon-tool" data-tool="oval" title="Circle Error (C)">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></svg>
           </button>
-          <button class="icon-tool" data-tool="cloud" title="Revision Cloud / Box (R)">
+          <button class="icon-tool" data-tool="cloud" title="Revision Cloud (R)">
             <svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
           </button>
 
           <div class="tool-sep"></div>
 
-          <!-- Group 2: Freehand Pen, Cross (X), Text Note -->
-          <button class="icon-tool" data-tool="pen" title="Freehand Pen (P)">
-            <svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
-          </button>
+          <!-- 2. Pen with 3 Styles (Pen, Pencil, Highlight), Cross (X), Text Note -->
+          <div class="pen-picker-wrap" id="penPickerWrap">
+            <button class="icon-tool" id="penToolBtn" data-tool="pen" title="Pen Styles (Pen / Pencil / Highlight)">
+              <!-- Dynamic icon updated by selected style -->
+              <svg id="activePenIcon" viewBox="0 0 24 24">
+                <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+              </svg>
+              <span class="pen-caret"></span>
+            </button>
+
+            <div class="pen-menu" id="penMenu">
+              <!-- Style 1: Pen -->
+              <button type="button" class="pen-style-btn selected" data-penstyle="pen" title="Pen (Fine solid line)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M9 3h6v4l-2 4h-2L9 7V3z" fill="#FF0000" fill-opacity="0.25"/>
+                  <line x1="12" y1="11" x2="12" y2="16"/>
+                  <path d="M8 19c2 1 6-1 8 0" stroke="#FF0000" stroke-width="2.2"/>
+                </svg>
+                <span>Pen</span>
+              </button>
+
+              <!-- Style 2: Pencil -->
+              <button type="button" class="pen-style-btn" data-penstyle="pencil" title="Pencil (Soft sketch line)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <polygon points="9,4 15,4 15,10 12,15 9,10"/>
+                  <polygon points="10.5,12.5 13.5,12.5 12,15" fill="currentColor"/>
+                  <path d="M8 19c2 1 6-1 8 0" stroke="#9333ea" stroke-width="2" stroke-dasharray="2 1"/>
+                </svg>
+                <span>Pencil</span>
+              </button>
+
+              <!-- Style 3: Highlight -->
+              <button type="button" class="pen-style-btn" data-penstyle="highlight" title="Highlighter (Wide translucent marker)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="8" y="3" width="8" height="6" rx="1" fill="#FFF200"/>
+                  <polygon points="10,9 14,9 14,13 10,15"/>
+                  <line x1="7" y1="19" x2="17" y2="19" stroke="#EAB308" stroke-width="4.5"/>
+                </svg>
+                <span>Highlight</span>
+              </button>
+            </div>
+          </div>
+
           <button class="icon-tool" data-tool="x" title="Mark Cross (X)">
             <svg viewBox="0 0 24 24"><line x1="17" y1="7" x2="7" y2="17"/><line x1="7" y1="7" x2="17" y2="17"/></svg>
           </button>
@@ -870,7 +980,7 @@ td.bad {
 
           <div class="tool-sep"></div>
 
-          <!-- Group 3: 10-Color Preset Dropdown, Undo, Delete -->
+          <!-- 3. 10-Color Preset Dropdown, Undo, Delete -->
           <div class="color-picker-wrap" id="colorPickerWrap">
             <input type="hidden" id="pc" value="#FF0000">
             <button type="button" class="color-trigger" id="colorTriggerBtn" title="Select Markup Color">
@@ -945,7 +1055,7 @@ td.bad {
       </div>
 
       <div class="drawer-footer">
-        Yellow = checked OK · Red = error. Ctrl + scroll to zoom. Hold middle mouse button and drag to pan. Click a finding or mark to jump between them.
+        Click Hand to drag &amp; pan · Pen has Pen, Pencil &amp; Highlight styles · Cloud draws a scalloped revision cloud · Ctrl + scroll to zoom.
       </div>
     </aside>
 
@@ -960,6 +1070,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const UW={8:.395,10:.617,12:.888,14:1.208,16:1.578,20:2.466,25:3.853,32:6.313};
 const D="[øØ⌀∅]";
 let REPORT="",PDF=null;const PM=[],LM=[],PASS=[];
+let PEN_STYLE = "pen"; // "pen" | "pencil" | "highlight"
 
 // Right-side Drawer Tab Switcher
 function switchDrawerTab(tab, btn) {
@@ -969,6 +1080,39 @@ function switchDrawerTab(tab, btn) {
   $('#panel-schedule').style.display = tab === 'schedule' ? 'block' : 'none';
 }
 
+// 3-Style Pen Dropdown Logic
+const penToolBtn = $('#penToolBtn');
+const penMenu = $('#penMenu');
+const activePenIcon = $('#activePenIcon');
+
+const PEN_ICONS = {
+  pen: `<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>`,
+  pencil: `<polygon points="14 2 20 8 8 20 2 20 2 14 14 2"/><line x1="11" y1="5" x2="17" y2="11"/>`,
+  highlight: `<path d="M15.5 4.5l4 4L8 20H4v-4L15.5 4.5z"/><line x1="3" y1="21" x2="14" y2="21" stroke-width="2.5"/>`
+};
+
+penToolBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  colorMenu.classList.remove('open');
+  penMenu.classList.toggle('open');
+});
+
+document.querySelectorAll('.pen-style-btn').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    PEN_STYLE = btn.getAttribute('data-penstyle');
+    document.querySelectorAll('.pen-style-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    activePenIcon.innerHTML = PEN_ICONS[PEN_STYLE];
+
+    // Activate pen tool immediately
+    TOOL = "pen";
+    $("#view").dataset.tool = "pen";
+    document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === penToolBtn));
+    penMenu.classList.remove('open');
+  });
+});
+
 // 10-Color Preset Picker Logic
 const colorTriggerBtn = $('#colorTriggerBtn');
 const colorMenu = $('#colorMenu');
@@ -977,6 +1121,7 @@ const pcInput = $('#pc');
 
 colorTriggerBtn.addEventListener('click', e => {
   e.stopPropagation();
+  penMenu.classList.remove('open');
   colorMenu.classList.toggle('open');
 });
 
@@ -992,7 +1137,42 @@ document.querySelectorAll('.color-option').forEach(option => {
   });
 });
 
-document.addEventListener('click', () => colorMenu.classList.remove('open'));
+document.addEventListener('click', () => {
+  colorMenu.classList.remove('open');
+  penMenu.classList.remove('open');
+});
+
+// Scalloped Revision Cloud Path Generator
+function buildCloudPath(x, y, w, h, arcStep) {
+  if (w < 6 || h < 6) return `M${x} ${y} H${x + w} V${y + h} H${x} Z`;
+  const step = Math.max(14, arcStep || 22);
+  const nx = Math.max(2, Math.round(w / step));
+  const ny = Math.max(2, Math.round(h / step));
+  const dx = w / nx;
+  const dy = h / ny;
+  let d = `M ${x.toFixed(1)} ${y.toFixed(1)} `;
+  // Top edge (left to right, bulging upward -> sweep-flag = 1)
+  for (let i = 0; i < nx; i++) {
+    const x2 = x + (i + 1) * dx;
+    d += `A ${(dx / 2).toFixed(1)} ${(dx * 0.36).toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y.toFixed(1)} `;
+  }
+  // Right edge (top to bottom, bulging right -> sweep-flag = 1)
+  for (let i = 0; i < ny; i++) {
+    const y2 = y + (i + 1) * dy;
+    d += `A ${(dy * 0.36).toFixed(1)} ${(dy / 2).toFixed(1)} 0 0 1 ${(x + w).toFixed(1)} ${y2.toFixed(1)} `;
+  }
+  // Bottom edge (right to left, bulging downward -> sweep-flag = 1)
+  for (let i = 0; i < nx; i++) {
+    const x2 = x + w - (i + 1) * dx;
+    d += `A ${(dx / 2).toFixed(1)} ${(dx * 0.36).toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${(y + h).toFixed(1)} `;
+  }
+  // Left edge (bottom to top, bulging left -> sweep-flag = 1)
+  for (let i = 0; i < ny; i++) {
+    const y2 = y + h - (i + 1) * dy;
+    d += `A ${(dy * 0.36).toFixed(1)} ${(dy / 2).toFixed(1)} 0 0 1 ${x.toFixed(1)} ${y2.toFixed(1)} `;
+  }
+  return d + "Z";
+}
 
 async function readPdf(file){
   pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -1195,28 +1375,104 @@ document.addEventListener("click",e=>{
 const INK=[];let TOOL="hand";const NS="http://www.w3.org/2000/svg";
 const hl=(w,vp,l)=>{const [vx,vy]=vp.convertToViewportPoint(l.x,l.y),hh=Math.max(l.h*vp.scale,9)*1.25,d=document.createElement("div");d.className="hl";d.style.cssText=`left:${(vx-2)/vp.width*100}%;top:${(vy-hh*.8)/vp.height*100}%;width:${(Math.max(l.w*vp.scale,8)+4)/vp.width*100}%;height:${hh/vp.height*100}%`;w.appendChild(d);};
 const lab=(w,vp,l)=>{const [vx,vy]=vp.convertToViewportPoint(l.x,l.y),d=document.createElement("div");d.className="cm";d.textContent=l.t;d.style.cssText=`left:${(vx+Math.max(l.w*vp.scale,10)+10)/vp.width*100}%;top:${(vy-Math.max(l.h*vp.scale,10)*1.6)/vp.height*100}%`;w.appendChild(d);};
-document.addEventListener("click",e=>{const t=e.target.closest("[data-tool]");if(t){TOOL=t.dataset.tool;$("#view").dataset.tool=TOOL;document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("on",b===t));}
-  if(e.target.closest("[data-undo]")){const x=INK.pop();if(x)x.remove();}});
-$("#view").addEventListener("pointerdown",e=>{if(e.button===1)return;
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-tool]");
+  if(t){
+    TOOL=t.dataset.tool;
+    $("#view").dataset.tool=TOOL;
+    document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("on",b===t));
+  }
+  if(e.target.closest("[data-undo]")){const x=INK.pop();if(x)x.remove();}
+});
+
+$("#view").addEventListener("pointerdown",e=>{
+  if(e.button===1 || TOOL==="hand")return;
   if(TOOL==="del"){if(!e.isPrimary)return;const t=e.target.closest(".mk,.hl,.cm,svg.ink *");if(t)t.remove();return;}
   if(!e.isPrimary)return;
-  const s=e.target.closest("svg.ink");if(!s||TOOL==="hand")return;e.preventDefault();
+  const s=e.target.closest("svg.ink");if(!s)return;
+  e.preventDefault();
   const W=s.viewBox.baseVal.width,H=s.viewBox.baseVal.height,r=s.getBoundingClientRect(),P=ev=>[(ev.clientX-r.left)/r.width*W,(ev.clientY-r.top)/r.height*H],[x0,y0]=P(e);
-  const mk=(n,a)=>{const el=document.createElementNS(NS,n);for(const k in a)el.setAttribute(k,a[k]);if(a.class!=="h")el.style.stroke=$("#pc").value;INKT=Date.now();s.appendChild(el);INK.push(el);return el;};
-  if(TOOL==="x"){const z=W*.008;mk("path",{d:`M${x0-z} ${y0-z}L${x0+z} ${y0+z}M${x0+z} ${y0-z}L${x0-z} ${y0+z}`});return;}
-  if(TOOL==="text"){const d=document.createElement("div");d.className="cm man";d.contentEditable="true";d.style.cssText=`left:${x0/W*100}%;top:${y0/H*100}%;color:${$("#pc").value};`;d.textContent="Comment";s.parentElement.appendChild(d);INK.push(d);setTimeout(()=>{d.focus();document.getSelection().selectAllChildren(d);},0);return;}
-  const el=TOOL==="pen"?mk("path",{d:`M${x0} ${y0}`}):TOOL==="hl"?mk("rect",{class:"h"}):TOOL==="oval"?mk("ellipse",{}):mk("rect",{rx:W*.01,"stroke-dasharray":"10 6"});
+  const col = $("#pc").value;
+
+  const mk=(n,a)=>{
+    const el=document.createElementNS(NS,n);
+    for(const k in a)el.setAttribute(k,a[k]);
+    el.style.stroke = col;
+    INKT=Date.now();
+    s.appendChild(el);
+    INK.push(el);
+    return el;
+  };
+
+  if(TOOL==="x"){
+    const z=W*.008;
+    mk("path",{d:`M${x0-z} ${y0-z}L${x0+z} ${y0+z}M${x0+z} ${y0-z}L${x0-z} ${y0+z}`});
+    return;
+  }
+
+  if(TOOL==="text"){
+    const d=document.createElement("div");
+    d.className="cm man";
+    d.contentEditable="true";
+    d.style.cssText=`left:${x0/W*100}%;top:${y0/H*100}%;color:${col};`;
+    d.textContent="Comment";
+    s.parentElement.appendChild(d);
+    INK.push(d);
+    setTimeout(()=>{d.focus();document.getSelection().selectAllChildren(d);},0);
+    return;
+  }
+
+  let el;
+  if(TOOL==="pen"){
+    el = mk("path", { d: `M${x0} ${y0}` });
+    if(PEN_STYLE === "highlight"){
+      el.classList.add("hl-stroke");
+      el.dataset.penstyle = "highlight";
+      el.style.strokeWidth = Math.max(14, W * 0.014);
+    } else if(PEN_STYLE === "pencil"){
+      el.classList.add("pencil-stroke");
+      el.dataset.penstyle = "pencil";
+      el.style.strokeWidth = 1.8;
+    } else {
+      el.dataset.penstyle = "pen";
+      el.style.strokeWidth = 2.6;
+    }
+  } else if(TOOL==="oval"){
+    el = mk("ellipse", {});
+  } else if(TOOL==="cloud"){
+    el = mk("path", { d: buildCloudPath(x0, y0, 1, 1, W * 0.016) });
+    el.dataset.iscloud = "1";
+  }
+
   s.setPointerCapture(e.pointerId);
-  const mv=ev=>{if(PINCH)return;const[x,y]=P(ev);if(TOOL==="pen")el.setAttribute("d",el.getAttribute("d")+`L${x} ${y}`);else if(TOOL==="oval"){el.setAttribute("cx",(x0+x)/2);el.setAttribute("cy",(y0+y)/2);el.setAttribute("rx",Math.abs(x-x0)/2);el.setAttribute("ry",Math.abs(y-y0)/2);}else{el.setAttribute("x",Math.min(x,x0));el.setAttribute("y",Math.min(y,y0));el.setAttribute("width",Math.abs(x-x0));el.setAttribute("height",Math.abs(y-y0));}};
+  const mv=ev=>{
+    if(PINCH)return;
+    const[x,y]=P(ev);
+    if(TOOL==="pen"){
+      el.setAttribute("d",el.getAttribute("d")+`L${x} ${y}`);
+    } else if(TOOL==="oval"){
+      el.setAttribute("cx",(x0+x)/2);
+      el.setAttribute("cy",(y0+y)/2);
+      el.setAttribute("rx",Math.abs(x-x0)/2);
+      el.setAttribute("ry",Math.abs(y-y0)/2);
+    } else if(TOOL==="cloud"){
+      const rx = Math.min(x, x0), ry = Math.min(y, y0);
+      const rw = Math.abs(x - x0), rh = Math.abs(y - y0);
+      el.setAttribute("d", buildCloudPath(rx, ry, rw, rh, W * 0.016));
+    }
+  };
   const up=()=>{s.removeEventListener("pointermove",mv);s.removeEventListener("pointerup",up);};
   s.addEventListener("pointermove",mv);s.addEventListener("pointerup",up);
 });
+
 let FN="";const BASE=()=>FN||"drawing";
 const vw=()=>document.querySelector(".vwrap");
 function fs(){const v=vw(),on=!v.classList.contains("fs");v.classList.toggle("fs",on);if(on){if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen();$("#fsb").textContent=on?"Exit full screen":"Full screen";}
 document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement){vw().classList.remove("fs");$("#fsb").textContent="Full screen";}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&vw().classList.contains("fs")){vw().classList.remove("fs");$("#fsb").textContent="Full screen";}});
 const dl=(name,blob)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+
 async function composite(pg){
   const cv=pg.querySelector("canvas"),W=cv.width,H=cv.height,o=document.createElement("canvas");o.width=W;o.height=H;
   const x=o.getContext("2d"),k=W/pg.getBoundingClientRect().width,R=el=>[parseFloat(el.style.left)/100*W,parseFloat(el.style.top)/100*H,parseFloat(el.style.width)/100*W,parseFloat(el.style.height)/100*H];
@@ -1225,13 +1481,37 @@ async function composite(pg){
   x.globalCompositeOperation="source-over";
   pg.querySelectorAll(".mk").forEach(e=>{const[a,b,c,d]=R(e);x.fillStyle="rgba(229,57,53,.38)";x.fillRect(a,b,c,d);x.strokeStyle="#d32f2f";x.lineWidth=1.5*k;x.strokeRect(a,b,c,d);});
   const s=pg.querySelector("svg.ink");
-  if(s&&s.childElementCount){const c=s.cloneNode(true);c.setAttribute("width",W);c.setAttribute("height",H);
-    c.querySelectorAll("*").forEach(e=>{if(e.classList.contains("h")){e.setAttribute("fill","#fff200");e.setAttribute("opacity",".6");e.setAttribute("stroke","none");}else{e.setAttribute("fill","none");e.setAttribute("stroke",e.style.stroke||"#d32f2f");e.setAttribute("stroke-width",2.5*k);}});
-    const im=new Image();await new Promise(r=>{im.onload=r;im.onerror=r;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(c));});x.drawImage(im,0,0,W,H);}
+  if(s&&s.childElementCount){
+    const c=s.cloneNode(true);
+    c.setAttribute("width",W);
+    c.setAttribute("height",H);
+    c.querySelectorAll("*").forEach(e=>{
+      const st = e.dataset.penstyle;
+      e.setAttribute("fill","none");
+      e.setAttribute("stroke",e.style.stroke||"#d32f2f");
+      if(st === "highlight"){
+        e.setAttribute("opacity","0.45");
+        e.setAttribute("stroke-linecap","butt");
+        e.setAttribute("stroke-width", (parseFloat(e.style.strokeWidth) || 18));
+      } else if(st === "pencil"){
+        e.setAttribute("opacity","0.72");
+        e.setAttribute("stroke-linecap","round");
+        e.setAttribute("stroke-width", 1.8 * k);
+      } else {
+        e.setAttribute("stroke-linecap","round");
+        e.setAttribute("stroke-linejoin","round");
+        e.setAttribute("stroke-width", 2.5 * k);
+      }
+    });
+    const im=new Image();
+    await new Promise(r=>{im.onload=r;im.onerror=r;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(c));});
+    x.drawImage(im,0,0,W,H);
+  }
   x.textBaseline="top";
   pg.querySelectorAll(".cm").forEach(e=>{const[a,b]=R(e);x.font=`600 ${16*k}px Caveat,"Segoe Print",cursive`;x.fillStyle=e.style.color||"#d32f2f";x.strokeStyle="#fff";x.lineWidth=3*k;x.strokeText(e.textContent,a,b);x.fillText(e.textContent,a,b);});
   return o;
 }
+
 async function dlPDF(toDrive){
   if(!(window.jspdf&&jspdf.jsPDF)){$("#status").textContent="PDF library didn’t load";return;}
   $("#status").textContent="Building PDF…";let doc=null;
@@ -1255,14 +1535,31 @@ $("#fsb").onclick=fs;$("#dlpdf").onclick=()=>dlPDF();$("#dsave").onclick=()=>dlP
 let Z=100,INKT=0,PINCH=0,pd=0;
 function setZ(nz,cx,cy){const v=$("#view");nz=Math.min(800,Math.max(100,nz));if(nz===Z)return;const r=v.getBoundingClientRect(),px=cx==null?r.width/2:cx-r.left,py=cy==null?r.height/2:cy-r.top,f=nz/Z,sx=v.scrollLeft+px,sy=v.scrollTop+py;Z=nz;document.querySelectorAll(".pg").forEach(p=>p.style.width=Z+"%");v.scrollLeft=sx*f-px;v.scrollTop=sy*f-py;}
 $("#fit").onclick=()=>{setZ(100);$("#view").scrollTo(0,0);};
-(()=>{const v=$("#view");let p=null;
-  v.addEventListener("pointerdown",e=>{if(e.button!==1)return;e.preventDefault();p={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop};v.setPointerCapture(e.pointerId);v.classList.add("grab");});
-  v.addEventListener("pointermove",e=>{if(!p)return;v.scrollLeft=p.l-(e.clientX-p.x);v.scrollTop=p.t-(e.clientY-p.y);});
+
+// Working Left-Click Pan (when Pan/Hand tool is selected) AND Middle-Click Pan anytime
+(()=>{
+  const v=$("#view");
+  let p=null;
+  v.addEventListener("pointerdown",e=>{
+    const isPanClick = (e.button === 1) || (e.button === 0 && TOOL === "hand" && !e.target.closest(".mk"));
+    if(!isPanClick) return;
+    e.preventDefault();
+    p={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop,id:e.pointerId};
+    v.setPointerCapture(e.pointerId);
+    v.classList.add("grab");
+  });
+  v.addEventListener("pointermove",e=>{
+    if(!p)return;
+    v.scrollLeft=p.l-(e.clientX-p.x);
+    v.scrollTop=p.t-(e.clientY-p.y);
+  });
   const end=()=>{if(p){p=null;v.classList.remove("grab");}};
-  v.addEventListener("pointerup",end);v.addEventListener("pointercancel",end);
+  v.addEventListener("pointerup",end);
+  v.addEventListener("pointercancel",end);
   v.addEventListener("mousedown",e=>{if(e.button===1)e.preventDefault();});
   v.addEventListener("auxclick",e=>{if(e.button===1)e.preventDefault();});
 })();
+
 $("#view").addEventListener("wheel",e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();setZ(Z*(e.deltaY<0?1.1:1/1.1),e.clientX,e.clientY);},{passive:false});
 const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),tmid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2];
 $("#view").addEventListener("touchstart",e=>{if(e.touches.length===2){pd=tdist(e.touches);PINCH=1;if(TOOL!=="hand"&&Date.now()-INKT<500){const x=INK.pop();if(x)x.remove();}}},{passive:true});
