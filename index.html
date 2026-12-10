@@ -883,27 +883,69 @@ body.locked #lock {
 
 /* Presentation & Book Layout Modes */
 body.layout-presentation .view {
-  background: #0f172a;
+  background: #000000;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
-  overflow: hidden;
+  padding: 16px;
+  overflow: auto;
 }
-body.layout-presentation .pg { display: none; margin: 0 auto; width: 100%; max-width: none; height: 100%; box-shadow: none; }
-body.layout-presentation .pg.active-slide { display: flex; align-items: center; justify-content: center; }
-body.layout-presentation .pg canvas { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+body.layout-presentation .pg {
+  display: none;
+  margin: auto;
+  width: auto !important;
+  max-width: none;
+  height: auto;
+  background: #ffffff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85);
+}
+body.layout-presentation .pg.active-slide {
+  display: block;
+}
+body.layout-presentation .pg canvas {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 96px);
+  background: #ffffff;
+}
+.vwrap.fs.layout-fs-slide .pg canvas,
+body.layout-presentation .vwrap.fs .pg canvas {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 76px);
+}
 
 body.layout-book .view {
-  background: #334155;
+  background: #000000;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 16px;
   padding: 16px;
+  overflow: auto;
 }
-body.layout-book .pg { display: none; margin: 0; flex: 1 1 0; max-width: none; box-shadow: 0 12px 32px rgba(0,0,0,0.4); }
+body.layout-book .pg {
+  display: none;
+  margin: 0;
+  width: auto !important;
+  flex: 0 0 auto;
+  max-width: none;
+  background: #ffffff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85);
+}
 body.layout-book .pg.active-spread { display: block; }
+body.layout-book .pg canvas {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: calc(50vw - 24px);
+  max-height: calc(100vh - 96px);
+  background: #ffffff;
+}
+body.layout-book .vwrap.fs .pg canvas {
+  max-height: calc(100vh - 76px);
+}
 
 .slide-nav-float {
   display: none;
@@ -937,7 +979,8 @@ body.layout-book .slide-nav-float { display: flex; }
 .slide-nav-float button:disabled { opacity: 0.4; cursor: default; }
 
 /* Full Screen */
-.vwrap.fs { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 90; background: #0f172a; }
+.vwrap.fs { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 90; background: #000000; }
+.vwrap.fs .view { background: #000000; }
 .fs-exit-float {
   display: none;
   position: fixed;
@@ -1797,6 +1840,7 @@ function setViewLayout(layout) {
   document.body.classList.toggle("layout-presentation", layout === "presentation");
   document.body.classList.toggle("layout-book", layout === "book");
   READER_PAGE = 0;
+  setZ(100);
   updateReaderPages();
 }
 document.querySelectorAll("[data-vlayout]").forEach(btn => btn.addEventListener("click", () => setViewLayout(btn.dataset.vlayout)));
@@ -2856,7 +2900,29 @@ function setZ(nz) {
   nz = Math.min(400, Math.max(50, Math.round(nz)));
   Z = nz;
   $("#zoomPctLabel").textContent = Z + "%";
-  document.querySelectorAll(".pg").forEach(p => p.style.width = Z + "%");
+  if (VIEW_LAYOUT === "scroll") {
+    document.querySelectorAll(".pg").forEach(p => {
+      p.style.width = Z + "%";
+      const cv = p.querySelector("canvas");
+      if (cv) { cv.style.width = "100%"; cv.style.height = "auto"; cv.style.maxWidth = ""; cv.style.maxHeight = ""; }
+    });
+  } else {
+    document.querySelectorAll(".pg").forEach(p => {
+      p.style.width = "";
+      const cv = p.querySelector("canvas");
+      if (cv) {
+        if (Z === 100) {
+          cv.style.width = ""; cv.style.height = ""; cv.style.maxWidth = ""; cv.style.maxHeight = "";
+        } else {
+          const baseH = (window.innerHeight - 96) * (Z / 100);
+          cv.style.maxWidth = "none";
+          cv.style.maxHeight = "none";
+          cv.style.height = Math.round(baseH) + "px";
+          cv.style.width = "auto";
+        }
+      }
+    });
+  }
 }
 $("#zoomInBtn").onclick = () => setZ(Z + 20);
 $("#zoomOutBtn").onclick = () => setZ(Z - 20);
