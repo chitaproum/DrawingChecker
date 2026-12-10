@@ -64,14 +64,110 @@ body.locked #lock {
 .lockbox {
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 28px;
-  max-width: 390px;
+  border-radius: 14px;
+  padding: 28px 26px;
+  width: 100%;
+  max-width: 410px;
   text-align: center;
   box-shadow: var(--shadow-md);
 }
-.lockbox h1 { margin-bottom: 8px; font-size: 21px; }
+.lock-owner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid #bfdbfe;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 99px;
+  margin-bottom: 10px;
+}
+.lockbox h1 { margin-bottom: 4px; font-size: 21px; }
+.lock-fullname {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 8px;
+  letter-spacing: 0.2px;
+}
 .lockbox p { margin-bottom: 14px; }
+.lock-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.lock-divider::before, .lock-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.totp-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  text-align: left;
+}
+.totp-input-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.totp-code-input {
+  flex: 1;
+  padding: 9px 10px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 7px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 5px;
+  text-align: center;
+  background: var(--bg-surface);
+  color: var(--text-main);
+}
+.totp-code-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.totp-setup-panel {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-strong);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.totp-qr-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  background: #fff;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.totp-secret-code {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  word-break: break-all;
+  background: var(--bg-subtle);
+  padding: 4px 6px;
+  border-radius: 4px;
+  display: block;
+  margin-top: 4px;
+}
 
 /* ================= APP SHELL ================= */
 .app {
@@ -1286,13 +1382,45 @@ td.bad { color: var(--err); font-weight: 700; }
 </head>
 <body class="locked">
 
-<!-- GOOGLE AUTH LOCK SCREEN -->
+<!-- GOOGLE AUTH & AUTHENTICATOR LOCK SCREEN -->
 <div id="lock">
   <div class="lockbox">
+    <div class="lock-owner-badge">Authorized Owner</div>
     <h1>CDE Hub &amp; File Manager</h1>
-    <p class="mut">Personal workspace. Sign in with your authorised Google account to access Drive folders and files.</p>
-    <button class="btn btn-primary" id="lockbtn" style="width:100%; justify-content:center; padding:10px;">Sign in with Google</button>
-    <p id="lockmsg" class="mut" style="margin-top:10px; margin-bottom:0;"></p>
+    <div class="lock-fullname">Thach Chitaproum</div>
+    <p class="mut">Personal workspace. Sign in with Google Drive or enter your 6-digit Google Authenticator code on any device.</p>
+
+    <button class="btn btn-primary" id="lockbtn" style="width:100%; justify-content:center; padding:10px; font-size:13px;">Sign in with Google</button>
+
+    <div class="lock-divider">or quick device access</div>
+
+    <div class="totp-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; font-weight:700; color:var(--text-main);">🔐 Google Authenticator Code</span>
+        <button type="button" id="toggleTotpSetupBtn" style="border:none; background:none; color:var(--primary); font-size:11px; font-weight:700; cursor:pointer; text-decoration:underline;">Setup QR / Key</button>
+      </div>
+      <div class="totp-input-row">
+        <input type="text" id="totpCodeInput" class="totp-code-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="one-time-code">
+        <button type="button" class="btn btn-primary" id="totpVerifyBtn" style="padding:0 16px;">Unlock</button>
+      </div>
+
+      <div class="totp-setup-panel" id="totpSetupPanel" hidden>
+        <div>Scan in <strong>Google Authenticator</strong> (or enter setup key manually) so your code works on any computer or phone:</div>
+        <div class="totp-qr-wrap">
+          <img id="totpQrImg" width="96" height="96" alt="Authenticator QR" style="border-radius:4px; flex-shrink:0;">
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:700; color:var(--text-main);">Account: Thach Chitaproum</div>
+            <span class="totp-secret-code" id="totpSecretDisplay"></span>
+            <div style="display:flex; gap:5px; margin-top:6px;">
+              <button type="button" class="btn btn-sm" id="copyTotpKeyBtn">Copy Key</button>
+              <button type="button" class="btn btn-sm" id="editTotpKeyBtn">Change Key</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p id="lockmsg" class="mut" style="margin-top:10px; margin-bottom:0; font-weight:600;"></p>
   </div>
 </div>
 
@@ -2951,8 +3079,101 @@ $("#fsb").onclick = fs; $("#fsExitFloat").onclick = fs;
   v.addEventListener("pointerup", end); v.addEventListener("pointercancel", end);
 })();
 
-// ================= GOOGLE AUTH =================
+// ================= GOOGLE AUTH & GOOGLE AUTHENTICATOR (RFC 6238 TOTP) =================
 const ALLOWED = ["chitaproum@gmail.com"];
+const OWNER_FULL_NAME = "Thach Chitaproum";
+// Default persistent Base32 secret so Google Authenticator works across any device immediately
+const DEFAULT_TOTP_SECRET = "JBSWY3DPEHPK3PXP2026CDE";
+const getTotpSecret = () => (LS("cde_totp_secret") || DEFAULT_TOTP_SECRET).replace(/\s+/g, "").toUpperCase();
+
+function base32ToBytes(b32) {
+  const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "", out = [];
+  const clean = b32.replace(/=+$/, "").toUpperCase();
+  for (let i = 0; i < clean.length; i++) {
+    const val = alpha.indexOf(clean[i]);
+    if (val === -1) continue;
+    bits += val.toString(2).padStart(5, "0");
+  }
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    out.push(parseInt(bits.slice(i, i + 8), 2));
+  }
+  return new Uint8Array(out);
+}
+
+async function generateTotpAt(secretB32, counter) {
+  const keyBytes = base32ToBytes(secretB32);
+  const cryptoKey = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const buf = new ArrayBuffer(8);
+  const view = new DataView(buf);
+  view.setUint32(0, Math.floor(counter / 0x100000000));
+  view.setUint32(4, counter >>> 0);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, buf));
+  const offset = sig[sig.length - 1] & 0x0f;
+  const bin = ((sig[offset] & 0x7f) << 24) | ((sig[offset + 1] & 0xff) << 16) | ((sig[offset + 2] & 0xff) << 8) | (sig[offset + 3] & 0xff);
+  return String(bin % 1000000).padStart(6, "0");
+}
+
+async function verifyTotpCode(code) {
+  const clean = String(code || "").replace(/\D/g, "");
+  if (clean.length !== 6) return false;
+  const secret = getTotpSecret();
+  const step = Math.floor(Date.now() / 30000);
+  for (const delta of [-1, 0, 1]) {
+    if ((await generateTotpAt(secret, step + delta)) === clean) return true;
+  }
+  return false;
+}
+
+function refreshTotpSetupUI() {
+  const sec = getTotpSecret();
+  $("#totpSecretDisplay").textContent = sec;
+  const otpUri = `otpauth://totp/CDE%20Hub:${encodeURIComponent(OWNER_FULL_NAME)}?secret=${sec}&issuer=CDE%20Hub`;
+  $("#totpQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(otpUri)}`;
+}
+
+$("#toggleTotpSetupBtn").addEventListener("click", () => {
+  const p = $("#totpSetupPanel");
+  p.hidden = !p.hidden;
+  if (!p.hidden) refreshTotpSetupUI();
+});
+
+$("#copyTotpKeyBtn").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(getTotpSecret());
+  lmsg("Authenticator setup key copied!");
+});
+
+$("#editTotpKeyBtn").addEventListener("click", () => {
+  const cur = getTotpSecret();
+  const next = prompt("Enter custom Base32 secret key (A-Z, 2-7):", cur);
+  if (!next) return;
+  const cleaned = next.replace(/[^A-Za-z2-7]/g, "").toUpperCase();
+  if (cleaned.length < 16) { lmsg("Secret key must be at least 16 Base32 characters."); return; }
+  LS("cde_totp_secret", cleaned);
+  refreshTotpSetupUI();
+  lmsg("Updated Authenticator secret key.");
+});
+
+async function unlockWithAuthenticator() {
+  const code = $("#totpCodeInput").value;
+  if (await verifyTotpCode(code)) {
+    sessionStorage.setItem("dc_sess", JSON.stringify({ t: null, e: Date.now() + 8 * 3600 * 1000, u: ALLOWED[0], authMethod: "totp" }));
+    document.body.classList.remove("locked");
+    $("#totpCodeInput").value = "";
+    lmsg("");
+    gmsg("Unlocked via Authenticator (Click 'Connect Drive' anytime to sync folders)");
+    renderExplorerLists();
+  } else {
+    lmsg("Invalid or expired 6-digit Google Authenticator code.");
+  }
+}
+
+$("#totpVerifyBtn").addEventListener("click", unlockWithAuthenticator);
+$("#totpCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") unlockWithAuthenticator(); });
+$("#totpCodeInput").addEventListener("input", () => {
+  if ($("#totpCodeInput").value.replace(/\D/g, "").length === 6) unlockWithAuthenticator();
+});
+
 const lmsg = t => { $("#lockmsg").textContent = t; };
 $("#gconn").onclick = gconnect;
 $("#gset").onclick = () => { $("#cidrow").hidden = !$("#cidrow").hidden; $("#cid").value = gid(); };
@@ -3011,9 +3232,13 @@ $("#gout").onclick = () => gout(false);
     const s = JSON.parse(sessionStorage.getItem("dc_sess") || "null");
     if (s && s.e > Date.now() && ALLOWED.includes(s.u)) {
       TOK = s.t; document.body.classList.remove("locked");
-      gq("name='Drawing Checker' and mimeType='application/vnd.google-apps.folder' and trashed=false").then(async f => {
-        ROOT = f[0]?.id; if (ROOT) await refreshExplorer();
-      });
+      if (TOK) {
+        gq("name='Drawing Checker' and mimeType='application/vnd.google-apps.folder' and trashed=false").then(async f => {
+          ROOT = f[0]?.id; if (ROOT) await refreshExplorer();
+        });
+      } else {
+        gmsg("Unlocked via Authenticator (Click 'Connect Drive' to sync Drive)");
+      }
     }
   } catch (e) {}
   renderExplorerLists();
