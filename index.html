@@ -3207,7 +3207,7 @@ async function unlockWithAuthenticator() {
       gmsg("Unlocked via Authenticator. Click “Connect Drive” to sync your folders.");
       renderExplorerLists();
       // if this device signed in with Google before, try to reconnect Drive automatically
-      if (LS("cde_user_hint")) gconnect(true);
+      gconnect(true);
     } else {
       if (++totpFails >= 5) { totpFails = 0; totpLockUntil = Date.now() + 30000; lmsg("Too many wrong codes. Try again in 30s."); }
       else lmsg("Invalid or expired code. Check that your phone/computer date & time are set to automatic.");
@@ -3238,22 +3238,49 @@ function gload() {
 }
 gload().catch(() => {});   // preload so the sign-in popup opens right on click (not blocked)
 
+let connecting = false, autoFails = 0, autoCooldown = 0, connectTimer = null;
+const connectDone = ok => {
+  connecting = false; clearTimeout(connectTimer);
+  if (ok) { autoFails = 0; autoCooldown = 0; }
+};
+
 async function gconnect(silent = false) {
+  if (connecting) return;
+  connecting = true;
+  connectTimer = setTimeout(() => { connecting = false; }, 60000);   // safety reset
+  if (!silent) { autoFails = 0; autoCooldown = 0; }
+  const fail = msg => {
+    connectDone(false);
+    if (silent) { autoFails++; autoCooldown = Date.now() + 120000; }
+    else say(msg);
+  };
   try {
     await gload();
-    const hint = LS("cde_user_hint") || undefined;
+    // the owner's email is always used as the sign-in hint, so a NEW computer pre-selects your account
+    const hint = LS("cde_user_hint") || ALLOWED[0];
     google.accounts.oauth2.initTokenClient({
       client_id: gid(),
       scope: "https://www.googleapis.com/auth/drive.file openid email",
       hint,
       callback: async r => {
-        if (r.error) { if (!silent) say("Sign-in failed: " + r.error); return; }
+        if (r.error) { fail("Sign-in failed: " + r.error); return; }
         await gverify(r.access_token, r.expires_in);
+        connectDone(!!TOK);
       },
-      error_callback: e => { if (!silent) say("Couldn't open Google sign-in (" + ((e && e.type) || "error") + "). Allow pop-ups for this site and try again."); }
+      error_callback: e => fail("Couldn't finish Google sign-in (" + ((e && e.type) || "error") + "). Keep the Google window open, choose " + ALLOWED[0] + " and click Allow.")
     }).requestAccessToken({ prompt: silent ? "" : undefined });
-  } catch (e) { if (!silent) say(e.message); }
+  } catch (e) { fail(e.message); }
 }
+
+// "Always connected": after you unlock, the next click/tap anywhere reconnects Drive (or renews the
+// 1-hour Google token before it expires). A click is needed because browsers block pop-ups without one.
+document.addEventListener("pointerdown", ev => {
+  if (!AUTH || connecting || document.body.classList.contains("locked")) return;
+  if (ev.target.closest && ev.target.closest("#gconn, #gout, #gset, #cid, #cidsave, #lockbtn")) return;
+  if (TOK && TOK_E - Date.now() > 5 * 60 * 1000) return;
+  if (autoFails >= 2 || Date.now() < autoCooldown) return;
+  gconnect(true);
+}, true);
 
 // Drive lost/expired: Authenticator users stay unlocked, Google users are signed out
 function dropDrive(msg) {
@@ -3305,7 +3332,7 @@ $("#gout").onclick = () => gout(false);
       } else {
         TOK = null;
         gmsg("Unlocked via Authenticator. Click “Connect Drive” to sync your folders.");
-        if (AUTH === "totp" && LS("cde_user_hint")) gconnect(true);
+        
       }
     } else if (sv) sessionStorage.removeItem("dc_sess");
   } catch (e) {}
