@@ -219,7 +219,6 @@ body.locked #lock {
   justify-content: center;
 }
 
-/* Auto-Check & Comments Option Toggle Button */
 .check-toggle-btn {
   padding: 6px 11px;
   border-radius: 99px;
@@ -508,7 +507,6 @@ body.locked #lock {
 .tag-Draft { background: #e2e8f0; color: #475569; }
 .tag-Personal { background: #e0e7ff; color: #4338ca; }
 
-/* Floating Context Menu for File/Folder Actions */
 .ctx-menu {
   position: fixed;
   width: 176px;
@@ -574,7 +572,6 @@ body.locked #lock {
   position: relative;
 }
 
-/* Breadcrumb & View Mode Strip */
 .breadcrumb-bar {
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
@@ -637,7 +634,6 @@ body.locked #lock {
   box-shadow: var(--shadow-sm);
 }
 
-/* Markup Toolbar */
 .markup-toolbar {
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
@@ -713,7 +709,6 @@ body.locked #lock {
   opacity: 0.75;
 }
 
-/* Pen & Text Popovers */
 .popover-wrap { position: relative; display: inline-flex; align-items: center; }
 
 .pen-menu, .text-menu {
@@ -823,7 +818,6 @@ body.locked #lock {
 .font-opt.selected { background: var(--primary-soft); border-color: #bfdbfe; color: var(--primary); font-weight: 700; }
 .font-opt small { font-family: sans-serif !important; font-size: 10px; color: var(--text-muted); }
 
-/* 10-Color Picker */
 .color-picker-wrap { position: relative; display: inline-flex; align-items: center; margin: 0 4px; }
 .color-trigger {
   width: 24px;
@@ -880,7 +874,6 @@ body.locked #lock {
 
 .tool-group { display: flex; align-items: center; gap: 6px; }
 
-/* Viewers & Stages */
 .vwrap {
   flex: 1;
   display: flex;
@@ -940,7 +933,6 @@ body.locked #lock {
   cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g transform='rotate(-35 12 12)'><rect x='4' y='7' width='16' height='10' rx='2' fill='%23ffffff' stroke='%230f172a' stroke-width='1.8'/><rect x='4' y='7' width='7' height='10' rx='1.5' fill='%23f43f5e' stroke='%230f172a' stroke-width='1.8'/></g></svg>") 6 18, cell !important;
 }
 
-/* Split View Secondary Pane */
 .split-pane {
   width: 48%;
   border-left: 2px solid #94a3b8;
@@ -977,7 +969,6 @@ body.locked #lock {
   object-fit: contain;
 }
 
-/* Presentation & Book Layout Modes */
 body.layout-presentation .view {
   background: #000000;
   display: flex;
@@ -1074,7 +1065,6 @@ body.layout-book .slide-nav-float { display: flex; }
 }
 .slide-nav-float button:disabled { opacity: 0.4; cursor: default; }
 
-/* Full Screen */
 .vwrap.fs { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 90; background: #000000; }
 .vwrap.fs .view { background: #000000; }
 .fs-exit-float {
@@ -1104,7 +1094,6 @@ body.layout-book .slide-nav-float { display: flex; }
 }
 .pg canvas { width: 100%; height: auto; display: block; background: #fff; }
 
-/* Markdown / Text Note Editor Stage */
 .note-editor-card {
   width: 100%;
   max-width: 860px;
@@ -1139,7 +1128,6 @@ body.layout-book .slide-nav-float { display: flex; }
   outline: none;
 }
 
-/* Google Drive / Office / CAD Preview Frame */
 .drive-embed-card {
   width: 100%;
   max-width: 1040px;
@@ -1154,7 +1142,6 @@ body.layout-book .slide-nav-float { display: flex; }
 }
 .drive-embed-card iframe { flex: 1; width: 100%; border: none; }
 
-/* Markup Overlays */
 .mk {
   position: absolute;
   border: 1.5px solid #d32f2f;
@@ -1287,7 +1274,6 @@ body.layout-book .slide-nav-float { display: flex; }
 }
 .action-stack .btn { justify-content: center; width: 100%; }
 
-/* Page Organizer Grid */
 .thumb-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1305,7 +1291,6 @@ body.layout-book .slide-nav-float { display: flex; }
 .thumb-card img { width: 100%; height: auto; display: block; border-radius: 3px; background: #fff; margin-bottom: 4px; }
 .thumb-card span { font-size: 11px; font-weight: 600; color: var(--text-muted); }
 
-/* QA Findings & Schedule */
 .chips { display: flex; gap: 6px; margin-bottom: 10px; }
 .chip { flex: 1; text-align: center; padding: 5px 4px; border-radius: 6px; font-size: 11px; font-weight: 700; }
 .chip.error { background: var(--err-bg); color: var(--err); }
@@ -1344,7 +1329,6 @@ td.bad { color: var(--err); font-weight: 700; }
   color: var(--text-muted);
 }
 
-/* Modal for Folder Selection / New Note */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1457,7 +1441,6 @@ td.bad { color: var(--err); font-weight: 700; }
     </div>
 
     <div class="topbar-center">
-      <!-- On-Demand Auto-Check & Comments Option (OFF by default) -->
       <button type="button" class="check-toggle-btn" id="toggleCheckBtn" title="Automatically detects document type (Structure, Architect, MEP, or General Document) and applies QA checks">
         <span class="toggle-dot"></span>
         <span id="toggleCheckLabel">Auto-Check &amp; Comments: OFF</span>
@@ -1500,19 +1483,16 @@ td.bad { color: var(--err); font-weight: 700; }
       </div>
 
       <div class="explorer-scroll">
-        <!-- Starred / Pinned Files -->
         <div>
           <div class="tree-section-head"><span>⭐ Starred / Pinned</span></div>
           <ul id="pinnedList" class="lst"></ul>
         </div>
 
-        <!-- Recent Files -->
         <div>
           <div class="tree-section-head"><span>🕒 Recent Files</span></div>
           <ul id="recent" class="lst"></ul>
         </div>
 
-        <!-- Google Drive Folders & Nested Tree -->
         <div>
           <div class="tree-section-head">
             <span>📁 Google Drive</span>
@@ -1542,7 +1522,6 @@ td.bad { color: var(--err); font-weight: 700; }
 
     <!-- CENTER STAGE: BREADCRUMB + UNIVERSAL VIEWER & MARKUP -->
     <main class="canvas-stage">
-      <!-- Folder Breadcrumb & View Mode Strip -->
       <div class="breadcrumb-bar">
         <div class="crumb-trail" id="breadcrumbTrail">
           <span class="crumb-link" data-navroot>Drive</span>
@@ -1561,7 +1540,6 @@ td.bad { color: var(--err); font-weight: 700; }
         </div>
       </div>
 
-      <!-- Initial Empty Dropzone -->
       <div class="empty-drop-stage" id="emptyStage">
         <label class="drop" id="drop">
           <input type="file" id="file" multiple hidden>
@@ -1570,9 +1548,7 @@ td.bad { color: var(--err); font-weight: 700; }
         </label>
       </div>
 
-      <!-- Active Viewport -->
       <div class="vwrap" id="out" hidden>
-        <!-- Redline & Markup Toolbar (Active across all view modes) -->
         <div class="markup-toolbar" id="markupToolbar">
           <div class="tool-pill-bar">
             <button class="icon-tool on" data-tool="hand" title="Pan Canvas (Click & Drag)">
@@ -1587,7 +1563,6 @@ td.bad { color: var(--err); font-weight: 700; }
 
             <div class="tool-sep"></div>
 
-            <!-- Pen / Pencil / Highlight -->
             <div class="popover-wrap" id="penPickerWrap">
               <button class="icon-tool" id="penToolBtn" data-tool="pen" title="Pen, Pencil & Highlighter">
                 <svg id="activePenIcon" viewBox="0 0 24 24">
@@ -1626,7 +1601,6 @@ td.bad { color: var(--err); font-weight: 700; }
               <svg viewBox="0 0 24 24"><line x1="17" y1="7" x2="7" y2="17"/><line x1="7" y1="7" x2="17" y2="17"/></svg>
             </button>
 
-            <!-- Text Note -->
             <div class="popover-wrap" id="textPickerWrap">
               <button class="icon-tool" id="textToolBtn" data-tool="text" title="Add Text Comment">
                 <svg viewBox="0 0 24 24"><polyline points="5 7 5 4 19 4 19 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
@@ -1649,7 +1623,6 @@ td.bad { color: var(--err); font-weight: 700; }
 
             <div class="tool-sep"></div>
 
-            <!-- 10-Color Picker -->
             <div class="color-picker-wrap" id="colorPickerWrap">
               <input type="hidden" id="pc" value="#FF0000">
               <button type="button" class="color-trigger" id="colorTriggerBtn" title="Select Color">
@@ -1689,11 +1662,9 @@ td.bad { color: var(--err); font-weight: 700; }
 
         <button type="button" class="fs-exit-float" id="fsExitFloat">✕ Exit Full Screen</button>
 
-        <!-- Primary & Split View Container -->
         <div class="view-split-container">
           <div class="view" id="view" data-tool="hand"></div>
 
-          <!-- Secondary Comparison Pane -->
           <div class="split-pane" id="splitPane" hidden>
             <div class="split-pane-head">
               <span id="splitFileName">Select a second file via ⋮ → Open in Split View</span>
@@ -1705,7 +1676,6 @@ td.bad { color: var(--err); font-weight: 700; }
           </div>
         </div>
 
-        <!-- Floating Slide/Book Navigation -->
         <div class="slide-nav-float">
           <button type="button" id="prevPageBtn">◀ Prev</button>
           <span id="pageIndicator">Sheet 1 of 1</span>
@@ -1722,7 +1692,6 @@ td.bad { color: var(--err); font-weight: 700; }
         <button class="drawer-tab" data-rtab="pages">Pages</button>
       </div>
 
-      <!-- TAB 1: FILE INFO & PERSONAL FILE MANAGER ACTIONS -->
       <div id="panel-info" class="drawer-content">
         <div class="info-group">
           <span class="info-label">File Title</span>
@@ -1772,7 +1741,6 @@ td.bad { color: var(--err); font-weight: 700; }
         </div>
       </div>
 
-      <!-- TAB 2: CONTEXT-AWARE QA CHECKS -->
       <div id="panel-qa" class="drawer-content" style="display:none;">
         <div class="chips" id="chips">
           <span class="chip error">0 errors</span>
@@ -1788,7 +1756,6 @@ td.bad { color: var(--err); font-weight: 700; }
         <div class="scroll" id="scheduleWrap" hidden><table id="tbl"></table></div>
       </div>
 
-      <!-- TAB 3: PAGE ORGANIZER -->
       <div id="panel-pages" class="drawer-content" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <span class="info-label" style="margin:0;">PDF Sheets</span>
@@ -1815,11 +1782,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", "
 const UW = { 8:.395, 10:.617, 12:.888, 14:1.208, 16:1.578, 20:2.466, 25:3.853, 32:6.313 };
 const D = "[øØ⌀∅]";
 
-// Core File & Viewer State
 let REPORT = "", PDF = null, LAST_PAGES = null, LAST_FILE_OBJ = null;
 let ACTIVE_FILE = { id: null, name: "", kind: "none", size: 0, folderId: null, folderName: "Local", webViewLink: "", textContent: "" };
 let DETECTED_MODE = "check-document";
-let VIEW_LAYOUT = "scroll"; // "scroll" | "presentation" | "book"
+let VIEW_LAYOUT = "scroll";
 let READER_PAGE = 0;
 let AUTO_CHECK_ENABLED = false;
 let FILE_FILTER = "all";
@@ -1831,7 +1797,6 @@ let TOOL = "hand", PEN_STYLE = "pen", TEXT_FONT = '"Caveat", "Segoe Print", curs
 const PEN_SIZES = { pen: 3, pencil: 2, highlight: 18 };
 const NS = "http://www.w3.org/2000/svg";
 
-// Local Storage Metadata Helpers (Pins, Status Tags, Recent)
 const LS = (k, v) => {
   try {
     if (v === undefined) return JSON.parse(localStorage.getItem(k));
@@ -1864,7 +1829,6 @@ function fileIcon(name, isFolder) {
   return "📄";
 }
 
-// ================= CONTEXT-AWARE DOCUMENT TYPE DETECTION =================
 function detectDocumentType(pages, fileName) {
   const override = $("#docTypeOverride").value;
   if (override !== "auto") return override;
@@ -1891,7 +1855,6 @@ function modeHumanName(m) {
   }[m] || "Document";
 }
 
-// ================= ON-DEMAND AUTO-CHECK & COMMENTS =================
 function updateCheckToggleUI() {
   const btn = $("#toggleCheckBtn");
   const lbl = $("#toggleCheckLabel");
@@ -1902,1347 +1865,3 @@ function updateCheckToggleUI() {
 function setAutoCheck(enabled) {
   AUTO_CHECK_ENABLED = enabled;
   updateCheckToggleUI();
-
-  if (!ACTIVE_FILE.name) {
-    $("#status").textContent = AUTO_CHECK_ENABLED ? "Check Ready" : "Ready";
-    return;
-  }
-
-  if (AUTO_CHECK_ENABLED) {
-    PASS.length = 0;
-    if (ACTIVE_FILE.kind === "pdf" && LAST_PAGES) {
-      DETECTED_MODE = detectDocumentType(LAST_PAGES, ACTIVE_FILE.name);
-      $("#detectedTypeHint").textContent = "Detected: " + modeHumanName(DETECTED_MODE);
-      const res = analyzeAll(LAST_PAGES, DETECTED_MODE);
-      renderQA(res);
-      $("#status").textContent = "Checked (" + modeHumanName(DETECTED_MODE) + ")";
-      $("#status").classList.remove("idle");
-      switchRightTab("qa");
-    } else if (ACTIVE_FILE.kind === "note") {
-      const ta = $(".note-editor-textarea");
-      const lines = (ta ? ta.value : ACTIVE_FILE.textContent).split("\n");
-      const res = analyzeAll([lines], "check-document");
-      renderQA(res);
-      $("#status").textContent = "Checked Note";
-      switchRightTab("qa");
-    } else {
-      $("#status").textContent = "Manual Markup";
-    }
-  } else {
-    clearAutomatedMarksAndFindings();
-    $("#status").textContent = "View Mode";
-  }
-}
-
-function clearAutomatedMarksAndFindings() {
-  PASS.length = 0;
-  REPORT = "";
-  document.querySelectorAll(".pg .mk, .pg .hl, .pg .cm:not(.man)").forEach(el => el.remove());
-  $("#chips").innerHTML = `<span class="chip error">0 errors</span><span class="chip warn">0 checks</span><span class="chip info">0 notes</span>`;
-  $("#scheduleWrap").hidden = true;
-  $("#tbl").innerHTML = "";
-  $("#finds").innerHTML = `
-    <div style="text-align:center; padding:20px 8px;">
-      <p class="mut" style="margin-bottom:10px;">Auto-Check &amp; Comments is <strong>OFF</strong>. File is open in clean View Mode.</p>
-      <button type="button" class="btn btn-primary btn-sm" onclick="setAutoCheck(true)">Run Check &amp; Add Comments</button>
-    </div>`;
-}
-
-$("#toggleCheckBtn").addEventListener("click", () => setAutoCheck(!AUTO_CHECK_ENABLED));
-$("#panelRunCheckBtn").addEventListener("click", () => setAutoCheck(true));
-$("#docTypeOverride").addEventListener("change", () => { if (AUTO_CHECK_ENABLED) setAutoCheck(true); });
-
-// ================= RIGHT INSPECTOR TABS =================
-function switchRightTab(tab) {
-  document.querySelectorAll(".drawer-tab").forEach(b => b.classList.toggle("active", b.dataset.rtab === tab));
-  $("#panel-info").style.display = tab === "info" ? "block" : "none";
-  $("#panel-qa").style.display = tab === "qa" ? "block" : "none";
-  $("#panel-pages").style.display = tab === "pages" ? "block" : "none";
-}
-document.querySelectorAll(".drawer-tab").forEach(btn => btn.addEventListener("click", () => switchRightTab(btn.dataset.rtab)));
-
-// ================= VIEW LAYOUT MODES (SCROLL / SLIDE / BOOK) =================
-function setViewLayout(layout) {
-  VIEW_LAYOUT = layout;
-  document.querySelectorAll("[data-vlayout]").forEach(b => b.classList.toggle("active", b.dataset.vlayout === layout));
-  document.body.classList.toggle("layout-presentation", layout === "presentation");
-  document.body.classList.toggle("layout-book", layout === "book");
-  READER_PAGE = 0;
-  setZ(100);
-  updateReaderPages();
-}
-document.querySelectorAll("[data-vlayout]").forEach(btn => btn.addEventListener("click", () => setViewLayout(btn.dataset.vlayout)));
-
-function updateReaderPages() {
-  const pgs = [...document.querySelectorAll(".pg")];
-  const total = pgs.length;
-  $("#sheetCounterBadge").textContent = total ? `${total} page${total === 1 ? "" : "s"}` : ACTIVE_FILE.kind.toUpperCase();
-  pgs.forEach(p => p.classList.remove("active-slide", "active-spread"));
-  if (!total) return;
-
-  if (VIEW_LAYOUT === "presentation") {
-    READER_PAGE = Math.max(0, Math.min(total - 1, READER_PAGE));
-    pgs[READER_PAGE].classList.add("active-slide");
-    $("#pageIndicator").textContent = `Page ${READER_PAGE + 1} of ${total}`;
-    $("#prevPageBtn").disabled = READER_PAGE === 0;
-    $("#nextPageBtn").disabled = READER_PAGE >= total - 1;
-  } else if (VIEW_LAYOUT === "book") {
-    READER_PAGE = Math.max(0, Math.min(total - 1, READER_PAGE - (READER_PAGE % 2)));
-    pgs[READER_PAGE].classList.add("active-spread");
-    if (pgs[READER_PAGE + 1]) {
-      pgs[READER_PAGE + 1].classList.add("active-spread");
-      $("#pageIndicator").textContent = `Pages ${READER_PAGE + 1}–${READER_PAGE + 2} of ${total}`;
-    } else {
-      $("#pageIndicator").textContent = `Page ${READER_PAGE + 1} of ${total}`;
-    }
-    $("#prevPageBtn").disabled = READER_PAGE === 0;
-    $("#nextPageBtn").disabled = READER_PAGE + 2 >= total;
-  }
-}
-
-$("#prevPageBtn").onclick = () => { READER_PAGE -= (VIEW_LAYOUT === "book" ? 2 : 1); updateReaderPages(); };
-$("#nextPageBtn").onclick = () => { READER_PAGE += (VIEW_LAYOUT === "book" ? 2 : 1); updateReaderPages(); };
-
-document.addEventListener("keydown", e => {
-  if (VIEW_LAYOUT === "scroll") return;
-  if (document.activeElement && (document.activeElement.isContentEditable || document.activeElement.tagName === "TEXTAREA" || document.activeElement.tagName === "INPUT")) return;
-  if (e.key === "ArrowRight" || e.key === "PageDown") $("#nextPageBtn").click();
-  if (e.key === "ArrowLeft" || e.key === "PageUp") $("#prevPageBtn").click();
-});
-
-// ================= SPLIT VIEW COMPARISON =================
-$("#splitToggleBtn").addEventListener("click", () => {
-  const sp = $("#splitPane");
-  sp.hidden = !sp.hidden;
-  $("#splitToggleBtn").classList.toggle("btn-primary", !sp.hidden);
-});
-$("#closeSplitBtn").addEventListener("click", () => {
-  $("#splitPane").hidden = true;
-  $("#splitToggleBtn").classList.remove("btn-primary");
-});
-
-async function openInSplitView(driveId, name, webViewLink) {
-  $("#emptyStage").hidden = true;
-  $("#out").hidden = false;
-  const sp = $("#splitPane");
-  sp.hidden = false;
-  $("#splitToggleBtn").classList.add("btn-primary");
-  $("#splitFileName").textContent = name;
-  const body = $("#splitPaneBody");
-  body.innerHTML = `<p class="mut">Loading ${esc(name)}…</p>`;
-
-  const kind = fileKind(name);
-  if (driveId && TOK) {
-    if (kind === "pdf" || kind === "img") {
-      try {
-        const blob = await (await gapi(`/drive/v3/files/${driveId}?alt=media`)).blob();
-        const url = URL.createObjectURL(blob);
-        body.innerHTML = kind === "pdf" ? `<iframe src="${url}"></iframe>` : `<img src="${url}" alt="${esc(name)}">`;
-        return;
-      } catch (e) {}
-    }
-    if (webViewLink) {
-      const prevUrl = webViewLink.replace(/\/view.*$/, "/preview");
-      body.innerHTML = `<iframe src="${esc(prevUrl)}"></iframe>`;
-      return;
-    }
-  }
-  body.innerHTML = `<p class="mut">Preview unavailable for ${esc(name)}.</p>`;
-}
-
-// ================= POPOVERS & COLOR PICKER =================
-function closeAllMenus() {
-  document.querySelectorAll(".color-menu, .pen-menu, .text-menu, .ctx-menu").forEach(m => m.classList.remove("open"));
-}
-
-const penToolBtn = $("#penToolBtn"), penMenu = $("#penMenu"), activePenIcon = $("#activePenIcon");
-const penSizeSlider = $("#penSizeSlider"), penSizeBadge = $("#penSizeBadge"), penPreviewPath = $("#penPreviewPath");
-const PEN_ICONS = {
-  pen: `<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>`,
-  pencil: `<polygon points="14 2 20 8 8 20 2 20 2 14 14 2"/><line x1="11" y1="5" x2="17" y2="11"/>`,
-  highlight: `<path d="M15.5 4.5l4 4L8 20H4v-4L15.5 4.5z"/><line x1="3" y1="21" x2="14" y2="21" stroke-width="2.5"/>`
-};
-
-function updatePenPreview() {
-  const sz = PEN_SIZES[PEN_STYLE], col = $("#pc").value;
-  penSizeSlider.value = sz;
-  penSizeBadge.textContent = sz;
-  penPreviewPath.setAttribute("stroke", col);
-  penPreviewPath.setAttribute("stroke-width", Math.min(22, sz));
-  penPreviewPath.style.opacity = PEN_STYLE === "highlight" ? "0.45" : (PEN_STYLE === "pencil" ? "0.72" : "1");
-}
-
-penToolBtn.addEventListener("click", e => {
-  e.stopPropagation();
-  const was = penMenu.classList.contains("open");
-  closeAllMenus();
-  updatePenPreview();
-  if (!was) penMenu.classList.add("open");
-});
-penMenu.addEventListener("click", e => e.stopPropagation());
-penSizeSlider.addEventListener("input", () => { PEN_SIZES[PEN_STYLE] = parseInt(penSizeSlider.value, 10); updatePenPreview(); });
-document.querySelectorAll(".pen-style-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    PEN_STYLE = btn.dataset.penstyle;
-    document.querySelectorAll(".pen-style-btn").forEach(b => b.classList.remove("selected"));
-    btn.classList.add("selected");
-    activePenIcon.innerHTML = PEN_ICONS[PEN_STYLE];
-    updatePenPreview();
-    TOOL = "pen";
-    $("#view").dataset.tool = "pen";
-    document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === penToolBtn));
-  });
-});
-
-const textToolBtn = $("#textToolBtn"), textMenu = $("#textMenu");
-textToolBtn.addEventListener("click", e => {
-  e.stopPropagation();
-  const was = textMenu.classList.contains("open");
-  closeAllMenus();
-  if (!was) textMenu.classList.add("open");
-});
-textMenu.addEventListener("click", e => e.stopPropagation());
-$("#fontSizeSlider").addEventListener("input", () => {
-  TEXT_SIZE = parseInt($("#fontSizeSlider").value, 10);
-  $("#fontSizeBadge").textContent = TEXT_SIZE + " px";
-});
-document.querySelectorAll(".font-opt").forEach(btn => {
-  btn.addEventListener("click", () => {
-    TEXT_FONT = btn.dataset.font;
-    document.querySelectorAll(".font-opt").forEach(b => b.classList.remove("selected"));
-    btn.classList.add("selected");
-    TOOL = "text";
-    $("#view").dataset.tool = "text";
-    document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === textToolBtn));
-  });
-});
-
-$("#colorTriggerBtn").addEventListener("click", e => {
-  e.stopPropagation();
-  const was = $("#colorMenu").classList.contains("open");
-  closeAllMenus();
-  if (!was) $("#colorMenu").classList.add("open");
-});
-document.querySelectorAll(".color-option").forEach(opt => {
-  opt.addEventListener("click", e => {
-    e.stopPropagation();
-    const hex = opt.dataset.color;
-    $("#pc").value = hex;
-    $("#activeColorSwatch").style.background = hex;
-    document.querySelectorAll(".color-option").forEach(b => b.classList.remove("selected"));
-    opt.classList.add("selected");
-    updatePenPreview();
-    $("#colorMenu").classList.remove("open");
-  });
-});
-document.addEventListener("click", closeAllMenus);
-
-// ================= REVISION CLOUD & CANVAS DRAWING =================
-function buildCloudPath(x, y, w, h, arcStep) {
-  if (w < 6 || h < 6) return `M${x} ${y} H${x + w} V${y + h} H${x} Z`;
-  const step = Math.max(14, arcStep || 22);
-  const nx = Math.max(2, Math.round(w / step)), ny = Math.max(2, Math.round(h / step));
-  const dx = w / nx, dy = h / ny;
-  let d = `M ${x.toFixed(1)} ${y.toFixed(1)} `;
-  for (let i = 0; i < nx; i++) d += `A ${(dx / 2).toFixed(1)} ${(dx * 0.36).toFixed(1)} 0 0 1 ${(x + (i + 1) * dx).toFixed(1)} ${y.toFixed(1)} `;
-  for (let i = 0; i < ny; i++) d += `A ${(dy * 0.36).toFixed(1)} ${(dy / 2).toFixed(1)} 0 0 1 ${(x + w).toFixed(1)} ${(y + (i + 1) * dy).toFixed(1)} `;
-  for (let i = 0; i < nx; i++) d += `A ${(dx / 2).toFixed(1)} ${(dx * 0.36).toFixed(1)} 0 0 1 ${(x + w - (i + 1) * dx).toFixed(1)} ${(y + h).toFixed(1)} `;
-  for (let i = 0; i < ny; i++) d += `A ${(dy * 0.36).toFixed(1)} ${(dy / 2).toFixed(1)} 0 0 1 ${x.toFixed(1)} ${(y + h - (i + 1) * dy).toFixed(1)} `;
-  return d + "Z";
-}
-
-document.addEventListener("click", e => {
-  const t = e.target.closest("[data-tool]");
-  if (t) {
-    TOOL = t.dataset.tool;
-    $("#view").dataset.tool = TOOL;
-    document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === t));
-  }
-  if (e.target.closest("[data-undo]")) { const x = INK.pop(); if (x) x.remove(); }
-});
-
-let INKT = 0, PINCH = 0, pd = 0;
-$("#view").addEventListener("pointerdown", e => {
-  if (e.button === 1 || TOOL === "hand") return;
-  if (TOOL === "del") {
-    if (!e.isPrimary) return;
-    const t = e.target.closest(".mk,.hl,.cm,svg.ink *");
-    if (t) t.remove();
-    return;
-  }
-  if (!e.isPrimary) return;
-  const s = e.target.closest("svg.ink");
-  if (!s) return;
-  e.preventDefault();
-  const W = s.viewBox.baseVal.width, H = s.viewBox.baseVal.height, r = s.getBoundingClientRect();
-  const P = ev => [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H], [x0, y0] = P(e);
-  const col = $("#pc").value;
-
-  const mk = (n, a) => {
-    const el = document.createElementNS(NS, n);
-    for (const k in a) el.setAttribute(k, a[k]);
-    el.style.stroke = col;
-    INKT = Date.now();
-    s.appendChild(el);
-    INK.push(el);
-    return el;
-  };
-
-  if (TOOL === "x") {
-    const z = W * 0.008;
-    mk("path", { d: `M${x0 - z} ${y0 - z}L${x0 + z} ${y0 + z}M${x0 + z} ${y0 - z}L${x0 - z} ${y0 + z}` });
-    return;
-  }
-
-  if (TOOL === "text") {
-    const d = document.createElement("div");
-    d.className = "cm man";
-    d.contentEditable = "true";
-    d.dataset.fontsize = TEXT_SIZE;
-    d.dataset.fontfamily = TEXT_FONT;
-    d.style.cssText = `left:${x0 / W * 100}%;top:${y0 / H * 100}%;color:${col};font-size:${TEXT_SIZE}px;font-family:${TEXT_FONT};`;
-    d.textContent = "Comment";
-    s.parentElement.appendChild(d);
-    INK.push(d);
-    setTimeout(() => { d.focus(); document.getSelection().selectAllChildren(d); }, 0);
-    return;
-  }
-
-  let el;
-  if (TOOL === "pen") {
-    el = mk("path", { d: `M${x0} ${y0}` });
-    const sz = PEN_SIZES[PEN_STYLE];
-    el.dataset.penstyle = PEN_STYLE;
-    el.dataset.pensize = sz;
-    el.style.strokeWidth = sz;
-    if (PEN_STYLE === "highlight") el.classList.add("hl-stroke");
-    else if (PEN_STYLE === "pencil") el.classList.add("pencil-stroke");
-  } else if (TOOL === "oval") {
-    el = mk("ellipse", {});
-  } else if (TOOL === "cloud") {
-    el = mk("path", { d: buildCloudPath(x0, y0, 1, 1, W * 0.016) });
-  }
-
-  s.setPointerCapture(e.pointerId);
-  const mv = ev => {
-    if (PINCH) return;
-    const [x, y] = P(ev);
-    if (TOOL === "pen") el.setAttribute("d", el.getAttribute("d") + `L${x} ${y}`);
-    else if (TOOL === "oval") {
-      el.setAttribute("cx", (x0 + x) / 2); el.setAttribute("cy", (y0 + y) / 2);
-      el.setAttribute("rx", Math.abs(x - x0) / 2); el.setAttribute("ry", Math.abs(y - y0) / 2);
-    } else if (TOOL === "cloud") {
-      el.setAttribute("d", buildCloudPath(Math.min(x, x0), Math.min(y, y0), Math.abs(x - x0), Math.abs(y - y0), W * 0.016));
-    }
-  };
-  const up = () => { s.removeEventListener("pointermove", mv); s.removeEventListener("pointerup", up); };
-  s.addEventListener("pointermove", mv); s.addEventListener("pointerup", up);
-});
-
-// ================= MULTI-FORMAT RENDERING (PDF, IMAGE, NOTE, OFFICE/DRIVE) =================
-async function openFileObject(file, driveMeta = {}) {
-  LAST_FILE_OBJ = file;
-  const kind = fileKind(file.name);
-  ACTIVE_FILE = {
-    id: driveMeta.id || null,
-    name: file.name,
-    kind,
-    size: file.size || 0,
-    folderId: driveMeta.folderId || CUR || ROOT,
-    folderName: driveMeta.folderName || (PROJ.find(x => x.id === CUR)?.name || "Drive Root"),
-    webViewLink: driveMeta.webViewLink || "",
-    textContent: ""
-  };
-
-  PM.length = 0; LM.length = 0; PASS.length = 0; INK.length = 0; READER_PAGE = 0;
-  Z = 100; $("#zoomPctLabel").textContent = "100%";
-  $("#view").innerHTML = "";
-  $("#emptyStage").hidden = true;
-  $("#out").hidden = false;
-
-  updateFileInspectorUI();
-  updateBreadcrumb();
-
-  if (kind === "pdf") {
-    $("#markupToolbar").hidden = false;
-    $("#status").textContent = "Opening PDF…";
-    try {
-      const pages = await readPdf(file);
-      LAST_PAGES = pages;
-      DETECTED_MODE = detectDocumentType(pages, file.name);
-      $("#detectedTypeHint").textContent = "Detected: " + modeHumanName(DETECTED_MODE);
-
-      if (AUTO_CHECK_ENABLED && pages.flat().length) {
-        const res = analyzeAll(pages, DETECTED_MODE);
-        renderQA(res);
-        $("#status").textContent = "Checked (" + modeHumanName(DETECTED_MODE) + ")";
-        $("#status").classList.remove("idle");
-      } else {
-        clearAutomatedMarksAndFindings();
-        await drawPdfPages([]);
-        $("#status").textContent = "View Mode";
-        $("#status").classList.remove("idle");
-      }
-      buildPageThumbnails();
-    } catch (e) {
-      $("#status").textContent = "PDF Read Failed";
-    }
-  } else if (kind === "img") {
-    LAST_PAGES = null; PDF = null;
-    $("#markupToolbar").hidden = false;
-    await renderImageCanvas(file);
-    clearAutomatedMarksAndFindings();
-    $("#status").textContent = "Image View";
-    $("#status").classList.remove("idle");
-    $("#pageThumbGrid").innerHTML = `<p class="mut" style="grid-column:1/-1;">Single image canvas active.</p>`;
-  } else if (kind === "note") {
-    LAST_PAGES = null; PDF = null;
-    $("#markupToolbar").hidden = true;
-    const txt = await file.text();
-    ACTIVE_FILE.textContent = txt;
-    renderNoteEditor(file.name, txt);
-    $("#status").textContent = "Note Editor";
-    $("#status").classList.remove("idle");
-    if (AUTO_CHECK_ENABLED) setAutoCheck(true);
-  } else {
-    LAST_PAGES = null; PDF = null;
-    $("#markupToolbar").hidden = true;
-    renderDriveEmbed(file.name, ACTIVE_FILE.webViewLink);
-    $("#status").textContent = "Document Preview";
-    $("#status").classList.remove("idle");
-  }
-
-  recordRecent(ACTIVE_FILE);
-}
-
-async function readPdf(file) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-  PDF = pdf;
-  const pages = [];
-  for (let p = 1; p <= pdf.numPages; p++) {
-    const tc = await (await pdf.getPage(p)).getTextContent();
-    const items = tc.items.filter(i => i.str.trim()).map(i => ({ s: i.str.replace(/\s+/g, " ").trim(), x: i.transform[4], y: i.transform[5], w: i.width, h: i.height || 8 })).sort((a, b) => b.y - a.y || a.x - b.x);
-    PM.push({ items });
-    const ls = []; let cur = null;
-    for (const it of items) { if (cur && Math.abs(cur.y - it.y) <= 3) cur.a.push(it); else { cur = { y: it.y, a: [it] }; ls.push(cur); } }
-    pages.push(ls.map(l => { let o = 0; l.a.sort((p, q) => p.x - q.x).forEach(i => { i.o = o; o += i.s.length + 1; }); LM.push({ p: p - 1, its: l.a }); return l.a.map(i => i.s).join(" "); }));
-  }
-  return pages;
-}
-
-const SC = { error: "err", warn: "warn", info: "inf" };
-const hl = (w, vp, l) => { const [vx, vy] = vp.convertToViewportPoint(l.x, l.y), hh = Math.max(l.h * vp.scale, 9) * 1.25, d = document.createElement("div"); d.className = "hl"; d.style.cssText = `left:${(vx - 2) / vp.width * 100}%;top:${(vy - hh * .8) / vp.height * 100}%;width:${(Math.max(l.w * vp.scale, 8) + 4) / vp.width * 100}%;height:${hh / vp.height * 100}%`; w.appendChild(d); };
-const lab = (w, vp, l) => { const [vx, vy] = vp.convertToViewportPoint(l.x, l.y), d = document.createElement("div"); d.className = "cm"; d.textContent = l.t; d.style.cssText = `left:${(vx + Math.max(l.w * vp.scale, 10) + 10) / vp.width * 100}%;top:${(vy - Math.max(l.h * vp.scale, 10) * 1.6) / vp.height * 100}%`; w.appendChild(d); };
-
-async function drawPdfPages(F) {
-  const v = $("#view");
-  const existingPgs = [...v.querySelectorAll(".pg")];
-  if (existingPgs.length === PDF.numPages) {
-    existingPgs.forEach(w => w.querySelectorAll(".mk, .hl, .cm:not(.man)").forEach(el => el.remove()));
-    for (let p = 0; p < PDF.numPages; p++) {
-      const page = await PDF.getPage(p + 1), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2.5, 2400 / v1.width) });
-      const w = existingPgs[p];
-      F.forEach((f, i) => f.locs.filter(l => l.p === p).forEach(l => {
-        const [vx, vy] = vp.convertToViewportPoint(l.x, l.y), hh = Math.max(l.h * vp.scale, 10) * 1.3;
-        const d = document.createElement("div"); d.className = "mk " + SC[f.sev] + (l.xx ? " xx" : ""); d.dataset.f = i; d.dataset.n = i + 1; d.title = "#" + (i + 1) + " " + f.title;
-        d.style.cssText = `left:${(vx - 4) / vp.width * 100}%;top:${(vy - hh * .85) / vp.height * 100}%;width:${(Math.max(l.w * vp.scale, 10) + 8) / vp.width * 100}%;height:${hh / vp.height * 100}%`;
-        w.appendChild(d);
-      }));
-      PASS.filter(l => l.p === p).forEach(l => hl(w, vp, l));
-      F.forEach(f => f.locs.filter(l => l.p === p).forEach((l, j) => { const t = l.t || (j === 0 ? f.title.replace(/^Sheet \d+: /, "") : ""); if (t) lab(w, vp, { ...l, t }); }));
-    }
-    updateReaderPages();
-    return;
-  }
-
-  v.innerHTML = "";
-  for (let p = 0; p < PDF.numPages; p++) {
-    const page = await PDF.getPage(p + 1), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2.5, 2400 / v1.width) });
-    const w = document.createElement("div"); w.className = "pg"; w.dataset.pgidx = p;
-    const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
-    w.appendChild(cv); v.appendChild(w);
-    w.insertAdjacentHTML("beforeend", `<svg class="ink" viewBox="0 0 ${vp.width} ${vp.height}" preserveAspectRatio="none"></svg>`);
-    await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
-    F.forEach((f, i) => f.locs.filter(l => l.p === p).forEach(l => {
-      const [vx, vy] = vp.convertToViewportPoint(l.x, l.y), hh = Math.max(l.h * vp.scale, 10) * 1.3;
-      const d = document.createElement("div"); d.className = "mk " + SC[f.sev] + (l.xx ? " xx" : ""); d.dataset.f = i; d.dataset.n = i + 1; d.title = "#" + (i + 1) + " " + f.title;
-      d.style.cssText = `left:${(vx - 4) / vp.width * 100}%;top:${(vy - hh * .85) / vp.height * 100}%;width:${(Math.max(l.w * vp.scale, 10) + 8) / vp.width * 100}%;height:${hh / vp.height * 100}%`;
-      w.appendChild(d);
-    }));
-    PASS.filter(l => l.p === p).forEach(l => hl(w, vp, l));
-    F.forEach(f => f.locs.filter(l => l.p === p).forEach((l, j) => { const t = l.t || (j === 0 ? f.title.replace(/^Sheet \d+: /, "") : ""); if (t) lab(w, vp, { ...l, t }); }));
-  }
-  updateReaderPages();
-}
-
-async function renderImageCanvas(file) {
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  await new Promise(res => { img.onload = res; img.src = url; });
-  const v = $("#view");
-  v.innerHTML = "";
-  const w = document.createElement("div"); w.className = "pg";
-  const cv = document.createElement("canvas"); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
-  cv.getContext("2d").drawImage(img, 0, 0);
-  w.appendChild(cv);
-  w.insertAdjacentHTML("beforeend", `<svg class="ink" viewBox="0 0 ${cv.width} ${cv.height}" preserveAspectRatio="none"></svg>`);
-  v.appendChild(w);
-  $("#sheetCounterBadge").textContent = `${cv.width}×${cv.height} px`;
-}
-
-function renderNoteEditor(name, text) {
-  const v = $("#view");
-  v.innerHTML = `
-    <div class="note-editor-card">
-      <div class="note-editor-head">
-        <strong>📝 ${esc(name)}</strong>
-        <div class="row">
-          <button type="button" class="btn btn-sm" id="dlNoteLocalBtn">Download .md</button>
-          <button type="button" class="btn btn-primary btn-sm" id="saveNoteDriveBtn">Save to Drive</button>
-        </div>
-      </div>
-      <textarea class="note-editor-textarea" id="noteTextarea">${esc(text)}</textarea>
-    </div>`;
-  $("#dlNoteLocalBtn").onclick = () => {
-    const val = $("#noteTextarea").value;
-    dl(name, new Blob([val], { type: "text/markdown" }));
-  };
-  $("#saveNoteDriveBtn").onclick = async () => {
-    const val = $("#noteTextarea").value;
-    ACTIVE_FILE.textContent = val;
-    if (!TOK) { alert("Connect Google Drive in the bottom-left sidebar first."); return; }
-    $("#status").textContent = "Saving note…";
-    const blob = new Blob([val], { type: "text/markdown" });
-    if (ACTIVE_FILE.id) {
-      await gupdateMedia(ACTIVE_FILE.id, blob, "text/markdown");
-      $("#status").textContent = "Note Saved";
-    } else {
-      const r = await gup(name, blob, "text/markdown", CUR || ROOT);
-      ACTIVE_FILE.id = r.id;
-      ACTIVE_FILE.webViewLink = r.webViewLink || "";
-      $("#status").textContent = "Saved to Drive";
-      await refreshExplorer();
-    }
-  };
-}
-
-function renderDriveEmbed(name, webViewLink) {
-  const v = $("#view");
-  if (webViewLink) {
-    const prev = webViewLink.replace(/\/view.*$/, "/preview");
-    v.innerHTML = `
-      <div class="drive-embed-card">
-        <div class="note-editor-head">
-          <strong>${fileIcon(name)} ${esc(name)}</strong>
-          <a href="${esc(webViewLink)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open in Google Drive ↗</a>
-        </div>
-        <iframe src="${esc(prev)}"></iframe>
-      </div>`;
-  } else {
-    v.innerHTML = `
-      <div class="note-editor-card" style="align-items:center; justify-content:center; padding:32px; text-align:center;">
-        <p style="font-size:15px; font-weight:700; margin-bottom:8px;">${fileIcon(name)} ${esc(name)}</p>
-        <p class="mut" style="margin-bottom:14px;">Local Office/CAD file. Upload to Google Drive to preview online or open in your desktop CAD/Office software.</p>
-        <button type="button" class="btn btn-primary" onclick="uploadCurrentLocalToDrive()">Upload to Current Drive Folder</button>
-      </div>`;
-  }
-}
-
-function buildPageThumbnails() {
-  const grid = $("#pageThumbGrid");
-  const canvases = [...document.querySelectorAll(".pg canvas")];
-  if (!canvases.length) {
-    grid.innerHTML = `<p class="mut" style="grid-column:1/-1;">No pages available.</p>`;
-    return;
-  }
-  grid.innerHTML = canvases.map((cv, i) => `
-    <div class="thumb-card" data-jumppg="${i}">
-      <img src="${cv.toDataURL("image/jpeg", 0.35)}" alt="Page ${i + 1}">
-      <span>Page ${i + 1}</span>
-    </div>`).join("");
-}
-
-$("#pageThumbGrid").addEventListener("click", e => {
-  const card = e.target.closest("[data-jumppg]");
-  if (!card) return;
-  const idx = +card.dataset.jumppg;
-  if (VIEW_LAYOUT === "scroll") {
-    const pg = document.querySelectorAll(".pg")[idx];
-    if (pg) pg.scrollIntoView({ behavior: "smooth", block: "start" });
-  } else {
-    READER_PAGE = idx;
-    updateReaderPages();
-  }
-});
-
-// ================= CONTEXT-AWARE QA ANALYZER =================
-function analyze(pages, pi, lo = 0, mode = "draw-structure") {
-  const F = []; const add = (sev, title, detail = [], locs = []) => F.push({ sev, title, detail, locs });
-  const B = (p, i) => ({ p, x: i.x, y: i.y, w: i.w, h: i.h });
-  const find = (re, t, xx) => { const o = []; PM.forEach((m, p) => { if (pi != null && p !== pi) return; m.items.forEach(i => { if (re.test(i.s)) o.push({ ...B(p, i), t, xx }); }); }); return o; };
-  const cell = (r, v, t) => { const i = [...r.its].reverse().find(i => i.s === String(v)); return i ? [{ ...B(r.p, i), t }] : []; };
-  const lines = pages.flat(); const flat = lines.join(" ").replace(/\s+/g, " ");
-  const bad = new Set();
-  let R = [];
-
-  if (mode === "draw-structure") {
-    const rowRe = /(?:^|\s)(\d{1,2}) (8|10|12|14|16|20|25|32) (\d) (\d{1,4})((?: \d+(?:\.\d+)?){0,6}?) (\d{3,5}) (\d+(?:\.\d+)?) (\d+\.\d{2})(?=\s|$)/g;
-    const rows = new Map(), HM = /multipli/i.test(flat), rowRe2 = /(?:^|\s)(\d{1,2}) (8|10|12|14|16|20|25|32)() (\d{1,4})((?: \d+(?:\.\d+)?){0,8}?) (\d{3,5}) (\d+(?:\.\d+)?) (\d+\.\d{2})(?=\s|$)/g;
-    for (let li = 0; li < lines.length; li++) for (const m of lines[li].matchAll(HM ? rowRe : rowRe2)) {
-      const k = +m[1]; if (rows.has(k)) continue;
-      rows.set(k, { mark: k, dia: +m[2], mult: +m[3] || "–", nr: +m[4], len: +m[6], tot: +m[7], wt: +m[8], gap: (m[5] || "").trim().split(/\s+/).filter(Boolean).map(Number), p: LM[li + lo].p, its: LM[li + lo].its.filter(i => i.o + i.s.length > m.index && i.o < m.index + m[0].length) });
-    }
-    R = [...rows.values()].sort((a, b) => a.mark - b.mark);
-    if (R.length) add("info", `Read ${R.length} schedule rows`);
-    R.forEach(r => PASS.push(...r.its.map(i => B(r.p, i))));
-    const arith = [], al = [];
-    for (const r of R) { const e = r.nr * r.len / 1000; if (Math.abs(e - r.tot) > Math.max(.011, .002 * r.tot)) { bad.add(r.p + "/" + r.mark + "tot"); al.push(...cell(r, r.tot, "= " + e.toFixed(2) + " m")); arith.push(`Bar ${r.mark}: ${r.nr} × ${r.len / 1000} m = ${e.toFixed(2)} m, drawing says ${r.tot}`); } }
-    if (arith.length) add("error", "Total length ≠ Nr × bar length", arith, al);
-    const byD = {}; R.forEach(r => (byD[r.dia] ??= []).push(r));
-    for (const d in byD) {
-      const g = byD[d], u = g.map(r => r.wt / (r.nr * r.len / 1000)), mean = u.reduce((a, b) => a + b) / u.length;
-      const off = g.filter((r, i) => Math.abs(u[i] - mean) > .01 * mean);
-      if (off.length) { off.forEach(r => bad.add(r.p + "/" + r.mark + "wt")); add("error", `ø${d}: inconsistent unit weight`, off.map(r => `Bar ${r.mark}: ${(r.wt / (r.nr * r.len / 1000)).toFixed(3)} kg/m vs average ${mean.toFixed(3)}`), off.flatMap(r => cell(r, r.wt))); }
-    }
-    const sched = new Set(R.map(r => r.dia + "/" + r.len)), seen = new Set(), nof = [], nl = [];
-    const cr = new RegExp(`(?:(\\d{1,2}) )?(?:(\\d{1,2}) ?)?${D} ?(\\d{1,2}), ?L=(\\d+) ?mm(?: (\\d{1,2})(?=\\s|$))?`, "g");
-    for (const m of flat.matchAll(cr)) {
-      const key = m[0].trim(); if (seen.has(key)) continue; seen.add(key);
-      const dia = +m[3], L = +m[4];
-      if (!sched.has(dia + "/" + L)) { nof.push(`ø${dia}, L=${L} mm (“${key}”)`); nl.push(...find(new RegExp("L= ?" + L + "\\b"))); } else PASS.push(...find(new RegExp("L= ?" + L + "\\b")));
-    }
-    if (nof.length) add("error", "Callout length not found in the schedule", nof, nl);
-  }
-
-  if (mode.startsWith("draw-")) {
-    const lv = find(/(^|\s)[+-]\d{1,2}\.\d{3}\b/, "3 decimals?");
-    if (lv.length) add("warn", "Level written with 3 decimals", "Other levels use 2 decimals.", lv);
-  }
-
-  if (/FOR CONSTRUCTION/i.test(flat) && /FOR APPROVAL/i.test(flat)) add("warn", "Conflicting status: FOR CONSTRUCTION & FOR APPROVAL", "Check stamp and revision block.", find(/FOR (CONSTRUCTION|APPROVAL)/i));
-  const typos = [[/lenght/i, "Lenght → Length"], [/wieght/i, "Wieght → Weight"], [/dimention/i, "Dimention → Dimension"], [/reinforcment/i, "Reinforcment → Reinforcement"], [/diamter/i, "Diamter → Diameter"]];
-  const tf = typos.filter(([r]) => r.test(flat)).map(t => t[1]);
-  if (tf.length) add("info", "Possible spelling / label issues", tf, typos.filter(([r]) => r.test(flat)).flatMap(([r, t]) => find(r, t.split("→").pop().trim(), 1)));
-
-  return { F, R, bad, mode };
-}
-
-function analyzeAll(pages, mode) {
-  let off = 0; const F = [], R = [], bad = new Set(), n = pages.length > 1;
-  pages.forEach((pg, p) => { const o = analyze([pg], p, off, mode); off += pg.length; o.F.forEach(f => { if (n) f.title = "Page " + (p + 1) + ": " + f.title; F.push(f); }); R.push(...o.R); o.bad.forEach(b => bad.add(b)); });
-  docChecks(pages, F, mode);
-  if (mode === "check-document" && !F.length) F.push({ sev: "info", title: `Document QA passed (${pages.length} page${pages.length === 1 ? "" : "s"})`, detail: "Checked dates, project codes, numbering, and spelling.", locs: [] });
-  return { F, R, bad, mode };
-}
-
-function docChecks(pages, F, mode) {
-  const add = (sev, title, detail = [], locs = []) => F.push({ sev, title, detail, locs });
-  const find = (re, p, t) => { const o = []; PM.forEach((m, q) => { if (p != null && q !== p) return; m.items.forEach(i => { if (re.test(i.s)) o.push({ p: q, x: i.x, y: i.y, w: i.w, h: i.h, t }); }); }); return o; };
-  const txt = pages.map(pg => pg.join(" ").replace(/\s+/g, " "));
-  const pr = {}; txt.forEach(t => (t.match(/\bP[A-Z]?\d{5}\b/g) || []).forEach(r => pr[r] = (pr[r] || 0) + 1));
-  const pk = Object.keys(pr).sort((a, b) => pr[b] - pr[a]);
-  if (pk.length > 1) add("error", "Project reference differs across pages", pk.map(k => `${k} (${pr[k]}×)`), pk.slice(1).flatMap(k => find(new RegExp(k), null, "?")));
-  const ds = {}; txt.forEach(t => (t.match(/\b\d{2}\/\d{2}\/\d{4}\b/g) || []).forEach(d => ds[d] = (ds[d] || 0) + 1));
-  const dk = Object.keys(ds).sort((a, b) => ds[b] - ds[a]);
-  if (dk.length > 1) add("warn", "Multiple dates found across document", dk.map(d => `${d} (${ds[d]}×)`), dk.slice(1).flatMap(d => find(new RegExp(d), null, "date?")));
-
-  if (mode.startsWith("draw-")) {
-    const lone = pages.map(() => new Map()), chains = [];
-    LM.forEach(L => { const T = []; L.its.forEach(i => i.s.split(" ").forEach(s => { if (/^\d{2,5}$/.test(s)) T.push({ v: +s, i }); })); if (T.length === 1) lone[L.p].set(T[0].v, T[0].i); else if (T.length >= 3) chains.push({ p: L.p, T }); });
-    const de = [], dl = [];
-    chains.forEach(({ p, T }) => {
-      const M = T.reduce((a, b) => b.v > a.v ? b : a), rest = T.filter(t => t !== M), sum = rest.reduce((a, t) => a + t.v, 0), B = i => ({ p, x: i.x, y: i.y, w: i.w, h: i.h });
-      if (sum !== M.v && Math.abs(sum - M.v) / M.v <= .1) { de.push(`Page ${p + 1}: ${rest.map(t => t.v).join(" + ")} = ${sum}, written ${M.v}`); dl.push({ ...B(M.i), t: "= " + sum + "?" }); }
-    });
-    if (de.length) add("error", "Dimension chain doesn’t add up", de, dl);
-  }
-}
-
-function renderQA({ F, R, bad, mode }) {
-  const ord = { error: 0, warn: 1, info: 2 }, label = { error: "Error", warn: "Check", info: "Note" };
-  F.sort((a, b) => ord[a.sev] - ord[b.sev]);
-  const n = s => F.filter(f => f.sev === s).length;
-  $("#chips").innerHTML = ["error", "warn", "info"].map(s => `<span class="chip ${s}">${n(s)} ${label[s].toLowerCase()}${n(s) === 1 ? "" : "s"}</span>`).join("");
-  $("#finds").innerHTML = F.map((f, i) => { const d = [].concat(f.detail); return `<details data-i="${i}" class="${f.sev}"${f.sev !== "info" ? " open" : ""}><summary><span class="tag">#${i + 1} ${label[f.sev]}</span>${esc(f.title)}${f.locs.length ? ` <small>· (${f.locs.length})</small>` : ""}</summary>${d.length ? "<ul>" + d.map(x => `<li>${esc(x)}</li>`).join("") + "</ul>" : ""}</details>`; }).join("");
-
-  if (mode === "draw-structure" && R.length) {
-    $("#scheduleWrap").hidden = false;
-    const c = (r, k, v) => `<td class="${bad.has(r.p + "/" + r.mark + k) ? "bad" : ""}">${v}</td>`;
-    $("#tbl").innerHTML = "<tr><th>Pg</th><th>Mk</th><th>ø</th><th>Nr</th><th>Len</th><th>Tot</th><th>Wt</th></tr>" + R.map(r => `<tr><td>${r.p + 1}</td><td>${r.mark}</td><td>${r.dia}</td><td>${r.nr}</td><td>${r.len}</td>${c(r, "tot", r.tot)}${c(r, "wt", r.wt)}</tr>`).join("");
-  } else {
-    $("#scheduleWrap").hidden = true;
-  }
-
-  REPORT = F.map(f => `[${label[f.sev]}] ${f.title}\n` + [].concat(f.detail).map(x => "  - " + x).join("\n")).join("\n\n");
-  if (PDF) drawPdfPages(F).catch(() => {});
-}
-
-// ================= FILE INSPECTOR & BREADCRUMB =================
-function updateFileInspectorUI() {
-  $("#infoFileName").textContent = ACTIVE_FILE.name || "No file loaded";
-  $("#activeDocTitle").textContent = ACTIVE_FILE.name || "No file selected";
-  $("#infoFormat").textContent = ACTIVE_FILE.kind.toUpperCase();
-  $("#infoSize").textContent = fmtSize(ACTIVE_FILE.size);
-  $("#infoFolder").textContent = ACTIVE_FILE.folderName || "Drive Root";
-  $("#infoDate").textContent = new Date().toLocaleDateString();
-
-  const key = ACTIVE_FILE.id || ACTIVE_FILE.name;
-  $("#infoStatusSelect").value = getTags()[key] || "";
-
-  const hasFile = !!ACTIVE_FILE.name;
-  $("#saveRevTopBtn").hidden = !hasFile;
-  $("#shareLinkTopBtn").hidden = !ACTIVE_FILE.webViewLink;
-}
-
-$("#infoStatusSelect").addEventListener("change", () => {
-  if (!ACTIVE_FILE.name) return;
-  const key = ACTIVE_FILE.id || ACTIVE_FILE.name;
-  setFileTag(key, $("#infoStatusSelect").value);
-  renderExplorerLists();
-});
-
-function updateBreadcrumb() {
-  const trail = $("#breadcrumbTrail");
-  const folder = ACTIVE_FILE.folderName || "Workspace";
-  trail.innerHTML = `
-    <span class="crumb-link" data-navroot>Drive</span>
-    <span>›</span>
-    <span class="crumb-link">${esc(folder)}</span>
-    ${ACTIVE_FILE.name ? `<span>›</span><span class="crumb-current">${esc(ACTIVE_FILE.name)}</span>` : ""}`;
-}
-
-// ================= GOOGLE DRIVE API & FILE MANAGER CRUD =================
-let TOK = null, ROOT = null, CUR = null, PROJ = [], FOLDER_FILES = {};
-const DEFAULT_CID = "205986224305-7u4m6lmppgkgvs81pgr4jbcdnl6bsjoq.apps.googleusercontent.com";
-const gid = () => LS("dc_cid") || DEFAULT_CID;
-const gmsg = t => { $("#gstat").textContent = t; };
-const gjson = { "Content-Type": "application/json" };
-
-const gapi = async (path, opt = {}) => {
-  const r = await fetch("https://www.googleapis.com" + path, { ...opt, headers: { Authorization: "Bearer " + TOK, ...(opt.headers || {}) } });
-  if (r.status === 401) { gout(true); lmsg("Session expired. Please sign in again."); throw new Error("Expired"); }
-  if (!r.ok) { let m = ""; try { m = (await r.json()).error.message; } catch (e) {} throw new Error("Drive error " + r.status + (m ? ": " + m : "")); }
-  return r;
-};
-
-const gq = async q => (await (await gapi("/drive/v3/files?pageSize=100&fields=files(id,name,mimeType,size,modifiedTime,webViewLink,parents)&q=" + encodeURIComponent(q))).json()).files;
-
-async function gup(name, blob, mime, parent) {
-  const b = "dcb" + Date.now(), meta = JSON.stringify({ name, parents: [parent || ROOT] });
-  const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`, blob, `\r\n--${b}--`]);
-  return (await gapi("/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink,size", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body })).json();
-}
-
-async function gupdateMedia(fileId, blob, mime) {
-  return (await gapi(`/upload/drive/v3/files/${fileId}?uploadType=media&fields=id,name,webViewLink`, { method: "PATCH", headers: { "Content-Type": mime }, body: blob })).json();
-}
-
-async function gprojects() {
-  PROJ = (await gq(`'${ROOT}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`)).sort((a, b) => a.name.localeCompare(b.name));
-  for (const p of PROJ) {
-    FOLDER_FILES[p.id] = await gq(`'${p.id}' in parents and trashed=false`);
-  }
-  FOLDER_FILES[ROOT] = await gq(`'${ROOT}' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false`);
-}
-
-async function refreshExplorer() {
-  if (!TOK || !ROOT) return;
-  gmsg("Syncing Drive…");
-  await gprojects();
-  gmsg("Drive synced.");
-  renderExplorerLists();
-}
-
-function matchesSearchAndFilter(name, isFolder = false) {
-  if (SEARCH_QUERY && !name.toLowerCase().includes(SEARCH_QUERY)) return false;
-  if (isFolder || FILE_FILTER === "all") return true;
-  return fileKind(name) === FILE_FILTER;
-}
-
-function renderExplorerLists() {
-  $("#gconn").hidden = !!TOK;
-  $("#newp").hidden = !TOK;
-  const tags = getTags();
-
-  // 1. Starred / Pinned
-  const pins = getPins().filter(p => matchesSearchAndFilter(p.name));
-  $("#pinnedList").innerHTML = pins.map(p => `
-    <li>
-      <div class="file-row" data-open-id="${esc(p.id || "")}" data-open-name="${esc(p.name)}" data-open-link="${esc(p.webViewLink || "")}">
-        <div class="file-row-main">
-          <span>${fileIcon(p.name)}</span>
-          <span class="file-name-txt">${esc(p.name)}</span>
-        </div>
-        <button type="button" class="row-dots" data-ctx-type="file" data-ctx-id="${esc(p.id || "")}" data-ctx-name="${esc(p.name)}" data-ctx-link="${esc(p.webViewLink || "")}">⋮</button>
-      </div>
-    </li>`).join("") || `<li class="mut" style="padding:2px 6px;">Pin key files via ⋮ menu</li>`;
-
-  // 2. Recent Files
-  const recents = (LS("cde_recent") || []).filter(r => matchesSearchAndFilter(r.name));
-  $("#recent").innerHTML = recents.map(r => {
-    const tg = tags[r.id || r.name];
-    return `
-    <li>
-      <div class="file-row ${ACTIVE_FILE.name === r.name ? "cur" : ""}" data-open-id="${esc(r.id || "")}" data-open-name="${esc(r.name)}" data-open-link="${esc(r.webViewLink || "")}">
-        <div class="file-row-main">
-          <span>${fileIcon(r.name)}</span>
-          <div style="min-width:0; flex:1;">
-            <span class="file-name-txt" style="display:block;">${esc(r.name)}</span>
-            <span class="file-sub-meta">${esc(r.folderName || "Drive")} · ${new Date(r.t).toLocaleDateString()}</span>
-          </div>
-          ${tg ? `<span class="tag-badge tag-${esc(tg)}">${esc(tg)}</span>` : ""}
-        </div>
-        <button type="button" class="row-dots" data-ctx-type="file" data-ctx-id="${esc(r.id || "")}" data-ctx-name="${esc(r.name)}" data-ctx-link="${esc(r.webViewLink || "")}">⋮</button>
-      </div>
-    </li>`;
-  }).join("") || `<li class="mut" style="padding:2px 6px;">No recent files.</li>`;
-
-  // 3. Google Drive Folders & Files
-  if (!TOK) {
-    $("#projects").innerHTML = `<li class="mut" style="padding:4px 6px;">Connect Google Drive below to browse folders.</li>`;
-    return;
-  }
-
-  const rootFiles = (FOLDER_FILES[ROOT] || []).filter(f => matchesSearchAndFilter(f.name));
-  const folderHtml = PROJ.map(p => {
-    const children = (FOLDER_FILES[p.id] || []).filter(f => matchesSearchAndFilter(f.name, f.mimeType === "application/vnd.google-apps.folder"));
-    const isOpen = p.id === CUR || SEARCH_QUERY.length > 0;
-    return `
-      <li>
-        <div class="file-row ${p.id === CUR ? "cur" : ""}" data-folder-id="${p.id}" data-folder-name="${esc(p.name)}">
-          <div class="file-row-main">
-            <span>${isOpen ? "📂" : "📁"}</span>
-            <span class="file-name-txt">${esc(p.name)}</span>
-          </div>
-          <button type="button" class="row-dots" data-ctx-type="folder" data-ctx-id="${p.id}" data-ctx-name="${esc(p.name)}">⋮</button>
-        </div>
-        ${isOpen ? `<ul class="lst sub">${children.map(f => {
-          const isSubF = f.mimeType === "application/vnd.google-apps.folder";
-          const tg = tags[f.id];
-          return `<li>
-            <div class="file-row ${ACTIVE_FILE.id === f.id ? "cur" : ""}" ${isSubF ? `data-folder-id="${f.id}" data-folder-name="${esc(f.name)}"` : `data-open-id="${f.id}" data-open-name="${esc(f.name)}" data-open-link="${esc(f.webViewLink || "")}" data-parent-name="${esc(p.name)}"`}>
-              <div class="file-row-main">
-                <span>${fileIcon(f.name, isSubF)}</span>
-                <span class="file-name-txt">${esc(f.name)}</span>
-                ${tg ? `<span class="tag-badge tag-${esc(tg)}">${esc(tg)}</span>` : ""}
-              </div>
-              <button type="button" class="row-dots" data-ctx-type="${isSubF ? "folder" : "file"}" data-ctx-id="${f.id}" data-ctx-name="${esc(f.name)}" data-ctx-link="${esc(f.webViewLink || "")}">⋮</button>
-            </div>
-          </li>`;
-        }).join("") || `<li class="mut" style="padding:2px 6px;">Empty folder</li>`}</ul>` : ""}
-      </li>`;
-  }).join("");
-
-  const rootFilesHtml = rootFiles.map(f => `
-    <li>
-      <div class="file-row ${ACTIVE_FILE.id === f.id ? "cur" : ""}" data-open-id="${f.id}" data-open-name="${esc(f.name)}" data-open-link="${esc(f.webViewLink || "")}" data-parent-name="Drive Root">
-        <div class="file-row-main">
-          <span>${fileIcon(f.name)}</span>
-          <span class="file-name-txt">${esc(f.name)}</span>
-        </div>
-        <button type="button" class="row-dots" data-ctx-type="file" data-ctx-id="${f.id}" data-ctx-name="${esc(f.name)}" data-ctx-link="${esc(f.webViewLink || "")}">⋮</button>
-      </div>
-    </li>`).join("");
-
-  $("#projects").innerHTML = folderHtml + rootFilesHtml || `<li class="mut" style="padding:4px 6px;">No matching files or folders.</li>`;
-}
-
-function recordRecent(info) {
-  const list = (LS("cde_recent") || []).filter(r => r.name !== info.name);
-  list.unshift({ id: info.id, name: info.name, folderName: info.folderName, webViewLink: info.webViewLink, t: Date.now() });
-  LS("cde_recent", list.slice(0, 12));
-  renderExplorerLists();
-}
-
-// Search & Filter Events
-$("#fileSearchInput").addEventListener("input", e => { SEARCH_QUERY = e.target.value.trim().toLowerCase(); renderExplorerLists(); });
-document.querySelectorAll("[data-ftype]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    FILE_FILTER = btn.dataset.ftype;
-    document.querySelectorAll("[data-ftype]").forEach(b => b.classList.toggle("active", b === btn));
-    renderExplorerLists();
-  });
-});
-
-// Explorer Clicks & Context Menu
-$("#side").addEventListener("click", async e => {
-  const dots = e.target.closest(".row-dots");
-  if (dots) {
-    e.stopPropagation();
-    CTX_TARGET = { type: dots.dataset.ctxType, id: dots.dataset.ctxId, name: dots.dataset.ctxName, link: dots.dataset.ctxLink };
-    const menu = $("#ctxMenu");
-    const r = dots.getBoundingClientRect();
-    menu.style.left = Math.min(window.innerWidth - 190, r.left) + "px";
-    menu.style.top = Math.min(window.innerHeight - 210, r.bottom + 4) + "px";
-    menu.classList.add("open");
-    return;
-  }
-
-  const folderRow = e.target.closest("[data-folder-id]");
-  if (folderRow) {
-    CUR = folderRow.dataset.folderId;
-    renderExplorerLists();
-    return;
-  }
-
-  const fileRow = e.target.closest("[data-open-name]");
-  if (fileRow) {
-    const id = fileRow.dataset.openId, name = fileRow.dataset.openName, link = fileRow.dataset.openLink, pName = fileRow.dataset.parentName || "Drive";
-    if (id && TOK) {
-      $("#status").textContent = "Downloading…";
-      try {
-        const blob = await (await gapi(`/drive/v3/files/${id}?alt=media`)).blob();
-        await openFileObject(new File([blob], name, { type: blob.type }), { id, folderName: pName, webViewLink: link });
-      } catch (err) {
-        if (link) {
-          ACTIVE_FILE = { id, name, kind: fileKind(name), size: 0, folderId: CUR, folderName: pName, webViewLink: link, textContent: "" };
-          $("#emptyStage").hidden = true; $("#out").hidden = false; $("#markupToolbar").hidden = true;
-          updateFileInspectorUI(); updateBreadcrumb(); renderDriveEmbed(name, link);
-        } else gmsg(err.message);
-      }
-    } else {
-      gmsg("Connect Google Drive or re-upload local file to open.");
-    }
-  }
-});
-
-// Drag & Drop Files onto Folder Rows in Sidebar
-$("#side").addEventListener("dragover", e => {
-  const row = e.target.closest("[data-folder-id]");
-  if (row) { e.preventDefault(); row.classList.add("drop-target"); }
-});
-$("#side").addEventListener("dragleave", e => {
-  const row = e.target.closest("[data-folder-id]");
-  if (row) row.classList.remove("drop-target");
-});
-$("#side").addEventListener("drop", async e => {
-  const row = e.target.closest("[data-folder-id]");
-  if (!row) return;
-  e.preventDefault();
-  row.classList.remove("drop-target");
-  if (!TOK) { gmsg("Connect Google Drive first."); return; }
-  const targetId = row.dataset.folderId;
-  for (const f of [...e.dataTransfer.files]) {
-    gmsg(`Uploading ${f.name}…`);
-    await gup(f.name, f, f.type || "application/octet-stream", targetId);
-  }
-  await refreshExplorer();
-});
-
-// Context Menu Actions (Pin, Rename, Move, Split View, Copy Link, Delete)
-$("#ctxMenu").addEventListener("click", async e => {
-  const item = e.target.closest("[data-act]");
-  if (!item || !CTX_TARGET) return;
-  const act = item.dataset.act;
-  closeAllMenus();
-
-  if (act === "pin") {
-    let pins = getPins();
-    const exists = pins.some(p => p.name === CTX_TARGET.name);
-    pins = exists ? pins.filter(p => p.name !== CTX_TARGET.name) : [{ id: CTX_TARGET.id, name: CTX_TARGET.name, webViewLink: CTX_TARGET.link }, ...pins];
-    setPins(pins);
-    renderExplorerLists();
-  } else if (act === "rename") {
-    if (!TOK || !CTX_TARGET.id) return;
-    const newName = prompt("Rename to:", CTX_TARGET.name);
-    if (!newName || newName.trim() === CTX_TARGET.name) return;
-    await gapi(`/drive/v3/files/${CTX_TARGET.id}`, { method: "PATCH", headers: gjson, body: JSON.stringify({ name: newName.trim() }) });
-    await refreshExplorer();
-  } else if (act === "move") {
-    if (!TOK || !CTX_TARGET.id) return;
-    $("#moveTargetSelect").innerHTML = `<option value="${ROOT}">Drive Root (Drawing Checker)</option>` + PROJ.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
-    $("#moveModal").classList.add("open");
-  } else if (act === "split") {
-    openInSplitView(CTX_TARGET.id, CTX_TARGET.name, CTX_TARGET.link);
-  } else if (act === "link") {
-    if (CTX_TARGET.link) { await navigator.clipboard.writeText(CTX_TARGET.link); gmsg("Drive link copied."); }
-    else gmsg("No Drive share link available.");
-  } else if (act === "delete") {
-    if (!TOK || !CTX_TARGET.id) return;
-    if (!confirm(`Move "${CTX_TARGET.name}" to Google Drive Trash?`)) return;
-    await gapi(`/drive/v3/files/${CTX_TARGET.id}`, { method: "PATCH", headers: gjson, body: JSON.stringify({ trashed: true }) });
-    await refreshExplorer();
-  }
-});
-
-$("#moveCancelBtn").onclick = () => $("#moveModal").classList.remove("open");
-$("#moveConfirmBtn").onclick = async () => {
-  const destId = $("#moveTargetSelect").value;
-  $("#moveModal").classList.remove("open");
-  if (!CTX_TARGET?.id || !destId) return;
-  const meta = await (await gapi(`/drive/v3/files/${CTX_TARGET.id}?fields=parents`)).json();
-  const prevParents = (meta.parents || []).join(",");
-  await gapi(`/drive/v3/files/${CTX_TARGET.id}?addParents=${destId}&removeParents=${prevParents}`, { method: "PATCH" });
-  await refreshExplorer();
-};
-
-// ================= TOP ACTION BUTTONS (NEW FOLDER, UPLOAD, NEW NOTE, SAVE REVISION) =================
-async function createFolderPrompt() {
-  if (!TOK) { alert("Connect Google Drive first."); return; }
-  const name = prompt("New folder name:");
-  if (!name || !name.trim()) return;
-  const parent = CUR || ROOT;
-  const r = await (await gapi("/drive/v3/files?fields=id,name", { method: "POST", headers: gjson, body: JSON.stringify({ name: name.trim(), mimeType: "application/vnd.google-apps.folder", parents: [parent] }) })).json();
-  CUR = r.id;
-  await refreshExplorer();
-}
-$("#newFolderTopBtn").onclick = createFolderPrompt;
-$("#padd").onclick = async () => {
-  const n = $("#pname").value.trim(); if (!n || !TOK) return;
-  const r = await (await gapi("/drive/v3/files?fields=id,name", { method: "POST", headers: gjson, body: JSON.stringify({ name: n, mimeType: "application/vnd.google-apps.folder", parents: [ROOT] }) })).json();
-  $("#pname").value = ""; CUR = r.id; await refreshExplorer();
-};
-$("#syncDriveBtn").onclick = refreshExplorer;
-
-$("#newNoteBtn").onclick = async () => {
-  const raw = prompt("Note filename (e.g. Site_Meeting_Notes.md):", "Quick_Note_" + new Date().toISOString().slice(0, 10) + ".md");
-  if (!raw) return;
-  const name = /\.(md|txt)$/i.test(raw) ? raw : raw + ".md";
-  const initialText = `# ${name.replace(/\.(md|txt)$/i, "")}\nDate: ${new Date().toLocaleDateString()}\n\n- `;
-  const f = new File([initialText], name, { type: "text/markdown" });
-  await openFileObject(f, { folderId: CUR || ROOT, folderName: PROJ.find(x => x.id === CUR)?.name || "Drive Root" });
-};
-
-async function handleBatchUpload(fileList) {
-  const files = [...fileList];
-  if (!files.length) return;
-  if (TOK) {
-    const targetFolder = CUR || ROOT;
-    const fName = PROJ.find(x => x.id === CUR)?.name || "Drive Root";
-    for (let i = 0; i < files.length; i++) {
-      const f = files[i];
-      $("#status").textContent = `Uploading ${f.name}…`;
-      const up = await gup(f.name, f, f.type || "application/octet-stream", targetFolder);
-      if (i === 0) await openFileObject(f, { id: up.id, folderId: targetFolder, folderName: fName, webViewLink: up.webViewLink || "" });
-    }
-    await refreshExplorer();
-  } else {
-    await openFileObject(files[0]);
-  }
-}
-
-$("#file").addEventListener("change", e => handleBatchUpload(e.target.files));
-$("#fileTop").addEventListener("change", e => handleBatchUpload(e.target.files));
-const dz = $("#drop");
-["dragenter", "dragover"].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add("on"); }));
-["dragleave", "drop"].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove("on"); }));
-dz.addEventListener("drop", e => handleBatchUpload(e.dataTransfer.files));
-
-async function uploadCurrentLocalToDrive() {
-  if (!TOK || !LAST_FILE_OBJ) { alert("Connect Google Drive first."); return; }
-  const r = await gup(LAST_FILE_OBJ.name, LAST_FILE_OBJ, LAST_FILE_OBJ.type || "application/octet-stream", CUR || ROOT);
-  ACTIVE_FILE.id = r.id; ACTIVE_FILE.webViewLink = r.webViewLink || "";
-  updateFileInspectorUI();
-  await refreshExplorer();
-}
-
-// ================= COMPOSITE ANNOTATED PDF & SAVE TO DRIVE =================
-const dl = (name, blob) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-
-async function composite(pg) {
-  const cv = pg.querySelector("canvas"), W = cv.width, H = cv.height, o = document.createElement("canvas"); o.width = W; o.height = H;
-  const x = o.getContext("2d"), k = W / pg.getBoundingClientRect().width, R = el => [parseFloat(el.style.left) / 100 * W, parseFloat(el.style.top) / 100 * H, parseFloat(el.style.width) / 100 * W, parseFloat(el.style.height) / 100 * H];
-  x.drawImage(cv, 0, 0); x.globalCompositeOperation = "multiply"; x.fillStyle = "#fff200";
-  pg.querySelectorAll(".hl").forEach(e => { const [a, b, c, d] = R(e); x.fillRect(a, b, c, d); });
-  x.globalCompositeOperation = "source-over";
-  pg.querySelectorAll(".mk").forEach(e => { const [a, b, c, d] = R(e); x.fillStyle = "rgba(229,57,53,.38)"; x.fillRect(a, b, c, d); x.strokeStyle = "#d32f2f"; x.lineWidth = 1.5 * k; x.strokeRect(a, b, c, d); });
-  const s = pg.querySelector("svg.ink");
-  if (s && s.childElementCount) {
-    const c = s.cloneNode(true); c.setAttribute("width", W); c.setAttribute("height", H);
-    c.querySelectorAll("*").forEach(e => {
-      const sz = parseFloat(e.dataset.pensize) || 2.5;
-      e.setAttribute("fill", "none"); e.setAttribute("stroke", e.style.stroke || "#d32f2f"); e.setAttribute("stroke-width", sz * k);
-    });
-    const im = new Image();
-    await new Promise(r => { im.onload = r; im.onerror = r; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(c)); });
-    x.drawImage(im, 0, 0, W, H);
-  }
-  x.textBaseline = "top";
-  pg.querySelectorAll(".cm").forEach(e => {
-    const [a, b] = R(e);
-    x.font = `600 ${(parseFloat(e.dataset.fontsize) || 16) * k}px ${e.dataset.fontfamily || 'Caveat, cursive'}`;
-    x.fillStyle = e.style.color || "#d32f2f"; x.strokeStyle = "#fff"; x.lineWidth = 3 * k;
-    x.strokeText(e.textContent, a, b); x.fillText(e.textContent, a, b);
-  });
-  return o;
-}
-
-async function buildAnnotatedPdfBlob() {
-  if (!(window.jspdf && jspdf.jsPDF)) return null;
-  let doc = null;
-  for (const pg of document.querySelectorAll(".pg")) {
-    const c = await composite(pg), W = c.width, H = c.height, o = W > H ? "l" : "p";
-    if (!doc) doc = new jspdf.jsPDF({ orientation: o, unit: "px", format: [W, H], compress: true });
-    else doc.addPage([W, H], o);
-    doc.addImage(c.toDataURL("image/jpeg", 0.88), "JPEG", 0, 0, W, H);
-  }
-  if (REPORT) {
-    doc.addPage("a4", "p"); doc.setFontSize(14); doc.text("QA Findings Report", 30, 40); doc.setFontSize(9);
-    const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(); let y = 64;
-    REPORT.replace(/[^\x00-\xFF]/g, "?").split("\n").forEach(ln => doc.splitTextToSize(ln, pw - 60).forEach(t => { if (y > ph - 30) { doc.addPage("a4", "p"); y = 40; } doc.text(t, 30, y); y += 12; }));
-  }
-  return doc ? doc.output("blob") : null;
-}
-
-$("#dlpdf").onclick = async () => {
-  $("#status").textContent = "Building PDF…";
-  const bl = await buildAnnotatedPdfBlob();
-  if (bl) { dl(ACTIVE_FILE.name.replace(/\.[^.]+$/, "") + "-checked.pdf", bl); $("#status").textContent = "PDF Exported"; }
-};
-
-$("#saveNewRevBtn").onclick = $("#saveRevTopBtn").onclick = async () => {
-  if (!TOK) { alert("Connect Google Drive first."); return; }
-  $("#status").textContent = "Saving Revision…";
-  const bl = await buildAnnotatedPdfBlob();
-  if (!bl) return;
-  const revName = ACTIVE_FILE.name.replace(/\.[^.]+$/, "") + "_Rev_" + new Date().toISOString().slice(0, 10) + ".pdf";
-  await gup(revName, bl, "application/pdf", ACTIVE_FILE.folderId || CUR || ROOT);
-  $("#status").textContent = "Saved Revision";
-  await refreshExplorer();
-};
-
-$("#saveOverwriteBtn").onclick = async () => {
-  if (!TOK || !ACTIVE_FILE.id) { alert("Open a file from Google Drive first to overwrite it."); return; }
-  $("#status").textContent = "Overwriting in Drive…";
-  const bl = await buildAnnotatedPdfBlob();
-  if (!bl) return;
-  await gupdateMedia(ACTIVE_FILE.id, bl, "application/pdf");
-  $("#status").textContent = "Overwritten in Drive";
-};
-
-$("#copyDriveLinkBtn").onclick = $("#shareLinkTopBtn").onclick = async () => {
-  if (ACTIVE_FILE.webViewLink) { await navigator.clipboard.writeText(ACTIVE_FILE.webViewLink); $("#status").textContent = "Link Copied"; }
-  else alert("File is not yet saved in Google Drive.");
-};
-
-$("#dlhtml").onclick = () => {
-  const h = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(ACTIVE_FILE.name)}</title></head><body style="font-family:sans-serif;padding:24px;"><h1>${esc(ACTIVE_FILE.name)}</h1><pre>${esc(REPORT || "No automated findings.")}</pre></body></html>`;
-  dl(ACTIVE_FILE.name.replace(/\.[^.]+$/, "") + "-report.html", new Blob([h], { type: "text/html" }));
-};
-$("#copyReportBtn").onclick = async () => { await navigator.clipboard.writeText(REPORT || ""); $("#copyReportBtn").textContent = "Copied!"; setTimeout(() => $("#copyReportBtn").textContent = "Copy QA Text", 1800); };
-
-// ================= ZOOM, PAN & FULL SCREEN =================
-let Z = 100;
-function setZ(nz) {
-  nz = Math.min(400, Math.max(50, Math.round(nz)));
-  Z = nz;
-  $("#zoomPctLabel").textContent = Z + "%";
-  if (VIEW_LAYOUT === "scroll") {
-    document.querySelectorAll(".pg").forEach(p => {
-      p.style.width = Z + "%";
-      const cv = p.querySelector("canvas");
-      if (cv) { cv.style.width = "100%"; cv.style.height = "auto"; cv.style.maxWidth = ""; cv.style.maxHeight = ""; }
-    });
-  } else {
-    document.querySelectorAll(".pg").forEach(p => {
-      p.style.width = "";
-      const cv = p.querySelector("canvas");
-      if (cv) {
-        if (Z === 100) {
-          cv.style.width = ""; cv.style.height = ""; cv.style.maxWidth = ""; cv.style.maxHeight = "";
-        } else {
-          const baseH = (window.innerHeight - 96) * (Z / 100);
-          cv.style.maxWidth = "none";
-          cv.style.maxHeight = "none";
-          cv.style.height = Math.round(baseH) + "px";
-          cv.style.width = "auto";
-        }
-      }
-    });
-  }
-}
-$("#zoomInBtn").onclick = () => setZ(Z + 20);
-$("#zoomOutBtn").onclick = () => setZ(Z - 20);
-$("#fit").onclick = () => { setZ(100); $("#view").scrollTo(0, 0); };
-
-const vw = () => document.querySelector(".vwrap");
-function fs() {
-  const v = vw(), on = !v.classList.contains("fs");
-  v.classList.toggle("fs", on);
-  if (on && v.requestFullscreen) v.requestFullscreen().catch(() => {});
-  else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  $("#fsb").textContent = on ? "Exit full screen" : "Full screen";
-}
-$("#fsb").onclick = fs; $("#fsExitFloat").onclick = fs;
-
-(() => {
-  const v = $("#view"); let p = null;
-  v.addEventListener("pointerdown", e => {
-    if (!((e.button === 1) || (e.button === 0 && TOOL === "hand" && !e.target.closest(".mk")))) return;
-    e.preventDefault();
-    p = { x: e.clientX, y: e.clientY, l: v.scrollLeft, t: v.scrollTop };
-    v.setPointerCapture(e.pointerId); v.classList.add("grab");
-  });
-  v.addEventListener("pointermove", e => { if (!p) return; v.scrollLeft = p.l - (e.clientX - p.x); v.scrollTop = p.t - (e.clientY - p.y); });
-  const end = () => { p = null; v.classList.remove("grab"); };
-  v.addEventListener("pointerup", end); v.addEventListener("pointercancel", end);
-})();
-
-// ================= GOOGLE AUTH & GOOGLE AUTHENTICATOR (RFC 6238 TOTP) =================
-const ALLOWED = ["chitaproum@gmail.com"];
-const OWNER_FULL_NAME = "Thach Chitaproum";
-// Default persistent Base32 secret so Google Authenticator works across any device immediately
-const DEFAULT_TOTP_SECRET = "JBSWY3DPEHPK3PXP2026CDE";
-const getTotpSecret = () => (LS("cde_totp_secret") || DEFAULT_TOTP_SECRET).replace(/\s+/g, "").toUpperCase();
-
-function base32ToBytes(b32) {
-  const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = "", out = [];
-  const clean = b32.replace(/=+$/, "").toUpperCase();
-  for (let i = 0; i < clean.length; i++) {
-    const val = alpha.indexOf(clean[i]);
-    if (val === -1) continue;
-    bits += val.toString(2).padStart(5, "0");
-  }
-  for (let i = 0; i + 8 <= bits.length; i += 8) {
-    out.push(parseInt(bits.slice(i, i + 8), 2));
-  }
-  return new Uint8Array(out);
-}
-
-async function generateTotpAt(secretB32, counter) {
-  const keyBytes = base32ToBytes(secretB32);
-  const cryptoKey = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
-  const buf = new ArrayBuffer(8);
-  const view = new DataView(buf);
-  view.setUint32(0, Math.floor(counter / 0x100000000));
-  view.setUint32(4, counter >>> 0);
-  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, buf));
-  const offset = sig[sig.length - 1] & 0x0f;
-  const bin = ((sig[offset] & 0x7f) << 24) | ((sig[offset + 1] & 0xff) << 16) | ((sig[offset + 2] & 0xff) << 8) | (sig[offset + 3] & 0xff);
-  return String(bin % 1000000).padStart(6, "0");
-}
-
-async function verifyTotpCode(code) {
-  const clean = String(code || "").replace(/\D/g, "");
-  if (clean.length !== 6) return false;
-  const secret = getTotpSecret();
-  const step = Math.floor(Date.now() / 30000);
-  for (const delta of [-1, 0, 1]) {
-    if ((await generateTotpAt(secret, step + delta)) === clean) return true;
-  }
-  return false;
-}
-
-function refreshTotpSetupUI() {
-  const sec = getTotpSecret();
-  $("#totpSecretDisplay").textContent = sec;
-  const otpUri = `otpauth://totp/CDE%20Hub:${encodeURIComponent(OWNER_FULL_NAME)}?secret=${sec}&issuer=CDE%20Hub`;
-  $("#totpQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(otpUri)}`;
-}
-
-$("#toggleTotpSetupBtn").addEventListener("click", () => {
-  const p = $("#totpSetupPanel");
-  p.hidden = !p.hidden;
-  if (!p.hidden) refreshTotpSetupUI();
-});
-
-$("#copyTotpKeyBtn").addEventListener("click", async () => {
-  await navigator.clipboard.writeText(getTotpSecret());
-  lmsg("Authenticator setup key copied!");
-});
-
-$("#editTotpKeyBtn").addEventListener("click", () => {
-  const cur = getTotpSecret();
-  const next = prompt("Enter custom Base32 secret key (A-Z, 2-7):", cur);
-  if (!next) return;
-  const cleaned = next.replace(/[^A-Za-z2-7]/g, "").toUpperCase();
-  if (cleaned.length < 16) { lmsg("Secret key must be at least 16 Base32 characters."); return; }
-  LS("cde_totp_secret", cleaned);
-  refreshTotpSetupUI();
-  lmsg("Updated Authenticator secret key.");
-});
-
-async function unlockWithAuthenticator() {
-  const code = $("#totpCodeInput").value;
-  if (await verifyTotpCode(code)) {
-    sessionStorage.setItem("dc_sess", JSON.stringify({ t: null, e: Date.now() + 8 * 3600 * 1000, u: ALLOWED[0], authMethod: "totp" }));
-    document.body.classList.remove("locked");
-    $("#totpCodeInput").value = "";
-    lmsg("");
-    gmsg("Unlocked via Authenticator (Click 'Connect Drive' anytime to sync folders)");
-    renderExplorerLists();
-  } else {
-    lmsg("Invalid or expired 6-digit Google Authenticator code.");
-  }
-}
-
-$("#totpVerifyBtn").addEventListener("click", unlockWithAuthenticator);
-$("#totpCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") unlockWithAuthenticator(); });
-$("#totpCodeInput").addEventListener("input", () => {
-  if ($("#totpCodeInput").value.replace(/\D/g, "").length === 6) unlockWithAuthenticator();
-});
-
-const lmsg = t => { $("#lockmsg").textContent = t; };
-$("#gconn").onclick = gconnect;
-$("#gset").onclick = () => { $("#cidrow").hidden = !$("#cidrow").hidden; $("#cid").value = gid(); };
-$("#cidsave").onclick = () => { LS("dc_cid", $("#cid").value.trim()); $("#cidrow").hidden = true; gmsg("Client ID saved."); };
-
-function gload() {
-  return new Promise((ok, no) => {
-    if (window.google && google.accounts) return ok();
-    const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client";
-    s.onload = ok; s.onerror = () => no(new Error("Couldn't load Google sign-in.")); document.head.appendChild(s);
-  });
-}
-
-async function gconnect(silent = false) {
-  try {
-    await gload();
-    const hint = LS("cde_user_hint") || undefined;
-    google.accounts.oauth2.initTokenClient({
-      client_id: gid(),
-      scope: "https://www.googleapis.com/auth/drive.file openid email",
-      hint,
-      callback: async r => {
-        if (r.error) { if (!silent) lmsg("Sign-in failed: " + r.error); return; }
-        await gverify(r.access_token, r.expires_in);
-      }
-    }).requestAccessToken({ prompt: silent ? "" : undefined });
-  } catch (e) { if (!silent) gmsg(e.message); }
-}
-
-async function gverify(tok, exp) {
-  TOK = tok;
-  try {
-    const u = await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + tok } })).json();
-    if (!u.email || !ALLOWED.includes(u.email.toLowerCase())) { gout(true); lmsg("Unauthorized Google account."); return; }
-    LS("cde_user_hint", u.email);
-    sessionStorage.setItem("dc_sess", JSON.stringify({ t: tok, e: Date.now() + (exp - 60) * 1000, u: u.email }));
-    document.body.classList.remove("locked"); lmsg("");
-    const f = await gq("name='Drawing Checker' and mimeType='application/vnd.google-apps.folder' and trashed=false");
-    ROOT = f[0] ? f[0].id : (await (await gapi("/drive/v3/files?fields=id", { method: "POST", headers: gjson, body: JSON.stringify({ name: "Drawing Checker", mimeType: "application/vnd.google-apps.folder" }) })).json()).id;
-    await refreshExplorer();
-  } catch (e) { TOK = null; lmsg("Verification failed."); }
-}
-
-function gout(keep) {
-  TOK = null; ROOT = null; CUR = null; PROJ = [];
-  sessionStorage.removeItem("dc_sess");
-  LS("cde_user_hint", null);
-  document.body.classList.add("locked");
-  if (!keep) lmsg("Signed out.");
-}
-$("#lockbtn").onclick = () => gconnect(false);
-$("#gout").onclick = () => gout(false);
-
-(() => {
-  try {
-    const s = JSON.parse(sessionStorage.getItem("dc_sess") || "null");
-    if (s && s.e > Date.now() && ALLOWED.includes(s.u)) {
-      TOK = s.t; document.body.classList.remove("locked");
-      if (TOK) {
-        gq("name='Drawing Checker' and mimeType='application/vnd.google-apps.folder' and trashed=false").then(async f => {
-          ROOT = f[0]?.id; if (ROOT) await refreshExplorer();
-        });
-      } else {
-        gmsg("Unlocked via Authenticator (Click 'Connect Drive' to sync Drive)");
-      }
-    }
-  } catch (e) {}
-  renderExplorerLists();
-})();
-</script>
-</body>
-</html>
