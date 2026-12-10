@@ -416,7 +416,7 @@ const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k))
 let TOK=null,ROOT=null,CUR=null,PROJ=[];
 const DEFAULT_CID="205986224305-7u4m6lmppgkgvs81pgr4jbcdnl6bsjoq.apps.googleusercontent.com";
 const gid=()=>LS("dc_cid")||DEFAULT_CID,gmsg=t=>{$("#gstat").textContent=t;},gjson={"Content-Type":"application/json"};
-const gapi=async(path,opt={})=>{const r=await fetch("https://www.googleapis.com"+path,{...opt,headers:{Authorization:"Bearer "+TOK,...(opt.headers||{})}});if(r.status===401){gout(true);lmsg("Your sign-in expired. Please sign in again.");throw new Error("Google sign-in expired.");}if(!r.ok)throw new Error("Google Drive error "+r.status);return r;};
+const gapi=async(path,opt={})=>{const r=await fetch("https://www.googleapis.com"+path,{...opt,headers:{Authorization:"Bearer "+TOK,...(opt.headers||{})}});if(r.status===401){gout(true);lmsg("Your sign-in expired. Please sign in again.");throw new Error("Google sign-in expired.");}if(!r.ok){let m="";try{m=(await r.json()).error.message;}catch(e){}throw new Error("Google Drive error "+r.status+(m?": "+m:""));}return r;};
 const gq=async q=>(await(await gapi("/drive/v3/files?pageSize=100&fields=files(id,name,mimeType,webViewLink)&q="+encodeURIComponent(q))).json()).files;
 function gui(){
   $("#gconn").hidden=!!TOK;$("#newp").hidden=!TOK;$("#dsave").hidden=!(TOK&&CUR);
@@ -426,7 +426,7 @@ function gui(){
 function gload(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=()=>no(new Error("Couldn\u2019t load Google sign-in. Check your connection."));document.head.appendChild(s);});}
 async function gconnect(){
   if(!gid()){$("#cidrow").hidden=false;gmsg("Paste your Google OAuth client ID first (see the README).");return;}
-  try{await gload();google.accounts.oauth2.initTokenClient({client_id:gid(),scope:"https://www.googleapis.com/auth/drive.file openid email",callback:async r=>{if(r.error){gmsg("Sign-in failed: "+r.error);lmsg("Sign-in failed: "+r.error);return;}await gverify(r.access_token,r.expires_in);}}).requestAccessToken();}catch(e){gmsg(e.message);}
+  try{await gload();google.accounts.oauth2.initTokenClient({client_id:gid(),scope:"https://www.googleapis.com/auth/drive.file openid email",callback:async r=>{if(r.error){gmsg("Sign-in failed: "+r.error);lmsg("Sign-in failed: "+r.error);return;}if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,"https://www.googleapis.com/auth/drive.file")){google.accounts.oauth2.revoke(r.access_token,()=>{});lmsg("The Google Drive permission wasn\u2019t granted. Sign in again and tick the Drive checkbox on Google\u2019s screen.");return;}await gverify(r.access_token,r.expires_in);}}).requestAccessToken();}catch(e){gmsg(e.message);}
 }
 async function gprojects(){PROJ=(await gq(`'${ROOT}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`)).sort((a,b)=>a.name.localeCompare(b.name));}
 async function ginit(){
