@@ -1392,6 +1392,57 @@ td.bad { color: var(--err); font-weight: 700; }
   .sidebar-right { display: flex; }
   .view { height: 60vh; }
 }
+
+/* ===== Dashboard & document types ===== */
+.empty-drop-stage { display: block !important; overflow: auto; min-height: 0; align-items: initial; justify-content: initial; }
+.empty-drop-stage[hidden] { display: none !important; }
+.dash { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dash-head h2 { margin: 0; font-size: 24px; font-weight: 800; }
+.dash-head p { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
+.dash-drive { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; flex-wrap: wrap; }
+.dash-pill { padding: 5px 11px; border-radius: 99px; background: #e3f6e9; color: #166534; }
+.dash-pill.off { background: #e5eaf1; color: #334155; }
+.dash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.kpi, .dcard { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 12px; padding: 16px; box-sizing: border-box; min-width: 0; }
+.kpi .n { font-size: 32px; font-weight: 800; margin: 4px 0 2px; }
+.kpi .s { font-size: 12.5px; color: #475569; }
+.d-lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: #475569; margin-bottom: 10px; }
+.dash { container-type: inline-size; }
+.dash-row { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+.dash-row.r1 > :last-child, .dash-row.r2 > :first-child { grid-column: 1 / -1; }
+@container (min-width: 920px) {
+  .dash-row.r1 { grid-template-columns: 1.1fr 1fr 1fr; }
+  .dash-row.r2 { grid-template-columns: 1.7fr 1fr 1fr; }
+  .dash-row.r1 > :last-child, .dash-row.r2 > :first-child { grid-column: auto; }
+}
+@container (max-width: 600px) { .dash-row { grid-template-columns: 1fr; } }
+.dash-donut { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.dash-legend { flex: 1; min-width: 130px; font-size: 13px; }
+.dash-legend div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.dash-types { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 16px; }
+.dash-types div { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.dash-types div span.nm { flex: 1; min-width: 0; }
+.type-chip { display: inline-block; min-width: 30px; text-align: center; padding: 1px 6px; border-radius: 5px; background: #0f2a55; color: #fff; font-weight: 700; font-size: 10.5px; flex-shrink: 0; }
+.dash-qa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.dash-qa div { border-radius: 10px; padding: 10px 4px; }
+.dash-qa b { display: block; font-size: 24px; }
+.dash-qa span { font-size: 12px; font-weight: 600; }
+.drow { display: grid; grid-template-columns: minmax(0, 2.2fr) 52px minmax(0, 1.2fr) 92px 70px; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #e5eaf1; padding: 9px 0; font: inherit; font-size: 12.5px; color: var(--text-main); cursor: pointer; }
+.drow:hover { background: var(--bg-subtle); }
+.drow.head { cursor: default; border-top: 0; font-size: 11.5px; font-weight: 700; color: #475569; padding-top: 0; }
+.drow.head:hover { background: none; }
+.drow > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dpill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+.dbar { height: 6px; background: #e5eaf1; border-radius: 3px; margin-top: 5px; }
+.dbar i { display: block; height: 6px; background: var(--primary); border-radius: 3px; }
+.dattn { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #e5eaf1; padding: 9px 0; font: inherit; font-size: 12.5px; cursor: pointer; color: var(--text-main); }
+.dattn:first-of-type { border-top: 0; }
+.dattn:hover { background: var(--bg-subtle); }
+.dash-empty { font-size: 12.5px; color: #475569; line-height: 1.5; }
+.dash-drop { padding: 16px !important; }
+.fpill-select { font: inherit; font-size: 11.5px; font-weight: 600; padding: 3px 6px; border-radius: 99px; border: 1px solid var(--border-strong); background: #fff; color: var(--text-main); max-width: 110px; }
+.link-btn { background: none; border: 0; color: var(--primary); font-weight: 700; cursor: pointer; padding: 0 4px; font-size: 12px; }
 </style>
 </head>
 <body class="locked">
@@ -1460,6 +1511,7 @@ td.bad { color: var(--err); font-weight: 700; }
     </div>
 
     <div class="topbar-actions">
+      <button class="btn" id="dashBtn" title="Back to the dashboard (closes the open document)">📊 Dashboard</button>
       <button class="btn" id="newFolderTopBtn" title="Create folder inside current Drive directory">📁+ New Folder</button>
       <label class="btn btn-primary" style="cursor:pointer;" title="Upload PDF, Images, Office, CAD, or Notes to Drive">
         <input type="file" id="fileTop" multiple hidden>⬆ Upload
@@ -1486,6 +1538,7 @@ td.bad { color: var(--err); font-weight: 700; }
           <button type="button" class="fpill" data-ftype="img">Image</button>
           <button type="button" class="fpill" data-ftype="doc">Docs</button>
           <button type="button" class="fpill" data-ftype="note">Notes</button>
+          <select id="typeFilter" class="fpill-select" aria-label="Filter by discipline / type"><option value="">All types</option><option value="ST">ST Structure</option><option value="AA">AA Architect</option><option value="MC">MC Mechanical</option><option value="EL">EL Electrical</option><option value="FF">FF Fire Fighting</option><option value="PL">PL Plumbing</option><option value="RP">RP Report</option><option value="CN">CN Calculation Note</option><option value="CW">CW Civil Work</option><option value="Spec.">Spec. Specification</option></select>
         </div>
       </div>
 
@@ -1554,11 +1607,28 @@ td.bad { color: var(--err); font-weight: 700; }
 
       <!-- Initial Empty Dropzone -->
       <div class="empty-drop-stage" id="emptyStage">
-        <label class="drop" id="drop">
-          <input type="file" id="file" multiple hidden>
-          <b>Drop any file here or choose from Google Drive</b>
-          <span style="font-size:13px;">Supports <strong>PDFs, Site Photos (.jpg/.png), CAD (.dwg/.dxf), Markdown Notes (.md/.txt)</strong>, and Google Drive files. Opens cleanly in View mode by default—toggle <strong>Auto-Check &amp; Comments</strong> anytime to run context-aware QA.</span>
-        </label>
+        <div class="dash" id="dash">
+          <div class="dash-head">
+            <div><h2>Dashboard</h2><p>Summary of your Drive folders, drawing status and QA checks</p></div>
+            <div class="dash-drive" id="dashDrive"></div>
+          </div>
+          <div class="dash-kpis" id="dashKpis"></div>
+          <div class="dash-row r1">
+            <div class="dcard" id="dashStatus"></div>
+            <div class="dcard" id="dashTypes"></div>
+            <div class="dcard" id="dashQa"></div>
+          </div>
+          <div class="dash-row r2">
+            <div class="dcard" id="dashRecent"></div>
+            <div class="dcard" id="dashFolders"></div>
+            <div class="dcard" id="dashAttn"></div>
+          </div>
+          <label class="drop dash-drop" id="drop">
+            <input type="file" id="file" multiple hidden>
+            <b>Drop any file here or choose from Google Drive</b>
+            <span style="font-size:13px;">Supports <strong>PDFs, Site Photos (.jpg/.png), CAD (.dwg/.dxf), Markdown Notes (.md/.txt)</strong>, and Google Drive files.</span>
+          </label>
+        </div>
       </div>
 
       <!-- Active Viewport -->
@@ -1732,6 +1802,15 @@ td.bad { color: var(--err); font-weight: 700; }
         </div>
 
         <div class="info-group">
+          <span class="info-label">Discipline / Type</span>
+          <select id="infoTypeSelect" class="info-select">
+            <option value="">None</option>
+            <option value="ST">ST — Structure</option><option value="AA">AA — Architect</option><option value="MC">MC — Mechanical</option><option value="EL">EL — Electrical</option><option value="FF">FF — Fire Fighting</option><option value="PL">PL — Plumbing</option><option value="RP">RP — Report</option><option value="CN">CN — Calculation Note</option><option value="CW">CW — Civil Work</option><option value="Spec.">Spec. — Specification</option>
+          </select>
+          <small class="mut" id="infoTypeHint" style="display:block; margin-top:4px;"></small>
+        </div>
+
+        <div class="info-group">
           <span class="info-label">Document Type (For Checking)</span>
           <select id="docTypeOverride" class="info-select">
             <option value="auto">Auto-Detect from Content</option>
@@ -1832,6 +1911,17 @@ const LS = (k, v) => {
 const getPins = () => LS("cde_pins") || [];
 const setPins = arr => LS("cde_pins", arr);
 const getTags = () => LS("cde_tags") || {};
+const DOC_TYPES = [["ST", "Structure"], ["AA", "Architect"], ["MC", "Mechanical"], ["EL", "Electrical"], ["FF", "Fire Fighting"], ["PL", "Plumbing"], ["RP", "Report"], ["CN", "Calculation Note"], ["CW", "Civil Work"], ["Spec.", "Specification"]];
+const getTypes = () => LS("cde_types") || {};
+const getType = key => getTypes()[key] || "";
+const setFileType = (key, code) => { const t = getTypes(); if (code) t[key] = code; else delete t[key]; LS("cde_types", t); };
+// "CASA-SD-ST-0237.pdf" -> "ST"  (matches whole words only)
+const suggestType = name => {
+  const toks = String(name || "").toUpperCase().replace(/\.[^.]+$/, "").split(/[^A-Z0-9]+/);
+  for (const t of toks) { const hit = DOC_TYPES.find(([c]) => c.replace(".", "").toUpperCase() === t); if (hit) return hit[0]; }
+  return "";
+};
+let TYPE_FILTER = "";
 const setFileTag = (key, tag) => { const t = getTags(); if (tag) t[key] = tag; else delete t[key]; LS("cde_tags", t); };
 const fmtSize = b => !b ? "—" : b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(2) + " MB";
 
@@ -2573,7 +2663,16 @@ function docChecks(pages, F, mode) {
   }
 }
 
+function saveQaSummary(F) {
+  if (!ACTIVE_FILE.name) return;
+  const key = ACTIVE_FILE.id || ACTIVE_FILE.name, q = LS("cde_qa") || {}, c = sv => F.filter(f => f.sev === sv).length;
+  q[key] = { id: ACTIVE_FILE.id, name: ACTIVE_FILE.name, folder: ACTIVE_FILE.folderName, link: ACTIVE_FILE.webViewLink, err: c("error"), warn: c("warn"), info: c("info"), t: Date.now() };
+  const keys = Object.keys(q); if (keys.length > 200) keys.sort((a, b) => q[a].t - q[b].t).slice(0, keys.length - 200).forEach(k => delete q[k]);
+  LS("cde_qa", q);
+}
+
 function renderQA({ F, R, bad, mode }) {
+  saveQaSummary(F);
   const ord = { error: 0, warn: 1, info: 2 }, label = { error: "Error", warn: "Check", info: "Note" };
   F.sort((a, b) => ord[a.sev] - ord[b.sev]);
   const n = s => F.filter(f => f.sev === s).length;
@@ -2603,6 +2702,9 @@ function updateFileInspectorUI() {
 
   const key = ACTIVE_FILE.id || ACTIVE_FILE.name;
   $("#infoStatusSelect").value = getTags()[key] || "";
+  const curType = getType(key), sug = suggestType(ACTIVE_FILE.name);
+  $("#infoTypeSelect").value = curType; $("#infoTypeSelect").disabled = !ACTIVE_FILE.name;
+  $("#infoTypeHint").innerHTML = (ACTIVE_FILE.name && !curType && sug) ? `Suggested from the file name: <b>${esc(sug)}</b> <button type="button" class="link-btn" id="applyTypeSug" data-code="${esc(sug)}">Apply</button>` : "";
 
   const hasFile = !!ACTIVE_FILE.name;
   $("#closeDocBtn").hidden = !hasFile;
@@ -2644,7 +2746,7 @@ const gapi = async (path, opt = {}) => {
 const gq = async q => {
   let out = [], tok = "";
   for (let i = 0; i < 20; i++) {
-    const j = await (await gapi("/drive/v3/files?pageSize=200&orderBy=name&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,parents)&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives&q=" + encodeURIComponent(q) + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""))).json();
+    const j = await (await gapi("/drive/v3/files?pageSize=200&orderBy=name&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,parents,appProperties)&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives&q=" + encodeURIComponent(q) + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""))).json();
     out = out.concat(j.files || []); tok = j.nextPageToken;
     if (!tok) break;
   }
@@ -2685,6 +2787,13 @@ async function gprojects() {
     FOLDER_FILES[p.id] = await gq(`'${p.id}' in parents and trashed=false`);
   }
   FOLDER_FILES[ROOT] = await gq(`${inRoots()} and mimeType!='application/vnd.google-apps.folder' and trashed=false`);
+  // document types saved on the files in Drive (so they follow you to other computers)
+  const T = getTypes(); let changed = false;
+  [...PROJ.flatMap(p => FOLDER_FILES[p.id] || []), ...(FOLDER_FILES[ROOT] || [])].forEach(f => {
+    const d = f.appProperties && f.appProperties.dtype;
+    if (d && T[f.id] !== d) { T[f.id] = d; changed = true; }
+  });
+  if (changed) LS("cde_types", T);
 }
 
 async function refreshExplorer() {
@@ -2696,19 +2805,21 @@ async function refreshExplorer() {
   renderExplorerLists();
 }
 
-function matchesSearchAndFilter(name, isFolder = false) {
+function matchesSearchAndFilter(name, isFolder = false, key = null) {
   if (SEARCH_QUERY && !name.toLowerCase().includes(SEARCH_QUERY)) return false;
+  if (TYPE_FILTER && !isFolder && getType(key || name) !== TYPE_FILTER) return false;
   if (isFolder || FILE_FILTER === "all") return true;
   return fileKind(name) === FILE_FILTER;
 }
 
 function renderExplorerLists() {
+  try { renderDashboard(); } catch (e) { console.error(e); }
   $("#gconn").hidden = !!TOK;
   $("#newp").hidden = !TOK;
   const tags = getTags();
 
   // 1. Starred / Pinned
-  const pins = getPins().filter(p => matchesSearchAndFilter(p.name));
+  const pins = getPins().filter(p => matchesSearchAndFilter(p.name, false, p.id || p.name));
   $("#pinnedList").innerHTML = pins.map(p => `
     <li>
       <div class="file-row" data-open-id="${esc(p.id || "")}" data-open-name="${esc(p.name)}" data-open-link="${esc(p.webViewLink || "")}">
@@ -2721,7 +2832,7 @@ function renderExplorerLists() {
     </li>`).join("") || `<li class="mut" style="padding:2px 6px;">Pin key files via ⋮ menu</li>`;
 
   // 2. Recent Files
-  const recents = (LS("cde_recent") || []).filter(r => matchesSearchAndFilter(r.name));
+  const recents = (LS("cde_recent") || []).filter(r => matchesSearchAndFilter(r.name, false, r.id || r.name));
   $("#recent").innerHTML = recents.map(r => {
     const tg = tags[r.id || r.name];
     return `
@@ -2733,6 +2844,7 @@ function renderExplorerLists() {
             <span class="file-name-txt" style="display:block;">${esc(r.name)}</span>
             <span class="file-sub-meta">${esc(r.folderName || "Drive")} · ${new Date(r.t).toLocaleDateString()}</span>
           </div>
+          ${getType(r.id || r.name) ? `<span class="type-chip">${esc(getType(r.id || r.name))}</span>` : ""}
           ${tg ? `<span class="tag-badge tag-${esc(tg)}">${esc(tg)}</span>` : ""}
         </div>
         <button type="button" class="row-dots" data-ctx-type="file" data-ctx-id="${esc(r.id || "")}" data-ctx-name="${esc(r.name)}" data-ctx-link="${esc(r.webViewLink || "")}">⋮</button>
@@ -2746,9 +2858,9 @@ function renderExplorerLists() {
     return;
   }
 
-  const rootFiles = (FOLDER_FILES[ROOT] || []).filter(f => matchesSearchAndFilter(f.name));
+  const rootFiles = (FOLDER_FILES[ROOT] || []).filter(f => matchesSearchAndFilter(f.name, false, f.id));
   const folderHtml = PROJ.map(p => {
-    const children = (FOLDER_FILES[p.id] || []).filter(f => matchesSearchAndFilter(f.name, f.mimeType === "application/vnd.google-apps.folder"));
+    const children = (FOLDER_FILES[p.id] || []).filter(f => matchesSearchAndFilter(f.name, f.mimeType === "application/vnd.google-apps.folder", f.id));
     const isOpen = p.id === CUR || SEARCH_QUERY.length > 0;
     return `
       <li>
@@ -2767,6 +2879,7 @@ function renderExplorerLists() {
               <div class="file-row-main">
                 <span>${fileIcon(f.name, isSubF)}</span>
                 <span class="file-name-txt">${esc(f.name)}</span>
+                ${!isSubF && getType(f.id) ? `<span class="type-chip">${esc(getType(f.id))}</span>` : ""}
                 ${tg ? `<span class="tag-badge tag-${esc(tg)}">${esc(tg)}</span>` : ""}
               </div>
               <button type="button" class="row-dots" data-ctx-type="${isSubF ? "folder" : "file"}" data-ctx-id="${f.id}" data-ctx-name="${esc(f.name)}" data-ctx-link="${esc(f.webViewLink || "")}">⋮</button>
@@ -2782,6 +2895,7 @@ function renderExplorerLists() {
         <div class="file-row-main">
           <span>${fileIcon(f.name)}</span>
           <span class="file-name-txt">${esc(f.name)}</span>
+          ${getType(f.id) ? `<span class="type-chip">${esc(getType(f.id))}</span>` : ""}
         </div>
         <button type="button" class="row-dots" data-ctx-type="file" data-ctx-id="${f.id}" data-ctx-name="${esc(f.name)}" data-ctx-link="${esc(f.webViewLink || "")}">⋮</button>
       </div>
@@ -2829,25 +2943,27 @@ $("#side").addEventListener("click", async e => {
   }
 
   const fileRow = e.target.closest("[data-open-name]");
-  if (fileRow) {
-    const id = fileRow.dataset.openId, name = fileRow.dataset.openName, link = fileRow.dataset.openLink, pName = fileRow.dataset.parentName || "Drive";
-    if (id && TOK) {
-      $("#status").textContent = "Downloading…";
-      try {
-        const blob = await (await gapi(`/drive/v3/files/${id}?alt=media`)).blob();
-        await openFileObject(new File([blob], name, { type: blob.type }), { id, folderName: pName, webViewLink: link });
-      } catch (err) {
-        if (link) {
-          ACTIVE_FILE = { id, name, kind: fileKind(name), size: 0, folderId: CUR, folderName: pName, webViewLink: link, textContent: "" };
-          $("#emptyStage").hidden = true; $("#out").hidden = false; $("#markupToolbar").hidden = true;
-          updateFileInspectorUI(); updateBreadcrumb(); renderDriveEmbed(name, link);
-        } else gmsg(err.message);
-      }
-    } else {
-      gmsg("Connect Google Drive or re-upload local file to open.");
-    }
-  }
+  if (fileRow) openFromRow(fileRow.dataset);
 });
+
+async function openFromRow(d) {
+  const id = d.openId, name = d.openName, link = d.openLink, pName = d.parentName || "Drive";
+  if (id && TOK) {
+    $("#status").textContent = "Downloading…";
+    try {
+      const blob = await (await gapi(`/drive/v3/files/${id}?alt=media`)).blob();
+      await openFileObject(new File([blob], name, { type: blob.type }), { id, folderName: pName, webViewLink: link });
+    } catch (err) {
+      if (link) {
+        ACTIVE_FILE = { id, name, kind: fileKind(name), size: 0, folderId: CUR, folderName: pName, webViewLink: link, textContent: "" };
+        $("#emptyStage").hidden = true; $("#out").hidden = false; $("#markupToolbar").hidden = true;
+        updateFileInspectorUI(); updateBreadcrumb(); renderDriveEmbed(name, link);
+      } else gmsg(err.message);
+    }
+  } else {
+    gmsg("Connect Google Drive or re-upload local file to open.");
+  }
+}
 
 // Drag & Drop Files onto Folder Rows in Sidebar
 $("#side").addEventListener("dragover", e => {
@@ -3378,6 +3494,117 @@ async function dxfToPngFile(file) {
   const blob = await new Promise(res => cv.toBlob(res, "image/png"));
   return new File([blob], file.name.replace(/\.dxf$/i, "") + "-dxf-view.png", { type: "image/png" });
 }
+
+
+// ================= DASHBOARD =================
+const TAG_LABEL = { Draft: "Draft", Review: "For review", Approved: "Approved", Personal: "Personal" };
+const TAG_STYLE = { Draft: "background:#e0ecff;color:#1e3a8a", Review: "background:#fff1d6;color:#78350f", Approved: "background:#dcf5e4;color:#14532d", Personal: "background:#ede4ff;color:#4c1d95" };
+const isDriveFile = f => f.mimeType !== "application/vnd.google-apps.folder";
+
+function dashFiles() {
+  if (TOK && ROOT) {
+    const out = [];
+    (FOLDER_FILES[ROOT] || []).filter(isDriveFile).forEach(f => out.push({ id: f.id, name: f.name, folder: "Drive Root" }));
+    PROJ.forEach(p => (FOLDER_FILES[p.id] || []).filter(isDriveFile).forEach(f => out.push({ id: f.id, name: f.name, folder: p.name })));
+    return out;
+  }
+  return (LS("cde_recent") || []).map(r => ({ id: r.id, name: r.name, folder: r.folderName || "Local" }));
+}
+
+function renderDashboard() {
+  if (!$("#dash") || $("#emptyStage").hidden) return;
+  const files = dashFiles(), tags = getTags(), types = getTypes(), qa = Object.values(LS("cde_qa") || {});
+  const key = f => f.id || f.name, total = files.length, conn = !!(TOK && ROOT);
+  const cnt = { Approved: 0, Review: 0, Draft: 0, Personal: 0, none: 0 };
+  files.forEach(f => { const t = tags[key(f)]; if (cnt[t] !== undefined) cnt[t]++; else cnt.none++; });
+  const errs = qa.reduce((a, q) => a + (q.err || 0), 0), warns = qa.reduce((a, q) => a + (q.warn || 0), 0), infos = qa.reduce((a, q) => a + (q.info || 0), 0);
+  const errFiles = qa.filter(q => q.err > 0).length;
+
+  $("#dashDrive").innerHTML = `<span class="dash-pill ${conn ? "" : "off"}">${conn ? "● Drive connected" : "○ Drive not connected"}</span><button type="button" class="btn btn-sm" id="dashSync">${conn ? "↻ Sync" : "Connect Drive"}</button>`;
+
+  $("#dashKpis").innerHTML = `
+    <div class="kpi"><div class="d-lbl" style="margin:0">${conn ? "Files in Drive" : "Recent files"}</div><div class="n">${total}</div><div class="s">${conn ? `in ${PROJ.length} project folder${PROJ.length === 1 ? "" : "s"}` : "Connect Drive to count all files"}</div></div>
+    <div class="kpi" style="border-top:4px solid #d97706"><div class="d-lbl" style="margin:0">For review</div><div class="n" style="color:#92400e">${cnt.Review}</div><div class="s">waiting for your check</div></div>
+    <div class="kpi" style="border-top:4px solid #dc2626"><div class="d-lbl" style="margin:0">Open QA errors</div><div class="n" style="color:#b91c1c">${errs}</div><div class="s">${qa.length ? `across ${errFiles} drawing${errFiles === 1 ? "" : "s"}` : "no checks run yet"}</div></div>
+    <div class="kpi" style="border-top:4px solid #16a34a"><div class="d-lbl" style="margin:0">Approved</div><div class="n" style="color:#166534">${cnt.Approved}</div><div class="s">${total ? Math.round(cnt.Approved / total * 1000) / 10 + "% of all files" : "—"}</div></div>`;
+
+  // status donut
+  const segs = [["Approved", cnt.Approved, "#16a34a"], ["For review", cnt.Review, "#d97706"], ["Draft", cnt.Draft, "#1d4ed8"], ["Personal", cnt.Personal, "#7c3aed"], ["No tag", cnt.none, "#cbd5e1"]];
+  const C = 339.29; let off = 0;
+  const arcs = segs.map(([l, n, c]) => { const len = total ? n / total * C : 0; const el = `<circle cx="75" cy="75" r="54" stroke="${c}" stroke-dasharray="${len.toFixed(1)} ${(C - len).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}"/>`; off += len; return el; }).join("");
+  $("#dashStatus").innerHTML = `<div class="d-lbl">Status overview</div><div class="dash-donut">
+    <svg width="140" height="140" viewBox="0 0 150 150" role="img" aria-label="Status overview" style="flex:none"><g transform="rotate(-90 75 75)" fill="none" stroke-width="22"><circle cx="75" cy="75" r="54" stroke="#e5eaf1"/>${arcs}</g>
+    <text x="75" y="73" text-anchor="middle" font-size="26" font-weight="800" fill="#0f172a">${total}</text><text x="75" y="91" text-anchor="middle" font-size="11" fill="#475569">files</text></svg>
+    <div class="dash-legend">${segs.map(([l, n, c]) => `<div><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:6px"></i>${l}</span><b>${n}</b></div>`).join("")}</div></div>`;
+
+  // documents by type
+  const tc = {}; let noType = 0;
+  files.forEach(f => { const t = types[key(f)]; if (t) tc[t] = (tc[t] || 0) + 1; else noType++; });
+  const ordered = [...DOC_TYPES].sort((a, b) => (tc[b[0]] || 0) - (tc[a[0]] || 0));
+  const fm = { pdf: 0, img: 0, cad: 0, note: 0, other: 0 };
+  files.forEach(f => { const e = (f.name.split(".").pop() || "").toLowerCase(); if (e === "dwg" || e === "dxf") fm.cad++; else { const k = fileKind(f.name); if (fm[k] !== undefined) fm[k]++; else fm.other++; } });
+  $("#dashTypes").innerHTML = `<div class="d-lbl">Documents by type</div><div class="dash-types">${ordered.map(([c, n]) => `<div><span class="type-chip">${esc(c)}</span><span class="nm">${esc(n)}</span><b>${tc[c] || 0}</b></div>`).join("")}</div>
+    <p class="dash-empty" style="margin:12px 0 0">No type set: ${noType} · PDF ${fm.pdf} · Images ${fm.img} · DWG/DXF ${fm.cad} · Notes ${fm.note}</p>`;
+
+  // QA
+  const last = qa.reduce((m, q) => Math.max(m, q.t || 0), 0);
+  $("#dashQa").innerHTML = `<div class="d-lbl">QA findings</div><div class="dash-qa">
+    <div style="background:#fde8e8"><b style="color:#b91c1c">${errs}</b><span style="color:#7f1d1d">Errors</span></div>
+    <div style="background:#fff1d6"><b style="color:#92400e">${warns}</b><span style="color:#78350f">Checks</span></div>
+    <div style="background:#e0ecff"><b style="color:#1e40af">${infos}</b><span style="color:#1e3a8a">Notes</span></div></div>
+    <p class="dash-empty" style="margin:12px 0 0">${qa.length ? `${qa.length} checked drawing${qa.length === 1 ? "" : "s"} · last check ${new Date(last).toLocaleString()}` : "Open a drawing and turn on Auto-Check &amp; Comments to see results here."}</p>`;
+
+  // recent files
+  const recents = (LS("cde_recent") || []).slice(0, 6);
+  $("#dashRecent").innerHTML = `<div class="d-lbl">Recent files</div>` + (recents.length
+    ? `<div class="drow head"><span>Name</span><span>Type</span><span>Folder</span><span>Status</span><span>Opened</span></div>` + recents.map(r => {
+        const k = r.id || r.name, tg = tags[k], ty = types[k];
+        return `<button type="button" class="drow" data-open-id="${esc(r.id || "")}" data-open-name="${esc(r.name)}" data-open-link="${esc(r.webViewLink || "")}" data-parent-name="${esc(r.folderName || "Drive")}"><span>${fileIcon(r.name)} ${esc(r.name)}</span><span>${ty ? `<span class="type-chip">${esc(ty)}</span>` : "—"}</span><span>${esc(r.folderName || "Drive")}</span><span>${tg ? `<span class="dpill" style="${TAG_STYLE[tg] || ""}">${esc(TAG_LABEL[tg] || tg)}</span>` : "—"}</span><span>${new Date(r.t).toLocaleDateString()}</span></button>`;
+      }).join("")
+    : `<p class="dash-empty">No recent files yet. Upload or open a file to start.</p>`);
+
+  // project folders
+  if (conn) {
+    const rows = PROJ.map(p => ({ name: p.name, n: (FOLDER_FILES[p.id] || []).filter(isDriveFile).length }));
+    const rootN = (FOLDER_FILES[ROOT] || []).length;
+    if (rootN) rows.push({ name: "Loose files (root)", n: rootN });
+    rows.sort((a, b) => b.n - a.n);
+    const mx = Math.max(1, ...rows.map(r => r.n));
+    $("#dashFolders").innerHTML = `<div class="d-lbl">Project folders</div>` + (rows.length ? rows.slice(0, 8).map(r => `<div style="margin-bottom:12px;font-size:12.5px"><div style="display:flex;justify-content:space-between;gap:8px"><span>📁 ${esc(r.name)}</span><b>${r.n}</b></div><div class="dbar"><i style="width:${Math.round(r.n / mx * 100)}%"></i></div></div>`).join("") : `<p class="dash-empty">No folders yet. Create one with “📁+ New Folder”.</p>`);
+  } else {
+    $("#dashFolders").innerHTML = `<div class="d-lbl">Project folders</div><p class="dash-empty">Connect Google Drive to see your project folders and file counts.</p>`;
+  }
+
+  // needs attention
+  const attn = qa.filter(q => q.err > 0 || q.warn > 0).sort((a, b) => (b.err - a.err) || (b.warn - a.warn)).slice(0, 5);
+  $("#dashAttn").innerHTML = `<div class="d-lbl">Needs attention</div>` + (attn.length
+    ? attn.map(q => `<button type="button" class="dattn" data-open-id="${esc(q.id || "")}" data-open-name="${esc(q.name)}" data-open-link="${esc(q.link || "")}" data-parent-name="${esc(q.folder || "Drive")}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.name)}</span><b style="white-space:nowrap;color:${q.err ? "#b91c1c" : "#92400e"}">${q.err ? q.err + " error" + (q.err === 1 ? "" : "s") : q.warn + " check" + (q.warn === 1 ? "" : "s")}</b></button>`).join("")
+    : `<p class="dash-empty">Nothing needs attention. Drawings with QA errors or checks will be listed here.</p>`);
+}
+
+$("#dash").addEventListener("click", e => {
+  const r = e.target.closest("[data-open-name]");
+  if (r) { openFromRow(r.dataset); return; }
+  if (e.target.closest("#dashSync")) $("#syncDriveBtn").click();
+});
+$("#dashBtn").onclick = () => closeDocument(false);
+
+$("#infoTypeSelect").addEventListener("change", async () => {
+  if (!ACTIVE_FILE.name) return;
+  const key = ACTIVE_FILE.id || ACTIVE_FILE.name, code = $("#infoTypeSelect").value;
+  setFileType(key, code); updateFileInspectorUI(); renderExplorerLists();
+  if (ACTIVE_FILE.id && TOK) {
+    try {
+      await gapi(`/drive/v3/files/${ACTIVE_FILE.id}?supportsAllDrives=true`, { method: "PATCH", headers: gjson, body: JSON.stringify({ appProperties: { dtype: code || null } }) });
+      gmsg("Type saved to Drive.");
+    } catch (e) { if (e.message !== "Expired") gmsg("Type saved on this device only (" + e.message + ")."); }
+  }
+});
+$("#infoTypeHint").addEventListener("click", e => {
+  const b = e.target.closest("#applyTypeSug"); if (!b) return;
+  $("#infoTypeSelect").value = b.dataset.code; $("#infoTypeSelect").dispatchEvent(new Event("change"));
+});
+$("#typeFilter").addEventListener("change", e => { TYPE_FILTER = e.target.value; renderExplorerLists(); });
 
 // ================= CLOSE DOCUMENT =================
 function closeDocument(force) {
