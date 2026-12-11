@@ -95,7 +95,7 @@ body.locked #lock {
   font-size: 26px;
   font-weight: 800;
   color: var(--text-main);
-  margin: 2px 0 0;
+  margin: 2px 0 18px;
   letter-spacing: 0.3px;
 }
 .lockbox p { margin-bottom: 14px; }
@@ -1401,12 +1401,6 @@ td.bad { color: var(--err); font-weight: 700; }
   <div class="lockbox">
     <div class="lock-owner-badge">Authorized Owner</div>
     <div class="lock-fullname">Thach Chitaproum</div>
-    <h1>CDE Hub &amp; File Manager</h1>
-    <p class="mut">Personal workspace. Sign in with your username and password, or with Google.</p>
-
-    <button class="btn btn-primary" id="lockbtn" style="width:100%; justify-content:center; padding:10px; font-size:13px;">Sign in with Google</button>
-
-    <div class="lock-divider">or</div>
 
     <form class="totp-box" id="pwForm" autocomplete="on" novalidate>
       <div style="font-size:12px; font-weight:700; color:var(--text-main); text-align:left; margin-bottom:8px;">🔐 Username &amp; Password</div>
@@ -3116,7 +3110,7 @@ let pwBusy = false;
 async function signInWithPassword(ev) {
   if (ev) ev.preventDefault();
   if (pwBusy) return;
-  if (!CRED) { lmsg("Password sign-in isn't set up yet. Create it with make-password.html, paste the line into index.html, or use Google."); return; }
+  if (!CRED) { lmsg("Password sign-in isn't set up yet. Create it with make-password.html and paste the line into index.html."); return; }
   if (!(window.crypto && crypto.subtle)) { lmsg("Password sign-in needs a secure (https) page."); return; }
   const fs = failState();
   const wait = fs.until - Date.now();
@@ -3150,7 +3144,7 @@ async function signInWithPassword(ev) {
 
 $("#pwForm").addEventListener("submit", signInWithPassword);
 $("#pwShow").addEventListener("change", e => { $("#pwPass").type = e.target.checked ? "text" : "password"; });
-if (!CRED) lmsg("Password sign-in isn't set up yet. Use Google, or create a password with make-password.html.");
+if (!CRED) lmsg("Password sign-in isn't set up yet. Create a password with make-password.html.");
 
 // ---- Google sign-in / Drive ----
 $("#gconn").onclick = () => gconnect(false);   // (was passing the click event as "silent", which hid all errors)
@@ -3242,7 +3236,6 @@ function gout(keep) {
   document.body.classList.add("locked");
   if (!keep) lmsg("Signed out.");
 }
-$("#lockbtn").onclick = () => gconnect(false);
 $("#gout").onclick = () => gout(false);
 
 // ---- Restore session on reload ----
