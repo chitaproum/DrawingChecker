@@ -1757,8 +1757,8 @@ td.bad { color: var(--err); font-weight: 700; }
             <button type="button" class="btn btn-primary" id="saveOverwriteBtn">Overwrite Original in Drive</button>
             <button type="button" class="btn" id="saveNewRevBtn">Save as New Revision</button>
             <button type="button" class="btn" id="copyDriveLinkBtn">Copy Drive Link</button>
-            <button type="button" class="btn" id="dlpdf">Export Annotated PDF</button>
-            <button type="button" class="btn" id="dlhtml">Export HTML Report</button>
+            <button type="button" class="btn" id="dlpdf">Export PDF</button>
+            <button type="button" class="btn" id="dlhtml">Export HTML</button>
           </div>
         </div>
       </div>
@@ -2644,7 +2644,7 @@ const gapi = async (path, opt = {}) => {
 const gq = async q => {
   let out = [], tok = "";
   for (let i = 0; i < 20; i++) {
-    const j = await (await gapi("/drive/v3/files?pageSize=200&orderBy=name&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,parents)&q=" + encodeURIComponent(q) + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""))).json();
+    const j = await (await gapi("/drive/v3/files?pageSize=200&orderBy=name&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,parents)&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives&q=" + encodeURIComponent(q) + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""))).json();
     out = out.concat(j.files || []); tok = j.nextPageToken;
     if (!tok) break;
   }
@@ -2661,19 +2661,38 @@ async function gupdateMedia(fileId, blob, mime) {
   return (await gapi(`/upload/drive/v3/files/${fileId}?uploadType=media&fields=id,name,webViewLink`, { method: "PATCH", headers: { "Content-Type": mime }, body: blob })).json();
 }
 
+let ROOT_IDS = [];
+const inRoots = () => "(" + ROOT_IDS.map(r => `'${r}' in parents`).join(" or ") + ")";
+
+// Finds every folder called "Drawing Checker" (any capitalisation / spacing). If you have more than one,
+// they are all shown together and the fullest one is used for new uploads.
+async function pickRoot() {
+  const all = await gq("mimeType='application/vnd.google-apps.folder' and trashed=false and name contains 'Drawing'");
+  let roots = all.filter(f => /^drawing[\s_-]*checker$/i.test(f.name.trim()));
+  if (!roots.length) {
+    const c = await (await gapi("/drive/v3/files?fields=id,name&supportsAllDrives=true", { method: "POST", headers: gjson, body: JSON.stringify({ name: "Drawing Checker", mimeType: "application/vnd.google-apps.folder" }) })).json();
+    roots = [c]; gmsg('No "Drawing Checker" folder found in your Drive, so a new empty one was created.');
+  } else if (roots.length > 1) {
+    for (const r of roots) r.n = (await gq(`'${r.id}' in parents and trashed=false`)).length;
+    roots.sort((x, y) => y.n - x.n);
+  }
+  ROOT_IDS = roots.map(r => r.id); ROOT = ROOT_IDS[0];
+}
+
 async function gprojects() {
-  PROJ = (await gq(`'${ROOT}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`)).sort((a, b) => a.name.localeCompare(b.name));
+  PROJ = (await gq(`${inRoots()} and mimeType='application/vnd.google-apps.folder' and trashed=false`)).sort((a, b) => a.name.localeCompare(b.name));
   for (const p of PROJ) {
     FOLDER_FILES[p.id] = await gq(`'${p.id}' in parents and trashed=false`);
   }
-  FOLDER_FILES[ROOT] = await gq(`'${ROOT}' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false`);
+  FOLDER_FILES[ROOT] = await gq(`${inRoots()} and mimeType!='application/vnd.google-apps.folder' and trashed=false`);
 }
 
 async function refreshExplorer() {
   if (!TOK || !ROOT) return;
   gmsg("Syncing Drive…");
   await gprojects();
-  gmsg("Drive synced.");
+  const nFiles = (FOLDER_FILES[ROOT] || []).length + PROJ.reduce((t, p) => t + (FOLDER_FILES[p.id] || []).length, 0);
+  gmsg(`Drive synced: ${PROJ.length} folder${PROJ.length === 1 ? "" : "s"}, ${nFiles} file${nFiles === 1 ? "" : "s"} in "Drawing Checker"` + (ROOT_IDS.length > 1 ? ` (${ROOT_IDS.length} folders with this name merged)` : "") + ".");
   renderExplorerLists();
 }
 
@@ -3043,9 +3062,49 @@ $("#copyDriveLinkBtn").onclick = $("#shareLinkTopBtn").onclick = async () => {
   else alert("File is not yet saved in Google Drive.");
 };
 
-$("#dlhtml").onclick = () => {
-  const h = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(ACTIVE_FILE.name)}</title></head><body style="font-family:sans-serif;padding:24px;"><h1>${esc(ACTIVE_FILE.name)}</h1><pre>${esc(REPORT || "No automated findings.")}</pre></body></html>`;
-  dl(ACTIVE_FILE.name.replace(/\.[^.]+$/, "") + "-report.html", new Blob([h], { type: "text/html" }));
+// Export HTML: one self-contained .html file (works offline) with every page + markups, comments and QA findings
+$("#dlhtml").onclick = async () => {
+  const pgs = [...document.querySelectorAll("#view .pg")];
+  const noteEl = $("#noteTextarea");
+  if (!ACTIVE_FILE.name || (!pgs.length && !noteEl)) { alert("Open a document first."); return; }
+  const btn = $("#dlhtml"), old = btn.textContent;
+  btn.disabled = true; $("#status").textContent = "Building HTML…";
+  try {
+    let body = "";
+    if (pgs.length) {
+      let n = 0;
+      for (const pg of pgs) {
+        n++;
+        $("#status").textContent = `Building HTML… page ${n}/${pgs.length}`;
+        const full = await composite(pg), maxW = 2000, r = Math.min(1, maxW / full.width);
+        let out = full;
+        if (r < 1) { out = document.createElement("canvas"); out.width = Math.round(full.width * r); out.height = Math.round(full.height * r); out.getContext("2d").drawImage(full, 0, 0, out.width, out.height); }
+        const comments = [...pg.querySelectorAll(".cm.man")].map(e => e.textContent.trim()).filter(Boolean);
+        body += `<section class="sheet"><h2>${pgs.length > 1 ? "Page " + n + " of " + pgs.length : "Drawing"}</h2><img alt="Page ${n}" src="${out.toDataURL("image/jpeg", 0.85)}">` +
+          (comments.length ? `<div class="cmt"><b>Comments</b><ul>${comments.map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>` : "") + `</section>`;
+      }
+    } else {
+      body += `<section class="sheet"><h2>Note</h2><pre>${esc(noteEl.value)}</pre></section>`;
+    }
+    if (REPORT) body += `<section class="sheet"><h2>QA findings</h2><pre>${esc(REPORT)}</pre></section>`;
+    const h = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(ACTIVE_FILE.name)}</title>
+<style>
+body{margin:0;background:#e2e8f0;color:#0f172a;font-family:system-ui,Segoe UI,Arial,sans-serif}
+header{background:#0f2a55;color:#fff;padding:18px 24px}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.8}
+main{max-width:1200px;margin:0 auto;padding:18px}
+.sheet{background:#fff;border-radius:10px;padding:14px;margin-bottom:18px;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+.sheet h2{margin:0 0 10px;font-size:14px;color:#475569}
+.sheet img{display:block;width:100%;height:auto;border:1px solid #cbd5e1}
+.cmt{margin-top:10px;font-size:13px}.cmt ul{margin:6px 0 0 18px;padding:0}
+pre{white-space:pre-wrap;word-break:break-word;font:13px/1.5 Consolas,monospace;margin:0}
+@media print{body{background:#fff}.sheet{box-shadow:none;break-inside:avoid;padding:0}header{background:#fff;color:#000;padding:0 0 8px}}
+</style></head><body><header><h1>${esc(ACTIVE_FILE.name)}</h1><p>Exported ${new Date().toLocaleString()} · CDE Hub</p></header><main>${body}</main></body></html>`;
+    dl(ACTIVE_FILE.name.replace(/\.[^.]+$/, "") + "-checked.html", new Blob([h], { type: "text/html" }));
+    $("#status").textContent = "HTML Exported";
+  } catch (e) {
+    $("#status").textContent = "HTML export failed";
+    alert("Couldn't build the HTML file: " + (e && e.message ? e.message : e));
+  } finally { btn.disabled = false; btn.textContent = old; }
 };
 $("#copyReportBtn").onclick = async () => { await navigator.clipboard.writeText(REPORT || ""); $("#copyReportBtn").textContent = "Copied!"; setTimeout(() => $("#copyReportBtn").textContent = "Copy QA Text", 1800); };
 
@@ -3481,6 +3540,12 @@ async function gconnect(silent = false) {
       hint,
       callback: async r => {
         if (r.error) { fail("Sign-in failed: " + r.error); return; }
+        try {
+          if (!google.accounts.oauth2.hasGrantedAllScopes(r, DRIVE_SCOPE)) {
+            fail("Google didn't grant full Drive access. Click Connect Drive again and tick the box “See, edit, create and delete all of your Google Drive files”.");
+            return;
+          }
+        } catch (e) {}
         await gverify(r.access_token, r.expires_in);
         connectDone(!!TOK);
       },
@@ -3517,14 +3582,20 @@ async function gverify(tok, exp) {
     if (AUTH !== "pw") { AUTH = "google"; SESS_E = TOK_E; }
     persistSession();
     document.body.classList.remove("locked"); lmsg("");
-    const f = await gq("name='Drawing Checker' and mimeType='application/vnd.google-apps.folder' and trashed=false");
-    ROOT = f[0] ? f[0].id : (await (await gapi("/drive/v3/files?fields=id", { method: "POST", headers: gjson, body: JSON.stringify({ name: "Drawing Checker", mimeType: "application/vnd.google-apps.folder" }) })).json()).id;
+    await pickRoot();
     await refreshExplorer();
-  } catch (e) { if (AUTH !== "pw") TOK = null; say("Verification failed. Please try again."); }
+  } catch (e) {
+    if (e && e.message === "Expired") return;
+    TOK = null; ROOT = null; ROOT_IDS = []; TOK_E = 0; persistSession(); renderExplorerLists();
+    const m = (e && e.message) || "unknown error";
+    say(/has not been used|disabled|accessNotConfigured/i.test(m)
+      ? "Drive API is switched off for this Google Cloud project. Enable “Google Drive API” in Google Cloud → APIs & Services → Library, then try again."
+      : "Drive connection failed: " + m);
+  }
 }
 
 function gout(keep) {
-  TOK = null; ROOT = null; CUR = null; PROJ = []; FOLDER_FILES = {};
+  TOK = null; ROOT = null; ROOT_IDS = []; CUR = null; PROJ = []; FOLDER_FILES = {};
   AUTH = null; SESS_E = 0; TOK_E = 0;
   sessionStorage.removeItem("dc_sess");
   LS("cde_user_hint", null);
@@ -3542,9 +3613,7 @@ $("#gout").onclick = () => gout(false);
       document.body.classList.remove("locked");
       if (sv.t && sv.sc === DRIVE_SCOPE && TOK_E > Date.now()) {
         TOK = sv.t;
-        gq("name='Drawing Checker' and mimeType='application/vnd.google-apps.folder' and trashed=false").then(async f => {
-          ROOT = f[0]?.id; if (ROOT) await refreshExplorer();
-        }).catch(() => {});
+        pickRoot().then(refreshExplorer).catch(e => { if (e && e.message !== "Expired") { TOK = null; ROOT = null; ROOT_IDS = []; renderExplorerLists(); gmsg("Drive connection failed: " + e.message); } });
       } else {
         TOK = null;
         gmsg("Signed in. Click “Connect Drive” to sync your folders.");
