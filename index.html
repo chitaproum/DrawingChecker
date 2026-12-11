@@ -2616,7 +2616,15 @@ const gapi = async (path, opt = {}) => {
   return r;
 };
 
-const gq = async q => (await (await gapi("/drive/v3/files?pageSize=100&fields=files(id,name,mimeType,size,modifiedTime,webViewLink,parents)&q=" + encodeURIComponent(q))).json()).files;
+const gq = async q => {
+  let out = [], tok = "";
+  for (let i = 0; i < 20; i++) {
+    const j = await (await gapi("/drive/v3/files?pageSize=200&orderBy=name&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,parents)&q=" + encodeURIComponent(q) + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""))).json();
+    out = out.concat(j.files || []); tok = j.nextPageToken;
+    if (!tok) break;
+  }
+  return out;
+};
 
 async function gup(name, blob, mime, parent) {
   const b = "dcb" + Date.now(), meta = JSON.stringify({ name, parents: [parent || ROOT] });
@@ -2883,7 +2891,10 @@ $("#padd").onclick = async () => {
   const r = await (await gapi("/drive/v3/files?fields=id,name", { method: "POST", headers: gjson, body: JSON.stringify({ name: n, mimeType: "application/vnd.google-apps.folder", parents: [ROOT] }) })).json();
   $("#pname").value = ""; CUR = r.id; await refreshExplorer();
 };
-$("#syncDriveBtn").onclick = refreshExplorer;
+$("#syncDriveBtn").onclick = async () => {
+  if (!TOK || !ROOT) { gmsg("Not connected to Drive yet. Opening Google sign-in…"); gconnect(false); return; }
+  try { await refreshExplorer(); } catch (e) { gmsg("Sync failed: " + e.message); }
+};
 
 $("#newNoteBtn").onclick = async () => {
   const raw = prompt("Note filename (e.g. Site_Meeting_Notes.md):", "Quick_Note_" + new Date().toISOString().slice(0, 10) + ".md");
@@ -3119,6 +3130,9 @@ const ALLOWED = ["chitaproum@gmail.com"];
 const OWNER_FULL_NAME = "Thach Chitaproum";
 
 const SESSION_MS = 8 * 3600 * 1000;
+// Full Drive scope: lets the app list files/folders you upload yourself inside "Drawing Checker".
+// (The narrower "drive.file" scope only shows files this app created, so manual uploads stayed invisible.)
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
 
 let AUTH = null;          // "pw" | "google"
 let SESS_E = 0;           // app-session expiry
@@ -3145,7 +3159,7 @@ async function derivePwHash(user, pass, saltHex, iter) {
 }
 
 function persistSession() {
-  sessionStorage.setItem("dc_sess", JSON.stringify({ t: TOK, e: SESS_E, te: TOK_E, u: ALLOWED[0], authMethod: AUTH }));
+  sessionStorage.setItem("dc_sess", JSON.stringify({ t: TOK, e: SESS_E, te: TOK_E, u: ALLOWED[0], authMethod: AUTH, sc: DRIVE_SCOPE }));
 }
 
 // failed attempts: lock for 30s after 5 misses, doubling each round (max 15 min); remembered across reloads
@@ -3227,7 +3241,7 @@ async function gconnect(silent = false) {
     const hint = LS("cde_user_hint") || ALLOWED[0];
     google.accounts.oauth2.initTokenClient({
       client_id: gid(),
-      scope: "https://www.googleapis.com/auth/drive.file openid email",
+      scope: DRIVE_SCOPE + " openid email",
       hint,
       callback: async r => {
         if (r.error) { fail("Sign-in failed: " + r.error); return; }
@@ -3290,7 +3304,7 @@ $("#gout").onclick = () => gout(false);
     if (sv && sv.e > Date.now() && ALLOWED.includes(sv.u)) {
       AUTH = sv.authMethod || "google"; SESS_E = sv.e; TOK_E = sv.te || sv.e;
       document.body.classList.remove("locked");
-      if (sv.t && TOK_E > Date.now()) {
+      if (sv.t && sv.sc === DRIVE_SCOPE && TOK_E > Date.now()) {
         TOK = sv.t;
         gq("name='Drawing Checker' and mimeType='application/vnd.google-apps.folder' and trashed=false").then(async f => {
           ROOT = f[0]?.id; if (ROOT) await refreshExplorer();
