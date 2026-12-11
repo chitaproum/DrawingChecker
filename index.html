@@ -1547,6 +1547,7 @@ td.bad { color: var(--err); font-weight: 700; }
             <button type="button" class="seg-btn" data-vlayout="book">Book</button>
           </div>
           <button type="button" class="btn btn-sm" id="splitToggleBtn" title="Compare two files side-by-side">◫ Split View</button>
+          <button type="button" class="btn btn-sm" id="closeDocBtn" title="Close this document" hidden>✕ Close</button>
           <span id="sheetCounterBadge" style="font-size:11.5px; font-weight:600; color:var(--text-muted); padding:0 4px;">0 pages</span>
         </div>
       </div>
@@ -1556,7 +1557,7 @@ td.bad { color: var(--err); font-weight: 700; }
         <label class="drop" id="drop">
           <input type="file" id="file" multiple hidden>
           <b>Drop any file here or choose from Google Drive</b>
-          <span style="font-size:13px;">Supports <strong>PDFs, Site Photos (.jpg/.png), Markdown Notes (.md/.txt)</strong>, and Google Drive files. Opens cleanly in View mode by default—toggle <strong>Auto-Check &amp; Comments</strong> anytime to run context-aware QA.</span>
+          <span style="font-size:13px;">Supports <strong>PDFs, Site Photos (.jpg/.png), CAD (.dwg/.dxf), Markdown Notes (.md/.txt)</strong>, and Google Drive files. Opens cleanly in View mode by default—toggle <strong>Auto-Check &amp; Comments</strong> anytime to run context-aware QA.</span>
         </label>
       </div>
 
@@ -2233,6 +2234,7 @@ $("#view").addEventListener("pointerdown", e => {
 async function openFileObject(file, driveMeta = {}) {
   LAST_FILE_OBJ = file;
   const kind = fileKind(file.name);
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
   ACTIVE_FILE = {
     id: driveMeta.id || null,
     name: file.name,
@@ -2285,6 +2287,28 @@ async function openFileObject(file, driveMeta = {}) {
     $("#status").textContent = "Image View";
     $("#status").classList.remove("idle");
     $("#pageThumbGrid").innerHTML = `<p class="mut" style="grid-column:1/-1;">Single image canvas active.</p>`;
+  } else if (ext === "dxf") {
+    LAST_PAGES = null; PDF = null;
+    $("#status").textContent = "Reading DXF…";
+    try {
+      const png = await dxfToPngFile(file);
+      $("#markupToolbar").hidden = false;
+      await renderImageCanvas(png);
+      clearAutomatedMarksAndFindings();
+      $("#status").textContent = "DXF View";
+      $("#status").classList.remove("idle");
+      $("#pageThumbGrid").innerHTML = `<p class="mut" style="grid-column:1/-1;">DXF drawing shown as one sheet.</p>`;
+    } catch (e) {
+      $("#markupToolbar").hidden = true;
+      renderCadNotice(file, "DXF", "This DXF couldn't be previewed (" + (e && e.message ? e.message : "unsupported content") + "). The file itself is fine: you can still upload and download it.");
+      $("#status").textContent = "DXF preview unavailable";
+    }
+  } else if (ext === "dwg") {
+    LAST_PAGES = null; PDF = null;
+    $("#markupToolbar").hidden = true;
+    renderCadNotice(file, "DWG", "DWG is Autodesk's closed format, so browsers can't draw it. The file is stored as-is and can be downloaded again. To review it here, export it from AutoCAD as DXF (SAVEAS → DXF) or as PDF (PLOT), then upload that.");
+    $("#status").textContent = "DWG stored (no preview)";
+    $("#status").classList.remove("idle");
   } else if (kind === "note") {
     LAST_PAGES = null; PDF = null;
     $("#markupToolbar").hidden = true;
@@ -2572,7 +2596,7 @@ function renderQA({ F, R, bad, mode }) {
 function updateFileInspectorUI() {
   $("#infoFileName").textContent = ACTIVE_FILE.name || "No file loaded";
   $("#activeDocTitle").textContent = ACTIVE_FILE.name || "No file selected";
-  $("#infoFormat").textContent = ACTIVE_FILE.kind.toUpperCase();
+  $("#infoFormat").textContent = /\.(dwg|dxf)$/i.test(ACTIVE_FILE.name) ? ACTIVE_FILE.name.split(".").pop().toUpperCase() : ACTIVE_FILE.kind.toUpperCase();
   $("#infoSize").textContent = fmtSize(ACTIVE_FILE.size);
   $("#infoFolder").textContent = ACTIVE_FILE.folderName || "Drive Root";
   $("#infoDate").textContent = new Date().toLocaleDateString();
@@ -2581,6 +2605,7 @@ function updateFileInspectorUI() {
   $("#infoStatusSelect").value = getTags()[key] || "";
 
   const hasFile = !!ACTIVE_FILE.name;
+  $("#closeDocBtn").hidden = !hasFile;
   $("#saveRevTopBtn").hidden = !hasFile;
   $("#shareLinkTopBtn").hidden = !ACTIVE_FILE.webViewLink;
 }
@@ -2823,7 +2848,7 @@ $("#side").addEventListener("drop", async e => {
   const targetId = row.dataset.folderId;
   for (const f of [...e.dataTransfer.files]) {
     gmsg(`Uploading ${f.name}…`);
-    await gup(f.name, f, f.type || "application/octet-stream", targetId);
+    await gup(f.name, f, upMime(f), targetId);
   }
   await refreshExplorer();
 });
@@ -2914,7 +2939,7 @@ async function handleBatchUpload(fileList) {
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       $("#status").textContent = `Uploading ${f.name}…`;
-      const up = await gup(f.name, f, f.type || "application/octet-stream", targetFolder);
+      const up = await gup(f.name, f, upMime(f), targetFolder);
       if (i === 0) await openFileObject(f, { id: up.id, folderId: targetFolder, folderName: fName, webViewLink: up.webViewLink || "" });
     }
     await refreshExplorer();
@@ -2932,13 +2957,14 @@ dz.addEventListener("drop", e => handleBatchUpload(e.dataTransfer.files));
 
 async function uploadCurrentLocalToDrive() {
   if (!TOK || !LAST_FILE_OBJ) { alert("Connect Google Drive first."); return; }
-  const r = await gup(LAST_FILE_OBJ.name, LAST_FILE_OBJ, LAST_FILE_OBJ.type || "application/octet-stream", CUR || ROOT);
+  const r = await gup(LAST_FILE_OBJ.name, LAST_FILE_OBJ, upMime(LAST_FILE_OBJ), CUR || ROOT);
   ACTIVE_FILE.id = r.id; ACTIVE_FILE.webViewLink = r.webViewLink || "";
   updateFileInspectorUI();
   await refreshExplorer();
 }
 
 // ================= COMPOSITE ANNOTATED PDF & SAVE TO DRIVE =================
+const upMime = f => f.type || ({ dwg: "application/acad", dxf: "application/dxf" }[(f.name.split(".").pop() || "").toLowerCase()]) || "application/octet-stream";
 const dl = (name, blob) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
 
 async function composite(pg) {
@@ -3102,6 +3128,219 @@ $("#zoomPctLabel").onclick = () => zoomAt(100);
   }
 })();
 
+
+// ================= CAD FILES (.dxf preview, .dwg stored) =================
+function renderCadNotice(file, label, msg) {
+  const link = ACTIVE_FILE.webViewLink;
+  $("#view").innerHTML = `
+    <div class="note-editor-card" style="align-items:center; justify-content:center; padding:32px; text-align:center;">
+      <p style="font-size:34px; margin:0 0 6px;">📐</p>
+      <p style="font-size:15px; font-weight:700; margin-bottom:6px;">${esc(file.name)}</p>
+      <p class="mut" style="margin-bottom:8px;">${fmtSize(file.size)} · ${label} file</p>
+      <p class="mut" style="max-width:480px; margin-bottom:16px; line-height:1.5;">${esc(msg)}</p>
+      <div class="row" style="justify-content:center;">
+        <button type="button" class="btn btn-primary btn-sm" id="cadDlBtn">Download file</button>
+        ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" class="btn btn-sm">Open in Google Drive ↗</a>` : ""}
+      </div>
+    </div>`;
+  $("#cadDlBtn").onclick = () => dl(file.name, file);
+  $("#sheetCounterBadge").textContent = label;
+}
+
+// Minimal ASCII-DXF reader: LINE, ARC, CIRCLE, ELLIPSE, LWPOLYLINE/POLYLINE (with bulges), SPLINE (control polygon),
+// SOLID/3DFACE, LEADER, TEXT/MTEXT, INSERT/DIMENSION (blocks, nested). Drawn onto a white sheet, then used like an image.
+async function dxfToPngFile(file) {
+  if (file.size > 80 * 1048576) throw new Error("file is larger than 80 MB");
+  const txt = await file.text();
+  if (/^AutoCAD Binary DXF/.test(txt.slice(0, 30))) throw new Error("binary DXF; save it as ASCII DXF");
+  const lines = txt.split(/\r?\n/), recs = [];
+  for (let i = 0; i + 1 < lines.length; i += 2) recs.push([parseInt(lines[i], 10), lines[i + 1].trim()]);
+
+  // split into sections, layers, blocks, entities
+  const layers = {}, blocks = {}, ents = [];
+  let sec = "", i = 0;
+  const readEnts = (stopAt) => {
+    const out = []; let cur = null;
+    while (i < recs.length) {
+      const [c, v] = recs[i];
+      if (c === 0 && (v === "ENDSEC" || (stopAt && v === stopAt))) break;
+      if (c === 0) { cur = { t: v, g: [] }; out.push(cur); }
+      else if (cur) cur.g.push([c, v]);
+      i++;
+    }
+    return out;
+  };
+  while (i < recs.length) {
+    const [c, v] = recs[i];
+    if (c === 0 && v === "SECTION") { sec = (recs[i + 1] && recs[i + 1][1]) || ""; i += 2; }
+    else if (c === 0 && v === "ENDSEC") { sec = ""; i++; }
+    else if (sec === "TABLES") {
+      const list = readEnts();
+      list.filter(e => e.t === "LAYER").forEach(e => {
+        const nm = (e.g.find(x => x[0] === 2) || [0, ""])[1], col = e.g.find(x => x[0] === 62);
+        layers[nm] = col ? Math.abs(parseInt(col[1], 10)) : 7;
+      });
+    }
+    else if (sec === "BLOCKS") {
+      const list = readEnts();
+      let cur = null;
+      for (const e of list) {
+        if (e.t === "BLOCK") {
+          const nm = (e.g.find(x => x[0] === 2) || [0, ""])[1];
+          const bx = parseFloat((e.g.find(x => x[0] === 10) || [0, "0"])[1]), by = parseFloat((e.g.find(x => x[0] === 20) || [0, "0"])[1]);
+          cur = blocks[nm] = { base: [bx || 0, by || 0], ents: [] };
+        } else if (e.t === "ENDBLK") cur = null;
+        else if (cur) cur.ents.push(e);
+      }
+    }
+    else if (sec === "ENTITIES") { readEnts().forEach(e => ents.push(e)); }
+    else i++;
+  }
+
+  const num = (e, c, d = 0) => { const f = e.g.find(x => x[0] === c); const n = f ? parseFloat(f[1]) : NaN; return isNaN(n) ? d : n; };
+  const str = (e, c, d = "") => { const f = e.g.find(x => x[0] === c); return f ? f[1] : d; };
+  const mul = (A, B) => [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
+  const ap = (M, x, y) => [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5]];
+  const prims = [], texts = [];
+  const addPoly = (pts, M, col, closed) => { if (pts.length > 1) prims.push({ pts: pts.map(q => ap(M, q[0], q[1])), col, closed }); };
+  const arcPts = (cx, cy, r, a1, a2) => {
+    let sw = a2 - a1; if (sw <= 0) sw += Math.PI * 2;
+    const n = Math.max(8, Math.ceil(sw / (Math.PI * 2) * 96)), o = [];
+    for (let k = 0; k <= n; k++) { const a = a1 + sw * k / n; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return o;
+  };
+  const bulgePts = (p, q, b) => {
+    const th = 4 * Math.atan(b), dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy);
+    if (!d || !isFinite(th)) return [q];
+    const k = (d / 2) / Math.tan(th / 2), cx = (p[0] + q[0]) / 2 + (-dy / d) * k, cy = (p[1] + q[1]) / 2 + (dx / d) * k;
+    const r = Math.hypot(p[0] - cx, p[1] - cy), a0 = Math.atan2(p[1] - cy, p[0] - cx), n = Math.max(4, Math.ceil(Math.abs(th) / (Math.PI * 2) * 96)), o = [];
+    for (let m = 1; m <= n; m++) { const a = a0 + th * m / n; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return o;
+  };
+  const withBulges = (v, closed) => {
+    const o = [];
+    const m = closed ? v.length : v.length - 1;
+    if (v.length) o.push([v[0].x, v[0].y]);
+    for (let k = 0; k < m; k++) {
+      const a = v[k], b = v[(k + 1) % v.length];
+      if (a.b) bulgePts([a.x, a.y], [b.x, b.y], a.b).forEach(q => o.push(q)); else if (k + 1 < v.length || closed) o.push([b.x, b.y]);
+    }
+    return o;
+  };
+  const cleanText = t => t.replace(/\\P/g, " ").replace(/\\[A-Za-z][^;\\]*;/g, "").replace(/[{}]/g, "").replace(/\\\\/g, "\\").replace(/%%[dD]/g, "°").replace(/%%[cC]/g, "Ø").replace(/%%[pP]/g, "±");
+  const colOf = (e, layerCol, inh) => {
+    const c = e.g.find(x => x[0] === 62), n = c ? parseInt(c[1], 10) : 256;
+    if (n > 0 && n < 256) return n;
+    const lc = layers[str(e, 8)]; return (n === 0 && inh) ? inh : (lc || layerCol || 7);
+  };
+
+  const proc = (list, M, depth, inh) => {
+    for (let q = 0; q < list.length; q++) {
+      const e = list[q], col = colOf(e, 7, inh);
+      switch (e.t) {
+        case "LINE": addPoly([[num(e, 10), num(e, 20)], [num(e, 11), num(e, 21)]], M, col); break;
+        case "CIRCLE": addPoly(arcPts(num(e, 10), num(e, 20), num(e, 40), 0, Math.PI * 2), M, col, true); break;
+        case "ARC": addPoly(arcPts(num(e, 10), num(e, 20), num(e, 40), num(e, 50) * Math.PI / 180, num(e, 51) * Math.PI / 180), M, col); break;
+        case "ELLIPSE": {
+          const cx = num(e, 10), cy = num(e, 20), mx = num(e, 11), my = num(e, 21), ratio = num(e, 40, 1);
+          let t0 = num(e, 41, 0), t1 = num(e, 42, Math.PI * 2); if (t1 <= t0) t1 += Math.PI * 2;
+          const o = [], n = Math.max(16, Math.ceil((t1 - t0) / (Math.PI * 2) * 96));
+          for (let k = 0; k <= n; k++) { const t = t0 + (t1 - t0) * k / n; o.push([cx + mx * Math.cos(t) - my * ratio * Math.sin(t), cy + my * Math.cos(t) + mx * ratio * Math.sin(t)]); }
+          addPoly(o, M, col); break;
+        }
+        case "LWPOLYLINE": {
+          const v = []; e.g.forEach(([c, val]) => { if (c === 10) v.push({ x: parseFloat(val), y: 0, b: 0 }); else if (c === 20 && v.length) v[v.length - 1].y = parseFloat(val); else if (c === 42 && v.length) v[v.length - 1].b = parseFloat(val); });
+          const closed = (num(e, 70) & 1) === 1; addPoly(withBulges(v, closed), M, col, closed); break;
+        }
+        case "POLYLINE": {
+          const v = []; let k = q + 1;
+          while (k < list.length && list[k].t === "VERTEX") { v.push({ x: num(list[k], 10), y: num(list[k], 20), b: num(list[k], 42) }); k++; }
+          const closed = (num(e, 70) & 1) === 1; addPoly(withBulges(v, closed), M, col, closed); q = k - 1; break;
+        }
+        case "SPLINE": case "LEADER": {
+          const v = []; e.g.forEach(([c, val]) => { if (c === 10) v.push([parseFloat(val), 0]); else if (c === 20 && v.length) v[v.length - 1][1] = parseFloat(val); });
+          addPoly(v, M, col); break;
+        }
+        case "SOLID": case "3DFACE": {
+          const p0 = [num(e, 10), num(e, 20)], p1 = [num(e, 11), num(e, 21)], p2 = [num(e, 12), num(e, 22)], p3 = [num(e, 13), num(e, 23)];
+          addPoly([p0, p1, p3, p2], M, col, true); break;
+        }
+        case "TEXT": case "MTEXT": {
+          let t = str(e, 1); if (e.t === "MTEXT") t = e.g.filter(x => x[0] === 3).map(x => x[1]).join("") + t;
+          t = cleanText(t); if (!t) break;
+          const [px, py] = ap(M, num(e, 10), num(e, 20)), sc = Math.sqrt(Math.abs(M[0] * M[3] - M[1] * M[2])) || 1;
+          texts.push({ x: px, y: py, h: num(e, 40, 2.5) * sc, rot: num(e, 50) * Math.PI / 180 + Math.atan2(M[1], M[0]), s: t.split(/\s*\n\s*/)[0].slice(0, 200), col });
+          break;
+        }
+        case "INSERT": case "DIMENSION": {
+          if (depth > 4) break;
+          const b = blocks[str(e, 2)]; if (!b) break;
+          let T;
+          if (e.t === "INSERT") {
+            const sx = num(e, 41, 1), sy = num(e, 42, 1), r = num(e, 50) * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
+            T = mul(M, mul([1, 0, 0, 1, num(e, 10), num(e, 20)], mul([cs, sn, -sn, cs, 0, 0], mul([sx, 0, 0, sy, 0, 0], [1, 0, 0, 1, -b.base[0], -b.base[1]]))));
+          } else T = M;
+          proc(b.ents, T, depth + 1, col); break;
+        }
+      }
+    }
+  };
+  proc(ents, [1, 0, 0, 1, 0, 0], 0, 0);
+  if (!prims.length && !texts.length) throw new Error("no drawable geometry found");
+
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const grow = (x, y) => { if (isFinite(x) && isFinite(y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } };
+  prims.forEach(p => p.pts.forEach(q => grow(q[0], q[1])));
+  texts.forEach(t => grow(t.x, t.y));
+  if (!isFinite(x0)) throw new Error("invalid coordinates");
+  const w = Math.max(x1 - x0, 1e-6), h = Math.max(y1 - y0, 1e-6), PAD = 40, LONG = 4096;
+  const sc = LONG / Math.max(w, h);
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(200, Math.ceil(w * sc) + PAD * 2); cv.height = Math.max(200, Math.ceil(h * sc) + PAD * 2);
+  const cx = cv.getContext("2d");
+  cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, cv.width, cv.height);
+  const X = x => PAD + (x - x0) * sc, Y = y => PAD + (y1 - y) * sc;
+  const aci = n => ({ 1: "#e00000", 2: "#b08800", 3: "#009a2c", 4: "#008b8b", 5: "#1030ff", 6: "#c000c0", 7: "#111111", 8: "#808080", 9: "#a0a0a0", 30: "#e07000" }[n] || (n >= 10 && n < 250 ? `hsl(${(Math.floor((n - 10) / 10) % 24) * 15},75%,38%)` : "#333333"));
+  cx.lineJoin = "round"; cx.lineCap = "round"; cx.lineWidth = Math.max(2.4, LONG / 1200);
+  const byCol = {}; prims.forEach(p => (byCol[p.col] = byCol[p.col] || []).push(p));
+  for (const c in byCol) {
+    cx.strokeStyle = aci(+c); cx.beginPath();
+    for (const p of byCol[c]) {
+      let started = false;
+      for (const q of p.pts) { if (!isFinite(q[0]) || !isFinite(q[1])) { started = false; continue; } if (!started) { cx.moveTo(X(q[0]), Y(q[1])); started = true; } else cx.lineTo(X(q[0]), Y(q[1])); }
+      if (p.closed) cx.closePath();
+    }
+    cx.stroke();
+  }
+  texts.slice(0, 30000).forEach(t => {
+    const hp = t.h * sc; if (!(hp >= 4) || !isFinite(t.x) || !isFinite(t.y)) return;
+    cx.save(); cx.translate(X(t.x), Y(t.y)); cx.rotate(-t.rot); cx.fillStyle = aci(t.col); cx.font = Math.min(hp, 400) + "px sans-serif"; cx.fillText(t.s, 0, 0); cx.restore();
+  });
+  const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+  return new File([blob], file.name.replace(/\.dxf$/i, "") + "-dxf-view.png", { type: "image/png" });
+}
+
+// ================= CLOSE DOCUMENT =================
+function closeDocument(force) {
+  if (!ACTIVE_FILE.name && $("#out").hidden) return;
+  const hasMarks = (typeof INK !== "undefined" && INK.length) || document.querySelector("#view .pg .man");
+  if (!force && hasMarks && !confirm("Close this document? Markups that haven't been saved will be lost.")) return;
+  if (document.querySelector(".vwrap").classList.contains("fs")) fs();
+  ACTIVE_FILE = { id: null, name: "", kind: "none", size: 0, folderId: null, folderName: "Local", webViewLink: "", textContent: "" };
+  LAST_FILE_OBJ = null; PDF = null; LAST_PAGES = null; REPORT = "";
+  PM.length = 0; LM.length = 0; PASS.length = 0; INK.length = 0; READER_PAGE = 0;
+  $("#view").innerHTML = "";
+  $("#out").hidden = true; $("#emptyStage").hidden = false; $("#markupToolbar").hidden = true;
+  $("#splitPane").hidden = true; if ($("#splitToggleBtn")) $("#splitToggleBtn").classList.remove("btn-primary");
+  $("#status").textContent = "Ready"; $("#status").classList.add("idle");
+  $("#pageThumbGrid").innerHTML = ""; $("#sheetCounterBadge").textContent = "0 pages";
+  $("#detectedTypeHint").textContent = "Detected: Auto";
+  clearAutomatedMarksAndFindings();
+  setZ(100);
+  updateFileInspectorUI(); updateBreadcrumb(); renderExplorerLists();
+}
+$("#closeDocBtn").onclick = () => closeDocument(false);
+
 const vw = () => document.querySelector(".vwrap");
 function fs() {
   const v = vw(), on = !v.classList.contains("fs");
@@ -3142,11 +3381,8 @@ const lmsg = t => { $("#lockmsg").textContent = t; };
 // show a message where the person can actually see it (lock screen vs. sidebar)
 const say = t => document.body.classList.contains("locked") ? lmsg(t) : gmsg(t);
 
-// ---- Username + password login ----
-// Paste the line produced by make-password.html here. Only a salted PBKDF2 hash is stored,
-// never the password or the username. Until it is set, password sign-in stays disabled.
+// ---- nothing ---
 const CRED = { v: 1, iter: 310000, salt: "df4d457582cdbc801a97cc3f155a183c", hash: "6c6d60f51cdd6b4c2544ceda153d1a84dfa4d28933d8c3a4611782f21f5115e2" };
-// Example shape: const CRED = { v: 1, iter: 310000, salt: "…hex…", hash: "…hex…" };
 
 const hexToBytes = h => new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)));
 const bytesToHex = b => Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
