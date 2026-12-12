@@ -1394,55 +1394,57 @@ td.bad { color: var(--err); font-weight: 700; }
 }
 
 /* ===== Dashboard & document types ===== */
-.empty-drop-stage { display: block !important; overflow: auto; min-height: 0; align-items: initial; justify-content: initial; }
+.empty-drop-stage { display: block !important; overflow: auto; min-height: 0; align-items: initial; justify-content: initial; background: linear-gradient(180deg, #f1f5fb 0%, #fafcff 100%); }
 .empty-drop-stage[hidden] { display: none !important; }
-.dash { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-.dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.dash-head h2 { margin: 0; font-size: 24px; font-weight: 800; }
-.dash-head p { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
-.dash-drive { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; flex-wrap: wrap; }
-.dash-pill { padding: 5px 11px; border-radius: 99px; background: #e3f6e9; color: #166534; }
-.dash-pill.off { background: #e5eaf1; color: #334155; }
-.dash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
-.kpi, .dcard { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 12px; padding: 16px; box-sizing: border-box; min-width: 0; }
-.kpi .n { font-size: 32px; font-weight: 800; margin: 4px 0 2px; }
-.kpi .s { font-size: 12.5px; color: #475569; }
-.d-lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: #475569; margin-bottom: 10px; }
-.dash { container-type: inline-size; }
-.dash-row { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
-.dash-row.r1 > :last-child, .dash-row.r2 > :first-child { grid-column: 1 / -1; }
-@container (min-width: 920px) {
-  .dash-row.r1 { grid-template-columns: 1.1fr 1fr 1fr; }
-  .dash-row.r2 { grid-template-columns: 1.7fr 1fr 1fr; }
-  .dash-row.r1 > :last-child, .dash-row.r2 > :first-child { grid-column: auto; }
+.dash { container-type: inline-size; max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.dash-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #fff7e0; border: 1px solid #f0d77a; color: #7a4a00; border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 600; }
+.dash-note:empty { display: none; }
+.dash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.kpi, .dcard { background: #fff; border: 1px solid #e3e9f2; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); box-sizing: border-box; min-width: 0; }
+.kpi { border-top: 4px solid #cbd5e1; }
+.kpi .n { font-size: 36px; font-weight: 800; margin: 8px 0 2px; line-height: 1.1; }
+.kpi .s { font-size: 13px; color: #475569; }
+.d-lbl { font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #334155; margin-bottom: 12px; }
+.dash-row { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@container (min-width: 700px) { .dash-row.r2 { grid-template-columns: 1fr 1.5fr; } }
+@container (min-width: 900px) {
+  .dash-row.r2 { grid-template-columns: 1fr 1.9fr; }
+  .dash-row.r3 { grid-template-columns: 1.55fr 1fr; }
 }
-@container (max-width: 600px) { .dash-row { grid-template-columns: 1fr; } }
-.dash-donut { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
-.dash-legend { flex: 1; min-width: 130px; font-size: 13px; }
-.dash-legend div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.dcard.col { display: flex; flex-direction: column; }
+.dash-donut { flex: 1; display: flex; gap: 22px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.dash-legend { min-width: 150px; font-size: 14px; }
+.dash-legend div { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; }
+.dash-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+.dash-drop { max-width: none !important; width: 100% !important; margin: 0 !important; box-sizing: border-box; min-height: 280px; padding: 28px !important; gap: 10px !important; border: 2px dashed #b8c4d6 !important; border-radius: 16px !important; background: #fbfdff !important; text-align: center; }
+.dash-drop:hover, .dash-drop.on { border-color: var(--primary) !important; background: var(--primary-soft) !important; }
+.dash-drop b { font-size: 18px !important; color: #1e3a8a !important; }
+.dash-sup { font-size: 13.5px; color: #475569; max-width: 560px; line-height: 1.5; }
+.dash-btns { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
+.dbtn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.dbtn.pri { background: var(--primary); color: #fff; }
+.dbtn.out { background: #fff; color: var(--text-main); border: 1px solid var(--border-strong); }
 .dash-types { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 16px; }
 .dash-types div { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 .dash-types div span.nm { flex: 1; min-width: 0; }
 .type-chip { display: inline-block; min-width: 30px; text-align: center; padding: 1px 6px; border-radius: 5px; background: #0f2a55; color: #fff; font-weight: 700; font-size: 10.5px; flex-shrink: 0; }
-.dash-qa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
-.dash-qa div { border-radius: 10px; padding: 10px 4px; }
-.dash-qa b { display: block; font-size: 24px; }
-.dash-qa span { font-size: 12px; font-weight: 600; }
-.drow { display: grid; grid-template-columns: minmax(0, 2.2fr) 52px minmax(0, 1.2fr) 92px 70px; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #e5eaf1; padding: 9px 0; font: inherit; font-size: 12.5px; color: var(--text-main); cursor: pointer; }
+.drow { display: grid; grid-template-columns: minmax(0, 2.2fr) 52px minmax(0, 1.2fr) 92px 74px; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #e5eaf1; padding: 11px 0; font: inherit; font-size: 13px; color: var(--text-main); cursor: pointer; }
 .drow:hover { background: var(--bg-subtle); }
-.drow.head { cursor: default; border-top: 0; font-size: 11.5px; font-weight: 700; color: #475569; padding-top: 0; }
+.drow.head { cursor: default; border-top: 0; border-bottom: 1px solid #e5eaf1; font-size: 12.5px; font-weight: 600; color: #475569; padding-top: 0; }
 .drow.head:hover { background: none; }
-.drow > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drow > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.drow > span:first-child { display: block; }
+.drow > span:first-child svg { vertical-align: -3px; margin-right: 6px; }
 .dpill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
-.dbar { height: 6px; background: #e5eaf1; border-radius: 3px; margin-top: 5px; }
-.dbar i { display: block; height: 6px; background: var(--primary); border-radius: 3px; }
-.dattn { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #e5eaf1; padding: 9px 0; font: inherit; font-size: 12.5px; cursor: pointer; color: var(--text-main); }
-.dattn:first-of-type { border-top: 0; }
-.dattn:hover { background: var(--bg-subtle); }
+.dfold { margin-bottom: 14px; font-size: 13.5px; }
+.dfold > div:first-child { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.dfold svg { vertical-align: -3px; margin-right: 8px; }
+.dbar { height: 7px; background: #e5eaf1; border-radius: 4px; margin-top: 7px; }
+.dbar i { display: block; height: 7px; background: var(--primary); border-radius: 4px; }
 .dash-empty { font-size: 12.5px; color: #475569; line-height: 1.5; }
-.dash-drop { padding: 16px !important; }
 .fpill-select { font: inherit; font-size: 11.5px; font-weight: 600; padding: 3px 6px; border-radius: 99px; border: 1px solid var(--border-strong); background: #fff; color: var(--text-main); max-width: 110px; }
 .link-btn { background: none; border: 0; color: var(--primary); font-weight: 700; cursor: pointer; padding: 0 4px; font-size: 12px; }
+.tb-ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 5px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 </head>
 <body class="locked">
@@ -1511,12 +1513,12 @@ td.bad { color: var(--err); font-weight: 700; }
     </div>
 
     <div class="topbar-actions">
-      <button class="btn" id="dashBtn" title="Back to the dashboard (closes the open document)">📊 Dashboard</button>
-      <button class="btn" id="newFolderTopBtn" title="Create folder inside current Drive directory">📁+ New Folder</button>
+      <button class="btn" id="dashBtn" title="Back to the dashboard (closes the open document)"><svg class="tb-ic" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Dashboard</button>
+      <button class="btn" id="newFolderTopBtn" title="Create folder inside current Drive directory"><svg class="tb-ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>+ New Folder</button>
       <label class="btn btn-primary" style="cursor:pointer;" title="Upload PDF, Images, Office, CAD, or Notes to Drive">
-        <input type="file" id="fileTop" multiple hidden>⬆ Upload
+        <input type="file" id="fileTop" multiple hidden><svg class="tb-ic" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>Upload
       </label>
-      <button class="btn" id="newNoteBtn" title="Create a new Markdown/Text note in current folder">📝+ New Note</button>
+      <button class="btn" id="newNoteBtn" title="Create a new Markdown/Text note in current folder"><svg class="tb-ic" viewBox="0 0 24 24"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L12 14.6 8 15.5l.9-4Z"/></svg>+ New Note</button>
       <button class="btn" id="saveRevTopBtn" hidden>💾 Save Revision</button>
       <button class="btn" id="shareLinkTopBtn" hidden>🔗 Share Link</button>
     </div>
@@ -1608,26 +1610,22 @@ td.bad { color: var(--err); font-weight: 700; }
       <!-- Initial Empty Dropzone -->
       <div class="empty-drop-stage" id="emptyStage">
         <div class="dash" id="dash">
-          <div class="dash-head">
-            <div><h2>Dashboard</h2><p>Summary of your Drive folders, drawing status and QA checks</p></div>
-            <div class="dash-drive" id="dashDrive"></div>
-          </div>
+          <div class="dash-note" id="dashDrive"></div>
           <div class="dash-kpis" id="dashKpis"></div>
-          <div class="dash-row r1">
-            <div class="dcard" id="dashStatus"></div>
-            <div class="dcard" id="dashTypes"></div>
-            <div class="dcard" id="dashQa"></div>
-          </div>
           <div class="dash-row r2">
+            <div class="dcard col" id="dashStatus"></div>
+            <label class="drop dash-drop" id="drop">
+              <input type="file" id="file" multiple hidden>
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#7b8fb0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H8a5 5 0 1 1 .9-9.92A6 6 0 0 1 20 11.5a3.75 3.75 0 0 1-2.5 7.5Z"/><path d="M12 17v-6m0 0-2.5 2.5M12 11l2.5 2.5"/></svg>
+              <b>Drop any file here or choose from Google Drive</b>
+              <span class="dash-sup">Supports <strong>PDFs, Site Photos (.jpg/.png), CAD (.dwg/.dxf), Markdown Notes (.md/.txt)</strong>, and Google Drive files.</span>
+              <span class="dash-btns"><span class="dbtn pri">Browse Files</span><span>or</span><span class="dbtn out">＋ Upload</span></span>
+            </label>
+          </div>
+          <div class="dash-row r3">
             <div class="dcard" id="dashRecent"></div>
             <div class="dcard" id="dashFolders"></div>
-            <div class="dcard" id="dashAttn"></div>
           </div>
-          <label class="drop dash-drop" id="drop">
-            <input type="file" id="file" multiple hidden>
-            <b>Drop any file here or choose from Google Drive</b>
-            <span style="font-size:13px;">Supports <strong>PDFs, Site Photos (.jpg/.png), CAD (.dwg/.dxf), Markdown Notes (.md/.txt)</strong>, and Google Drive files.</span>
-          </label>
         </div>
       </div>
 
@@ -1839,6 +1837,11 @@ td.bad { color: var(--err); font-weight: 700; }
             <button type="button" class="btn" id="dlpdf">Export PDF</button>
             <button type="button" class="btn" id="dlhtml">Export HTML</button>
           </div>
+        </div>
+
+        <div class="info-group" style="border-bottom:none;">
+          <span class="info-label">Documents by Type</span>
+          <div id="sideTypes"></div>
         </div>
       </div>
 
@@ -3511,75 +3514,63 @@ function dashFiles() {
   return (LS("cde_recent") || []).map(r => ({ id: r.id, name: r.name, folder: r.folderName || "Local" }));
 }
 
+const KIND_COLOR = { pdf: "#dc2626", img: "#0e7490", cad: "#7c3aed", note: "#b45309", other: "#64748b" };
+function dashIcon(name) {
+  const e = (name.split(".").pop() || "").toLowerCase();
+  const k = (e === "dwg" || e === "dxf") ? "cad" : (fileKind(name) === "doc" ? "other" : fileKind(name));
+  return `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="${KIND_COLOR[k] || KIND_COLOR.other}"/><path d="M14 2v5h5" fill="#ffffff" fill-opacity=".45"/></svg>`;
+}
+const FOLDER_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b7791f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>';
+
 function renderDashboard() {
-  if (!$("#dash") || $("#emptyStage").hidden) return;
   const files = dashFiles(), tags = getTags(), types = getTypes(), qa = Object.values(LS("cde_qa") || {});
   const key = f => f.id || f.name, total = files.length, conn = !!(TOK && ROOT);
-  const cnt = { Approved: 0, Review: 0, Draft: 0, Personal: 0, none: 0 };
-  files.forEach(f => { const t = tags[key(f)]; if (cnt[t] !== undefined) cnt[t]++; else cnt.none++; });
-  const errs = qa.reduce((a, q) => a + (q.err || 0), 0), warns = qa.reduce((a, q) => a + (q.warn || 0), 0), infos = qa.reduce((a, q) => a + (q.info || 0), 0);
-  const errFiles = qa.filter(q => q.err > 0).length;
 
-  $("#dashDrive").innerHTML = `<span class="dash-pill ${conn ? "" : "off"}">${conn ? "● Drive connected" : "○ Drive not connected"}</span><button type="button" class="btn btn-sm" id="dashSync">${conn ? "↻ Sync" : "Connect Drive"}</button>`;
-
-  $("#dashKpis").innerHTML = `
-    <div class="kpi"><div class="d-lbl" style="margin:0">${conn ? "Files in Drive" : "Recent files"}</div><div class="n">${total}</div><div class="s">${conn ? `in ${PROJ.length} project folder${PROJ.length === 1 ? "" : "s"}` : "Connect Drive to count all files"}</div></div>
-    <div class="kpi" style="border-top:4px solid #d97706"><div class="d-lbl" style="margin:0">For review</div><div class="n" style="color:#92400e">${cnt.Review}</div><div class="s">waiting for your check</div></div>
-    <div class="kpi" style="border-top:4px solid #dc2626"><div class="d-lbl" style="margin:0">Open QA errors</div><div class="n" style="color:#b91c1c">${errs}</div><div class="s">${qa.length ? `across ${errFiles} drawing${errFiles === 1 ? "" : "s"}` : "no checks run yet"}</div></div>
-    <div class="kpi" style="border-top:4px solid #16a34a"><div class="d-lbl" style="margin:0">Approved</div><div class="n" style="color:#166534">${cnt.Approved}</div><div class="s">${total ? Math.round(cnt.Approved / total * 1000) / 10 + "% of all files" : "—"}</div></div>`;
-
-  // status donut
-  const segs = [["Approved", cnt.Approved, "#16a34a"], ["For review", cnt.Review, "#d97706"], ["Draft", cnt.Draft, "#1d4ed8"], ["Personal", cnt.Personal, "#7c3aed"], ["No tag", cnt.none, "#cbd5e1"]];
-  const C = 339.29; let off = 0;
-  const arcs = segs.map(([l, n, c]) => { const len = total ? n / total * C : 0; const el = `<circle cx="75" cy="75" r="54" stroke="${c}" stroke-dasharray="${len.toFixed(1)} ${(C - len).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}"/>`; off += len; return el; }).join("");
-  $("#dashStatus").innerHTML = `<div class="d-lbl">Status overview</div><div class="dash-donut">
-    <svg width="140" height="140" viewBox="0 0 150 150" role="img" aria-label="Status overview" style="flex:none"><g transform="rotate(-90 75 75)" fill="none" stroke-width="22"><circle cx="75" cy="75" r="54" stroke="#e5eaf1"/>${arcs}</g>
-    <text x="75" y="73" text-anchor="middle" font-size="26" font-weight="800" fill="#0f172a">${total}</text><text x="75" y="91" text-anchor="middle" font-size="11" fill="#475569">files</text></svg>
-    <div class="dash-legend">${segs.map(([l, n, c]) => `<div><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:6px"></i>${l}</span><b>${n}</b></div>`).join("")}</div></div>`;
-
-  // documents by type
+  // "Documents by type" lives in the right-hand File Info panel, so it is always kept up to date
   const tc = {}; let noType = 0;
   files.forEach(f => { const t = types[key(f)]; if (t) tc[t] = (tc[t] || 0) + 1; else noType++; });
   const ordered = [...DOC_TYPES].sort((a, b) => (tc[b[0]] || 0) - (tc[a[0]] || 0));
-  const fm = { pdf: 0, img: 0, cad: 0, note: 0, other: 0 };
-  files.forEach(f => { const e = (f.name.split(".").pop() || "").toLowerCase(); if (e === "dwg" || e === "dxf") fm.cad++; else { const k = fileKind(f.name); if (fm[k] !== undefined) fm[k]++; else fm.other++; } });
-  $("#dashTypes").innerHTML = `<div class="d-lbl">Documents by type</div><div class="dash-types">${ordered.map(([c, n]) => `<div><span class="type-chip">${esc(c)}</span><span class="nm">${esc(n)}</span><b>${tc[c] || 0}</b></div>`).join("")}</div>
-    <p class="dash-empty" style="margin:12px 0 0">No type set: ${noType} · PDF ${fm.pdf} · Images ${fm.img} · DWG/DXF ${fm.cad} · Notes ${fm.note}</p>`;
+  if ($("#sideTypes")) $("#sideTypes").innerHTML = `<div class="dash-types">${ordered.map(([c, n]) => `<div><span class="type-chip">${esc(c)}</span><span class="nm">${esc(n)}</span><b>${tc[c] || 0}</b></div>`).join("")}</div><p class="dash-empty" style="margin:10px 0 0">No type set: ${noType}</p>`;
 
-  // QA
-  const last = qa.reduce((m, q) => Math.max(m, q.t || 0), 0);
-  $("#dashQa").innerHTML = `<div class="d-lbl">QA findings</div><div class="dash-qa">
-    <div style="background:#fde8e8"><b style="color:#b91c1c">${errs}</b><span style="color:#7f1d1d">Errors</span></div>
-    <div style="background:#fff1d6"><b style="color:#92400e">${warns}</b><span style="color:#78350f">Checks</span></div>
-    <div style="background:#e0ecff"><b style="color:#1e40af">${infos}</b><span style="color:#1e3a8a">Notes</span></div></div>
-    <p class="dash-empty" style="margin:12px 0 0">${qa.length ? `${qa.length} checked drawing${qa.length === 1 ? "" : "s"} · last check ${new Date(last).toLocaleString()}` : "Open a drawing and turn on Auto-Check &amp; Comments to see results here."}</p>`;
+  if (!$("#dash") || $("#emptyStage").hidden) return;
+  const cnt = { Approved: 0, Review: 0, Draft: 0, Personal: 0, none: 0 };
+  files.forEach(f => { const t = tags[key(f)]; if (cnt[t] !== undefined) cnt[t]++; else cnt.none++; });
+  const errs = qa.reduce((a, q) => a + (q.err || 0), 0), errFiles = qa.filter(q => q.err > 0).length;
 
-  // recent files
+  $("#dashDrive").innerHTML = conn ? "" : `<span>Google Drive isn't connected, so only recent files are counted.</span><button type="button" class="btn btn-sm btn-primary" id="dashSync">Connect Drive</button>`;
+
+  $("#dashKpis").innerHTML = `
+    <div class="kpi"><div class="d-lbl" style="margin:0">${conn ? "Files in Drive" : "Recent files"}</div><div class="n">${total}</div><div class="s">${conn ? `in ${PROJ.length} project folder${PROJ.length === 1 ? "" : "s"}` : "Connect Drive to count all files"}</div></div>
+    <div class="kpi" style="border-top-color:#f59e0b"><div class="d-lbl" style="margin:0">For review</div><div class="n" style="color:#b45309">${cnt.Review}</div><div class="s">waiting for your check</div></div>
+    <div class="kpi" style="border-top-color:#ef4444"><div class="d-lbl" style="margin:0">Open QA errors</div><div class="n" style="color:#b91c1c">${errs}</div><div class="s">${qa.length ? `across ${errFiles} drawing${errFiles === 1 ? "" : "s"}` : "no checks run yet"}</div></div>
+    <div class="kpi" style="border-top-color:#22c55e"><div class="d-lbl" style="margin:0">Approved</div><div class="n" style="color:#166534">${cnt.Approved}</div><div class="s">${total ? Math.round(cnt.Approved / total * 1000) / 10 + "% of all files" : "0% of all files"}</div></div>`;
+
+  const segs = [["Approved", cnt.Approved, "#16a34a"], ["For review", cnt.Review, "#f59e0b"], ["Draft", cnt.Draft, "#3b6fe0"], ["Personal", cnt.Personal, "#a855f7"], ["No tag", cnt.none, "#d5dbe6"]];
+  const C = 339.29; let off = 0;
+  const arcs = segs.map(([l, n, c]) => { const len = total ? n / total * C : 0; const el = `<circle cx="75" cy="75" r="54" stroke="${c}" stroke-dasharray="${len.toFixed(1)} ${(C - len).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}"/>`; off += len; return el; }).join("");
+  $("#dashStatus").innerHTML = `<div class="d-lbl">Status overview</div><div class="dash-donut">
+    <svg width="160" height="160" viewBox="0 0 150 150" role="img" aria-label="Status overview" style="flex:none"><g transform="rotate(-90 75 75)" fill="none" stroke-width="22"><circle cx="75" cy="75" r="54" stroke="#e8ecf3"/>${arcs}</g>
+    <text x="75" y="73" text-anchor="middle" font-size="26" font-weight="800" fill="#0f172a">${total}</text><text x="75" y="91" text-anchor="middle" font-size="11" fill="#475569">files</text></svg>
+    <div class="dash-legend">${segs.map(([l, n, c]) => `<div><span><i style="background:${c}"></i>${l}</span><b>${n}</b></div>`).join("")}</div></div>`;
+
   const recents = (LS("cde_recent") || []).slice(0, 6);
   $("#dashRecent").innerHTML = `<div class="d-lbl">Recent files</div>` + (recents.length
     ? `<div class="drow head"><span>Name</span><span>Type</span><span>Folder</span><span>Status</span><span>Opened</span></div>` + recents.map(r => {
         const k = r.id || r.name, tg = tags[k], ty = types[k];
-        return `<button type="button" class="drow" data-open-id="${esc(r.id || "")}" data-open-name="${esc(r.name)}" data-open-link="${esc(r.webViewLink || "")}" data-parent-name="${esc(r.folderName || "Drive")}"><span>${fileIcon(r.name)} ${esc(r.name)}</span><span>${ty ? `<span class="type-chip">${esc(ty)}</span>` : "—"}</span><span>${esc(r.folderName || "Drive")}</span><span>${tg ? `<span class="dpill" style="${TAG_STYLE[tg] || ""}">${esc(TAG_LABEL[tg] || tg)}</span>` : "—"}</span><span>${new Date(r.t).toLocaleDateString()}</span></button>`;
+        return `<button type="button" class="drow" data-open-id="${esc(r.id || "")}" data-open-name="${esc(r.name)}" data-open-link="${esc(r.webViewLink || "")}" data-parent-name="${esc(r.folderName || "Drive")}"><span>${dashIcon(r.name)}${esc(r.name)}</span><span>${ty ? `<span class="type-chip">${esc(ty)}</span>` : "—"}</span><span>${esc(r.folderName || "Drive")}</span><span>${tg ? `<span class="dpill" style="${TAG_STYLE[tg] || ""}">${esc(TAG_LABEL[tg] || tg)}</span>` : "—"}</span><span>${new Date(r.t).toLocaleDateString()}</span></button>`;
       }).join("")
     : `<p class="dash-empty">No recent files yet. Upload or open a file to start.</p>`);
 
-  // project folders
   if (conn) {
     const rows = PROJ.map(p => ({ name: p.name, n: (FOLDER_FILES[p.id] || []).filter(isDriveFile).length }));
     const rootN = (FOLDER_FILES[ROOT] || []).length;
     if (rootN) rows.push({ name: "Loose files (root)", n: rootN });
     rows.sort((a, b) => b.n - a.n);
     const mx = Math.max(1, ...rows.map(r => r.n));
-    $("#dashFolders").innerHTML = `<div class="d-lbl">Project folders</div>` + (rows.length ? rows.slice(0, 8).map(r => `<div style="margin-bottom:12px;font-size:12.5px"><div style="display:flex;justify-content:space-between;gap:8px"><span>📁 ${esc(r.name)}</span><b>${r.n}</b></div><div class="dbar"><i style="width:${Math.round(r.n / mx * 100)}%"></i></div></div>`).join("") : `<p class="dash-empty">No folders yet. Create one with “📁+ New Folder”.</p>`);
+    $("#dashFolders").innerHTML = `<div class="d-lbl">Project folders</div>` + (rows.length ? rows.slice(0, 8).map(r => `<div class="dfold"><div><span>${FOLDER_SVG}${esc(r.name)}</span><b>${r.n}</b></div><div class="dbar"><i style="width:${Math.round(r.n / mx * 100)}%"></i></div></div>`).join("") : `<p class="dash-empty">No folders yet. Create one with “New Folder”.</p>`);
   } else {
     $("#dashFolders").innerHTML = `<div class="d-lbl">Project folders</div><p class="dash-empty">Connect Google Drive to see your project folders and file counts.</p>`;
   }
-
-  // needs attention
-  const attn = qa.filter(q => q.err > 0 || q.warn > 0).sort((a, b) => (b.err - a.err) || (b.warn - a.warn)).slice(0, 5);
-  $("#dashAttn").innerHTML = `<div class="d-lbl">Needs attention</div>` + (attn.length
-    ? attn.map(q => `<button type="button" class="dattn" data-open-id="${esc(q.id || "")}" data-open-name="${esc(q.name)}" data-open-link="${esc(q.link || "")}" data-parent-name="${esc(q.folder || "Drive")}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.name)}</span><b style="white-space:nowrap;color:${q.err ? "#b91c1c" : "#92400e"}">${q.err ? q.err + " error" + (q.err === 1 ? "" : "s") : q.warn + " check" + (q.warn === 1 ? "" : "s")}</b></button>`).join("")
-    : `<p class="dash-empty">Nothing needs attention. Drawings with QA errors or checks will be listed here.</p>`);
 }
 
 $("#dash").addEventListener("click", e => {
