@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>try{if(localStorage.getItem("cde_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 <title>CDE Hub — Personal File Manager & Drawing Checker</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1538,6 +1539,21 @@ td.bad { color: var(--err); font-weight: 700; }
 .ver-rec { font-style: normal; font-size: 10.5px; font-weight: 700; background: #dcf5e4; color: #14532d; border-radius: 99px; padding: 2px 8px; margin-left: 4px; }
 .ver-note { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 9px 10px; border: 1px solid var(--border-strong); border-radius: 8px; font: inherit; font-size: 13px; background: var(--bg-surface); color: var(--text-main); }
 .ver-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* ===== 3D viewer ===== */
+.v3d { display: flex; flex-direction: column; height: 100%; min-height: 420px; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; }
+.v3d-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: var(--bg-subtle); border-bottom: 1px solid var(--border); }
+.v3d-bar > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.v3d-title { font-size: 13px; font-weight: 700; margin-right: 6px; }
+.v3d .btn.on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+.v3d-stage { position: relative; flex: 1; min-height: 360px; background: #e8edf4; }
+[data-theme="dark"] .v3d-stage { background: #0e1626; }
+.v3d-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+.v3d-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; pointer-events: none; z-index: 2; }
+.v3d-msg > div { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 10px; padding: 14px 20px; max-width: 460px; font-size: 13px; line-height: 1.5; }
+.v3d-info { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.45; z-index: 3; }
+.v3d-info:empty { display: none; }
+.v3d-hint { position: absolute; right: 10px; bottom: 10px; font-size: 11px; color: var(--text-soft); z-index: 3; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; }
 </style>
 </head>
 <body class="locked">
@@ -1712,7 +1728,7 @@ td.bad { color: var(--err); font-weight: 700; }
               <input type="file" id="file" multiple hidden>
               <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#7b8fb0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H8a5 5 0 1 1 .9-9.92A6 6 0 0 1 20 11.5a3.75 3.75 0 0 1-2.5 7.5Z"/><path d="M12 17v-6m0 0-2.5 2.5M12 11l2.5 2.5"/></svg>
               <b>Drop any file here or choose from Google Drive</b>
-              <span class="dash-sup">Supports <strong>PDFs, Site Photos (.jpg/.png), CAD (.dwg/.dxf), Markdown Notes (.md/.txt)</strong>, and Google Drive files.</span>
+              <span class="dash-sup">Supports <strong>PDFs, Site Photos (.jpg/.png), CAD (.dwg/.dxf), 3D models (.ifc/.glb/.gltf/.obj/.stl), Markdown Notes (.md/.txt)</strong>, and Google Drive files.</span>
               <span class="dash-btns"><span class="dbtn pri">Browse Files</span><span>or</span><span class="dbtn out">＋ Upload</span></span>
             </label>
           </div>
@@ -2046,6 +2062,7 @@ function fileIcon(name, isFolder) {
   if (/\.xlsx?$/i.test(name)) return "📊";
   if (/\.docx?$/i.test(name)) return "📘";
   if(/\.(dwg|dxf)$/i.test(name)) return "📐";
+  if(/\.(ifc|glb|gltf|obj|stl)$/i.test(name)) return "🧊";
   return "📄";
 }
 
@@ -2443,6 +2460,7 @@ async function openFileObject(file, driveMeta = {}) {
     revView: driveMeta.revView || null
   };
 
+  try { dispose3d(); } catch (e) {}
   PM.length = 0; LM.length = 0; PASS.length = 0; INK.length = 0; READER_PAGE = 0;
   Z = 100; $("#zoomPctLabel").textContent = "100%";
   $("#view").innerHTML = "";
@@ -2484,6 +2502,13 @@ async function openFileObject(file, driveMeta = {}) {
     $("#status").textContent = "Image View";
     $("#status").classList.remove("idle");
     $("#pageThumbGrid").innerHTML = `<p class="mut" style="grid-column:1/-1;">Single image canvas active.</p>`;
+  } else if (/^(ifc|glb|gltf|obj|stl)$/.test(ext)) {
+    LAST_PAGES = null; PDF = null;
+    $("#markupToolbar").hidden = true;
+    $("#status").textContent = "Opening 3D model…"; $("#status").classList.remove("idle");
+    $("#pageThumbGrid").innerHTML = `<p class="mut" style="grid-column:1/-1;">3D model: orbit with the mouse, scroll to zoom.</p>`;
+    $("#sheetCounterBadge").textContent = "3D";
+    await open3dModel(file, ext);
   } else if (ext === "dxf") {
     LAST_PAGES = null; PDF = null;
     $("#status").textContent = "Reading DXF…";
@@ -2803,7 +2828,7 @@ function updateFileInspectorUI() {
   try { updateRevBanner(); if ($("#panel-history").style.display !== "none") renderHistory(false); } catch (e) {}
   $("#infoFileName").textContent = ACTIVE_FILE.name || "No file loaded";
   $("#activeDocTitle").textContent = ACTIVE_FILE.name || "No file selected";
-  $("#infoFormat").textContent = /\.(dwg|dxf)$/i.test(ACTIVE_FILE.name) ? ACTIVE_FILE.name.split(".").pop().toUpperCase() : ACTIVE_FILE.kind.toUpperCase();
+  $("#infoFormat").textContent = /\.(dwg|dxf|ifc|glb|gltf|obj|stl)$/i.test(ACTIVE_FILE.name) ? ACTIVE_FILE.name.split(".").pop().toUpperCase() : ACTIVE_FILE.kind.toUpperCase();
   $("#infoSize").textContent = fmtSize(ACTIVE_FILE.size);
   $("#infoFolder").textContent = ACTIVE_FILE.folderName || "Drive Root";
   $("#infoDate").textContent = new Date().toLocaleDateString();
@@ -3933,12 +3958,173 @@ $("#historyBody").addEventListener("click", async e => {
   } catch (err) { if (err.message !== "Expired") { gmsg("History action failed: " + err.message); renderHistory(false); } }
 });
 
+
+// ================= 3D MODEL VIEWER (IFC, glTF/GLB, OBJ, STL) =================
+// Libraries (three.js, web-ifc) are only downloaded the first time a 3D file is opened.
+const IFC_CDN = "https://cdn.jsdelivr.net/npm/web-ifc@0.0.57/";
+const V3D = { libs: null, st: null, ifc: null };
+
+function load3dLibs() {
+  if (V3D.libs) return V3D.libs;
+  V3D.libs = (async () => {
+    const THREE = await import("three");
+    const [{ OrbitControls }, { GLTFLoader }, { OBJLoader }, { STLLoader }] = await Promise.all([
+      import("three/addons/controls/OrbitControls.js"), import("three/addons/loaders/GLTFLoader.js"),
+      import("three/addons/loaders/OBJLoader.js"), import("three/addons/loaders/STLLoader.js")
+    ]);
+    return { THREE, OrbitControls, GLTFLoader, OBJLoader, STLLoader };
+  })().catch(e => { V3D.libs = null; throw e; });
+  return V3D.libs;
+}
+
+function dispose3d() {
+  const st = V3D.st; if (!st) return;
+  cancelAnimationFrame(st.raf); st.onUp && window.removeEventListener("pointerup", st.onUp); st.ro && st.ro.disconnect(); st.mo && st.mo.disconnect();
+  st.controls && st.controls.dispose();
+  st.root && st.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); });
+  st.renderer && st.renderer.dispose();
+  V3D.st = null;
+}
+
+function v3dShell(file) {
+  $("#view").innerHTML = `<div class="v3d">
+    <div class="v3d-bar"><div><span class="v3d-title">3D Model · ${esc(file.name)}</span></div>
+      <div><button type="button" class="btn btn-sm" id="v3dReset">Reset view</button><button type="button" class="btn btn-sm" id="v3dWire">Wireframe</button><button type="button" class="btn btn-sm on" id="v3dGrid">Grid</button>
+      <a class="btn btn-sm" href="https://openconstructiondesign.com/demo/" target="_blank" rel="noopener" title="Free CAD-BIM editor (online demo needs a short registration)">Edit in OpenConstructionDesign ↗</a></div></div>
+    <div class="v3d-stage" id="v3dStage"><div class="v3d-msg" id="v3dMsg"><div>Loading 3D engine…</div></div><div class="v3d-info" id="v3dInfo"></div><div class="v3d-hint">Drag: orbit · Right-drag: pan · Scroll: zoom · Click: select</div></div></div>`;
+}
+const v3dSay = t => { const m = $("#v3dMsg"); if (m) { m.style.display = t ? "flex" : "none"; if (t) m.firstElementChild.textContent = t; } };
+
+async function open3dModel(file, ext) {
+  v3dShell(file);
+  let L;
+  try { L = await load3dLibs(); }
+  catch (e) { v3dSay("Couldn't load the 3D engine. Check your internet connection and try again."); $("#status").textContent = "3D engine unavailable"; return; }
+  const { THREE, OrbitControls } = L, stage = $("#v3dStage"); if (!stage) return;
+  const dark = () => document.documentElement.getAttribute("data-theme") === "dark";
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  stage.insertBefore(renderer.domElement, stage.firstChild);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a94a6, 1.0));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(30, 60, 40); scene.add(sun);
+  const back = new THREE.DirectionalLight(0xffffff, 0.5); back.position.set(-30, -20, -30); scene.add(back);
+  const grid = new THREE.GridHelper(100, 50, 0x7a8699, 0xb8c1d0); grid.material.transparent = true; grid.material.opacity = 0.45; scene.add(grid);
+  const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+  const st = V3D.st = { renderer, scene, camera, controls, grid, root: null, raf: 0, wire: false, sel: null };
+  const applyBg = () => renderer.setClearColor(dark() ? 0x0e1626 : 0xe8edf4, 1);
+  applyBg();
+  st.mo = new MutationObserver(applyBg); st.mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  const resize = () => { const w = stage.clientWidth || 600, h = stage.clientHeight || 400; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  st.ro = new ResizeObserver(resize); st.ro.observe(stage); resize();
+  const loop = () => { st.raf = requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); };
+  loop();
+
+  try {
+    v3dSay("Reading model…");
+    let model;
+    if (ext === "glb" || ext === "gltf") {
+      const buf = await file.arrayBuffer();
+      model = await new Promise((ok, no) => new L.GLTFLoader().parse(buf, "", g => ok(g.scene), e => no(new Error(e && e.message ? e.message : "invalid glTF (a .gltf that links external files can't be loaded; use .glb)"))));
+    } else if (ext === "obj") {
+      model = new L.OBJLoader().parse(await file.text());
+      model.traverse(o => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: 0xb4bcc8, roughness: 0.8, metalness: 0.05, side: THREE.DoubleSide }); });
+    } else if (ext === "stl") {
+      const g = new L.STLLoader().parse(await file.arrayBuffer()); g.computeVertexNormals();
+      model = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xb4bcc8, roughness: 0.7, metalness: 0.1, side: THREE.DoubleSide }));
+    } else {
+      model = await loadIfc(file, THREE);
+    }
+    if (V3D.st !== st) return;   // another file was opened meanwhile
+    scene.add(model); st.root = model;
+    let tris = 0, objs = 0; model.traverse(o => { if (o.isMesh) { objs++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+    if (!objs) throw new Error("no 3D geometry found in this file");
+    fit3d(st, THREE);
+    v3dSay("");
+    $("#v3dInfo").textContent = `${objs.toLocaleString()} objects · ${Math.round(tris).toLocaleString()} triangles`;
+    $("#status").textContent = "3D View";
+    wire3d(st, THREE);
+  } catch (e) {
+    v3dSay("Couldn't open this model: " + (e && e.message ? e.message : e));
+    $("#status").textContent = "3D open failed";
+  }
+}
+
+function fit3d(st, THREE) {
+  const box = new THREE.Box3().setFromObject(st.root), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const r = Math.max(size.x, size.y, size.z, 0.001), d = r / (2 * Math.tan(st.camera.fov * Math.PI / 360)) * 1.5;
+  st.camera.near = r / 1000; st.camera.far = r * 100; st.camera.updateProjectionMatrix();
+  st.camera.position.set(c.x + d * 0.8, c.y + d * 0.6, c.z + d * 0.8);
+  st.controls.target.copy(c); st.controls.update();
+  st.grid.position.set(c.x, box.min.y, c.z);
+  st.grid.scale.setScalar(Math.max(r * 3, 0.5) / 100);
+}
+
+function wire3d(st, THREE) {
+  $("#v3dReset").onclick = () => fit3d(st, THREE);
+  $("#v3dWire").onclick = e => { st.wire = !st.wire; e.target.classList.toggle("on", st.wire); st.root.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.wireframe = st.wire; }); }); };
+  $("#v3dGrid").onclick = e => { st.grid.visible = !st.grid.visible; e.target.classList.toggle("on", st.grid.visible); };
+  const cv = st.renderer.domElement, ray = new THREE.Raycaster(); let down = null;
+  cv.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
+  st.onUp = e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) { down = null; return; }
+    down = null;
+    const r = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), st.camera);
+    const hit = ray.intersectObject(st.root, true)[0];
+    if (st.sel && st.sel.m && st.sel.m.emissive) st.sel.m.emissive.setHex(st.sel.h);
+    st.sel = null;
+    if (!hit) { $("#v3dInfo").textContent = ""; return; }
+    const m = hit.object.material; if (m && m.emissive) { st.sel = { m, h: m.emissive.getHex() }; m.emissive.setHex(0x2563eb); }
+    const u = hit.object.userData || {};
+    $("#v3dInfo").innerHTML = u.ifcType ? `<b>${esc(u.ifcType)}</b>${u.name ? " · " + esc(u.name) : ""}${u.gid ? `<br><span style="color:var(--text-soft)">${esc(u.gid)}</span>` : ""}` : esc(hit.object.name || "Selected object");
+  };
+  window.addEventListener("pointerup", st.onUp);
+}
+
+async function loadIfc(file, THREE) {
+  if (!V3D.ifc) {
+    const { IfcAPI } = await import(IFC_CDN + "web-ifc-api.js");
+    const api = new IfcAPI(); api.SetWasmPath(IFC_CDN); await api.Init(); V3D.ifc = api;
+  }
+  const api = V3D.ifc, data = new Uint8Array(await file.arrayBuffer());
+  v3dSay("Reading IFC model… (large models can take a while)");
+  await new Promise(r => setTimeout(r, 30));
+  const modelID = api.OpenModel(data, { COORDINATE_TO_ORIGIN: true });
+  const group = new THREE.Group(), mats = new Map(), info = new Map();
+  const describe = id => {
+    if (info.has(id)) return info.get(id);
+    let o = {};
+    try { const line = api.GetLine(modelID, id); o = { ifcType: api.GetNameFromTypeCode(api.GetLineType(modelID, id)), name: line.Name && line.Name.value, gid: line.GlobalId && line.GlobalId.value }; } catch (e) {}
+    info.set(id, o); return o;
+  };
+  api.StreamAllMeshes(modelID, flat => {
+    const id = flat.expressID, geoms = flat.geometries;
+    for (let i = 0; i < geoms.size(); i++) {
+      const pg = geoms.get(i), g = api.GetGeometry(modelID, pg.geometryExpressID);
+      const verts = api.GetVertexArray(g.GetVertexData(), g.GetVertexDataSize()), idx = api.GetIndexArray(g.GetIndexData(), g.GetIndexDataSize());
+      const n = verts.length / 6, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) { pos.set(verts.subarray(k * 6, k * 6 + 3), k * 3); nor.set(verts.subarray(k * 6 + 3, k * 6 + 6), k * 3); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+      geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+      const c = pg.color, key = [c.x, c.y, c.z, c.w].map(v => v.toFixed(2)).join();
+      if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color: new THREE.Color(c.x, c.y, c.z), opacity: c.w, transparent: c.w < 0.99, side: THREE.DoubleSide, roughness: 0.8, metalness: 0.05 }));
+      const mesh = new THREE.Mesh(geo, mats.get(key).clone()); mesh.matrixAutoUpdate = false; mesh.matrix.fromArray(pg.flatTransformation);
+      mesh.userData = describe(id); group.add(mesh);
+      g.delete();
+    }
+  });
+  api.CloseModel(modelID);
+  return group;   // web-ifc already returns Y-up geometry
+}
+
 // ================= CLOSE DOCUMENT =================
 function closeDocument(force) {
   if (!ACTIVE_FILE.name && $("#out").hidden) return;
   const hasMarks = (typeof INK !== "undefined" && INK.length) || document.querySelector("#view .pg .man");
   if (!force && hasMarks && !confirm("Close this document? Markups that haven't been saved will be lost.")) return;
   if (document.querySelector(".vwrap").classList.contains("fs")) fs();
+  try { dispose3d(); } catch (e) {}
   ACTIVE_FILE = { id: null, name: "", kind: "none", size: 0, folderId: null, folderName: "Local", webViewLink: "", textContent: "" };
   LAST_FILE_OBJ = null; PDF = null; LAST_PAGES = null; REPORT = "";
   PM.length = 0; LM.length = 0; PASS.length = 0; INK.length = 0; READER_PAGE = 0;
