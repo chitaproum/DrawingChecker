@@ -109,7 +109,7 @@ dialog[open]{display:grid;grid-template-columns:232px minmax(0,1fr)}dialog::back
       <label class="ctl">Start <input type="date" id="start"></label>
       <div class="ctl wc">Weeks <button id="wDec" aria-label="Fewer weeks">−</button><input id="weeks" type="number" min="1" max="156" aria-label="Total weeks"><button id="wInc" aria-label="More weeks">+</button></div>
       <button class="b" id="undo" title="Ctrl+Z">Undo</button><button class="b" id="redo" title="Ctrl+Y">Redo</button>
-      <button class="b" id="open">Open</button><button class="b" id="save" title="Ctrl+S">Save</button>
+      <button class="b" id="open" title="Open a saved .json file from your computer">Open</button><button class="b" id="openDrive" title="Open a timeline saved in Google Drive">Open from Drive</button><button class="b" id="histBtn" title="Earlier saved versions of this Revision in Google Drive">History</button><button class="b" id="save" title="Same Rev: overwrites (old version kept in History). New Rev: saved as a new file. Ctrl+S">Save</button>
       <button class="b" id="theme">Dark</button>
       <button class="b pri" id="prev">Preview &amp; export</button>
     </div>
@@ -525,8 +525,91 @@ $('prev').onclick = () => { $('dlg').showModal(); compute(); preview(); }; $('cl
 /* ---------- files and export ---------- */
 const fileName = () => ([doc.ref, doc.title, doc.rev ? 'Rev ' + doc.rev : ''].filter(Boolean).join(' ').replace(/[^\p{L}\p{M}\p{N}._ -]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Project timeline').slice(0, 110);
 function dl(b, n) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-function save() { dl(new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), fileName() + '.json'); toast('Project saved. Use Open to continue on any computer.'); }
-$('save').onclick = save; $('open').onclick = () => $('fOpen').click();
+/* ---------- Google Drive (same sign-in settings as CDE Hub) ---------- */
+const DCID = '205986224305-7u4m6lmppgkgvs81pgr4jbcdnl6bsjoq.apps.googleusercontent.com', DSCOPE = 'https://www.googleapis.com/auth/drive', DHINT = 'chitaproum@gmail.com', FOLDER = 'application/vnd.google-apps.folder';
+let gTok = null, gExp = 0, gRoot = null;
+try { const c = JSON.parse(sessionStorage.getItem('tl_gtok') || 'null'); if (c && c.e > Date.now()) { gTok = c.t; gExp = c.e; } } catch (e) { /* ignore */ }
+const cid = () => { try { return JSON.parse(localStorage.getItem('dc_cid')) || DCID; } catch (e) { return DCID; } };
+const gsi = () => new Promise((ok, no) => { if (window.google && google.accounts) return ok(); let el = document.getElementById('gsi'); if (!el) { el = document.createElement('script'); el.id = 'gsi'; el.src = 'https://accounts.google.com/gsi/client'; el.async = true; document.head.appendChild(el); } el.addEventListener('load', ok); el.addEventListener('error', () => no(new Error('Could not load Google sign-in. Check your internet connection.'))); });
+gsi().catch(() => {}); // load early so the sign-in window opens straight from the click
+function gAuth() {
+  if (gTok && gExp - 60000 > Date.now()) return Promise.resolve(gTok);
+  return gsi().then(() => new Promise((ok, no) => {
+    google.accounts.oauth2.initTokenClient({ client_id: cid(), scope: DSCOPE + ' openid email', hint: DHINT,
+      callback: r => { if (r.error) return no(new Error('Google sign-in failed: ' + r.error)); gTok = r.access_token; gExp = Date.now() + (+r.expires_in || 3000) * 1000; try { sessionStorage.setItem('tl_gtok', JSON.stringify({ t: gTok, e: gExp })); } catch (e) { /* ignore */ } ok(gTok); },
+      error_callback: e => no(new Error('Google sign-in was closed or blocked (' + ((e && e.type) || 'error') + '). Allow pop-ups for this site and try again.')) }).requestAccessToken({ prompt: '' });
+  }));
+}
+async function gf(path, opt) {
+  const r = await fetch('https://www.googleapis.com' + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + gTok }, opt && opt.headers) }));
+  if (r.status === 401) { gTok = null; try { sessionStorage.removeItem('tl_gtok'); } catch (e) { /* ignore */ } throw new Error('Google Drive session expired. Click Save again.'); }
+  if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) { /* ignore */ } throw new Error('Google Drive error ' + r.status + (m ? ': ' + m : '')); }
+  return r.json();
+}
+const gList = q => gf('/drive/v3/files?pageSize=200&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime)&supportsAllDrives=true&includeItemsFromAllDrives=true&q=' + encodeURIComponent(q));
+async function gFolder() { // the "Drawing Checker" folder, found the same way CDE Hub finds it
+  if (gRoot) return gRoot;
+  const all = (await gList("mimeType='" + FOLDER + "' and trashed=false and name contains 'Drawing'")).files.filter(f => /^drawing[\s_-]*checker$/i.test(f.name.trim()));
+  if (all.length) { gRoot = all[0].id; return gRoot; }
+  const c = await gf('/drive/v3/files?fields=id&supportsAllDrives=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Drawing Checker', mimeType: FOLDER }) });
+  gRoot = c.id; return gRoot;
+}
+const dlLocal = () => dl(new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), fileName() + '.json');
+let saving = false;
+const qs = v => String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'"), keyOf = () => (doc.ref || '') + '|' + (doc.rev || '');
+async function findFile(root) { // same Doc no. + same Rev = the same Drive file (older saves are found by name)
+  const k = keyOf(), name = fileName() + '.json';
+  let f = (await gList("'" + root + "' in parents and trashed=false and appProperties has { key='tlkey' and value='" + qs(k) + "' }")).files[0];
+  if (!f) f = (await gList("'" + root + "' in parents and trashed=false and name='" + qs(name) + "'")).files[0];
+  return f;
+}
+const multi = (meta, body) => { const bd = 'tl' + Date.now(); return { ct: 'multipart/related; boundary=' + bd, body: '--' + bd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + bd + '\r\nContent-Type: application/json\r\n\r\n' + body + '\r\n--' + bd + '--' }; };
+async function save() {
+  if (saving) return; saving = true; const b = $('save'), t0 = b.textContent; b.disabled = true; b.textContent = 'Saving…';
+  try {
+    compute(); const name = fileName() + '.json', body = JSON.stringify(doc, null, 1), meta = { name, appProperties: { tlkey: keyOf() } };
+    await gAuth(); const root = await gFolder(), ex = await findFile(root);
+    if (ex) { // same Revision: overwrite. Drive keeps the earlier version in History.
+      const m = multi(meta, body); await gf('/upload/drive/v3/files/' + ex.id + '?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'PATCH', headers: { 'Content-Type': m.ct }, body: m.body });
+      try { const rv = (await gf('/drive/v3/files/' + ex.id + '/revisions?fields=revisions(id)')).revisions || [], last = rv[rv.length - 1]; if (last) await gf('/drive/v3/files/' + ex.id + '/revisions/' + last.id + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keepForever: true }) }); } catch (e) { /* history pin is best effort */ }
+      toast('Saved over Rev ' + (doc.rev || '–') + ' in Drive. Earlier versions are in History.');
+    } else { // new Revision: a new file, the old Revision stays untouched
+      const m = multi(Object.assign({ parents: [root] }, meta), body); await gf('/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'POST', headers: { 'Content-Type': m.ct }, body: m.body });
+      toast('Saved as a new file (Rev ' + (doc.rev || '–') + '). Other Revisions are kept.');
+    }
+  } catch (e) { dlLocal(); toast((e && e.message || 'Could not reach Google Drive.') + ' A copy was downloaded to your computer instead.'); }
+  finally { saving = false; b.disabled = false; b.textContent = t0; }
+}
+const pickDlg = (title, rows, onPick) => {
+  let d = document.getElementById('driveDlg'); if (d) d.remove(); d = document.createElement('dialog'); d.id = 'driveDlg';
+  d.style.cssText = 'border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--text);padding:16px;display:block;height:auto;width:min(520px,92vw);max-height:80vh;overflow:auto';
+  d.innerHTML = '<div style="display:block;width:100%"><h2 style="margin:0 0 10px;font-size:14px;color:var(--ink)"></h2><div class="pl" style="display:grid;gap:6px"></div><div style="margin-top:12px;text-align:right"><button class="b pc">Close</button></div></div>';
+  d.querySelector('h2').textContent = title; const list = d.querySelector('.pl');
+  rows.forEach(r => { const x = document.createElement('button'); x.className = 'b'; x.style.cssText = 'text-align:left;justify-content:flex-start;display:block;width:100%;box-sizing:border-box'; x.textContent = r[0]; x.onclick = () => { d.close(); onPick(r[1]); }; list.appendChild(x); });
+  d.querySelector('.pc').onclick = () => d.close(); document.body.appendChild(d); d.showModal();
+};
+const loadDoc = async (url, label) => { try { const r = await fetch(url, { headers: { Authorization: 'Bearer ' + gTok } }); if (!r.ok) throw new Error('Drive error ' + r.status); doc = normal(JSON.parse(await r.text())); sel = null; commit(); toast('Opened ' + label + '.', true); } catch (e) { toast('Could not open that file: ' + (e.message || 'not a schedule saved from this page') + '.'); } };
+$('save').onclick = save;
+$('openDrive').onclick = async () => {
+  const b = $('openDrive'), t0 = b.textContent; b.disabled = true; b.textContent = 'Loading…';
+  try {
+    await gAuth(); const root = await gFolder(), fl = (await gList("'" + root + "' in parents and trashed=false and name contains '.json' and mimeType!='" + FOLDER + "'")).files;
+    if (!fl.length) { toast('No saved timelines in Drawing Checker yet. Use Save first.'); return; }
+    pickDlg('Open from Google Drive', fl.map(f => [f.name + '  ·  ' + new Date(f.modifiedTime).toLocaleDateString(), f]), f => loadDoc('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media&supportsAllDrives=true', f.name));
+  } catch (e) { toast(e && e.message || 'Could not reach Google Drive.'); }
+  finally { b.disabled = false; b.textContent = t0; }
+};
+$('histBtn').onclick = async () => { // earlier saves of this same Rev
+  const b = $('histBtn'), t0 = b.textContent; b.disabled = true; b.textContent = 'Loading…';
+  try {
+    await gAuth(); const root = await gFolder(), f = await findFile(root);
+    if (!f) { toast('Rev ' + (doc.rev || '–') + ' has not been saved to Drive yet.'); return; }
+    const rv = ((await gf('/drive/v3/files/' + f.id + '/revisions?fields=revisions(id,modifiedTime,keepForever)')).revisions || []).slice().reverse();
+    if (rv.length < 2) { toast('No earlier versions yet. Each Save over the same Rev adds one.'); return; }
+    pickDlg('History of Rev ' + (doc.rev || '–') + ' (click one to open it)', rv.map((r, i) => [new Date(r.modifiedTime).toLocaleString() + (i === 0 ? '  ·  latest' : '') + (r.keepForever ? '  ·  kept' : ''), r]), r => loadDoc('https://www.googleapis.com/drive/v3/files/' + f.id + '/revisions/' + r.id + '?alt=media', 'the version from ' + new Date(r.modifiedTime).toLocaleString()));
+  } catch (e) { toast(e && e.message || 'Could not reach Google Drive.'); }
+  finally { b.disabled = false; b.textContent = t0; }
+}; $('open').onclick = () => $('fOpen').click();
 $('fOpen').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) f.text().then(t => { doc = normal(JSON.parse(t)); sel = null; commit(); toast('Opened ' + f.name + '.', true); }).catch(() => toast('That file is not a schedule saved from this page.')); };
 $('logoAdd').onclick = () => $('fLogo').click(); $('logoDel').onclick = () => { doc.logo = ''; commit(); };
 $('fLogo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const q = Math.min(1, 700 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, im.width * q); c.height = Math.max(1, im.height * q); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); doc.logo = c.toDataURL('image/png'); URL.revokeObjectURL(u); commit(); }; im.onerror = () => toast('That image could not be read. Use PNG or JPG.'); im.src = u; };
