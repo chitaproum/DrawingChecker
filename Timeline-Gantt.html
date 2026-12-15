@@ -557,11 +557,42 @@ async function gFolder() { // the "Drawing Checker" folder, found the same way C
 const dlLocal = () => dl(new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), fileName() + '.json');
 let saving = false;
 const qs = v => String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'"), keyOf = () => (doc.ref || '') + '|' + (doc.rev || '');
-async function findFile(root) { // same Doc no. + same Rev = the same Drive file (older saves are found by name)
+async function findFile(root) { // same Doc no. + same Rev = the same Drive file, wherever you saved it (older saves are found by name)
   const k = keyOf(), name = fileName() + '.json';
-  let f = (await gList("'" + root + "' in parents and trashed=false and appProperties has { key='tlkey' and value='" + qs(k) + "' }")).files[0];
+  let f = (await gList("trashed=false and appProperties has { key='tlkey' and value='" + qs(k) + "' }")).files[0];
   if (!f) f = (await gList("'" + root + "' in parents and trashed=false and name='" + qs(name) + "'")).files[0];
   return f;
+}
+const subFolders = id => gList("'" + id + "' in parents and trashed=false and mimeType='" + FOLDER + "'").then(r => r.files.slice().sort((a, b) => a.name.localeCompare(b.name)));
+async function walkJson(root) { // every saved timeline inside Drawing Checker and its folders
+  let out = [], level = [root]; const seen = new Set(level);
+  for (let d = 0; d < 4 && level.length; d++) {
+    const par = '(' + level.map(i => "'" + i + "' in parents").join(' or ') + ')';
+    out = out.concat((await gList(par + " and trashed=false and name contains '.json' and mimeType!='" + FOLDER + "'")).files);
+    level = (await gList(par + " and trashed=false and mimeType='" + FOLDER + "'")).files.map(f => f.id).filter(i => !seen.has(i)); level.forEach(i => seen.add(i));
+  }
+  return out;
+}
+/* "Where do you want to save it?" folder chooser, starts where you saved last */
+function pickFolder(root, name) {
+  return new Promise(async ok => {
+    let stack = [{ id: root, name: 'Drawing Checker' }], last = null; try { last = localStorage.getItem('tl_lastfolder'); } catch (e) { /* ignore */ }
+    if (last && last !== root) { try { const f = await gf('/drive/v3/files/' + last + '?fields=id,name,trashed,parents&supportsAllDrives=true'); if (f && !f.trashed) stack.push({ id: f.id, name: f.name }); } catch (e) { /* folder gone: start at the top */ } }
+    let d = document.getElementById('driveDlg'); if (d) d.remove(); d = document.createElement('dialog'); d.id = 'driveDlg';
+    d.style.cssText = 'border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--text);padding:16px;display:block;height:auto;width:min(520px,92vw);max-height:80vh;overflow:auto';
+    d.innerHTML = '<div style="display:block;width:100%"><h2 style="margin:0 0 4px;font-size:14px;color:var(--ink)">Where do you want to save it?</h2><p class="hint" style="margin:0 0 8px"></p><div class="bc" style="font-weight:600;margin:6px 0"></div><div class="pl" style="display:grid;gap:6px;max-height:40vh;overflow:auto"></div><div style="display:flex;gap:7px;margin-top:12px;justify-content:space-between"><button class="b pn">+ New folder</button><span style="display:flex;gap:7px"><button class="b pc">Cancel</button><button class="b pk" style="background:var(--btn);color:var(--btnink)">Save here</button></span></div></div>';
+    d.querySelector('p').textContent = name; document.body.appendChild(d); let done = false; const fin = v => { if (done) return; done = true; if (d.open) d.close(); d.remove(); ok(v); };
+    const draw = async () => {
+      const cur = stack[stack.length - 1], list = d.querySelector('.pl'); d.querySelector('.bc').textContent = 'Drive / ' + stack.map(x => x.name).join(' / '); list.innerHTML = '';
+      const mk = (t, fn) => { const x = document.createElement('button'); x.className = 'b'; x.style.cssText = 'text-align:left;justify-content:flex-start;display:block;width:100%;box-sizing:border-box'; x.textContent = t; x.onclick = fn; list.appendChild(x); };
+      if (stack.length > 1) mk('↑ Back to ' + stack[stack.length - 2].name, () => { stack.pop(); draw(); });
+      try { (await subFolders(cur.id)).forEach(f => mk('📁 ' + f.name, () => { stack.push({ id: f.id, name: f.name }); draw(); })); } catch (e) { list.textContent = e.message; }
+    };
+    d.querySelector('.pc').onclick = () => fin(null); d.addEventListener('cancel', e => { e.preventDefault(); fin(null); });
+    d.querySelector('.pk').onclick = () => { const id = stack[stack.length - 1].id; try { localStorage.setItem('tl_lastfolder', id); } catch (e) { /* ignore */ } fin(stack[stack.length - 1]); };
+    d.querySelector('.pn').onclick = async () => { const n = (prompt('New folder name') || '').trim(); if (!n) return; try { const c = await gf('/drive/v3/files?fields=id,name&supportsAllDrives=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n, mimeType: FOLDER, parents: [stack[stack.length - 1].id] }) }); stack.push({ id: c.id, name: c.name }); draw(); } catch (e) { toast(e.message); } };
+    d.showModal(); draw();
+  });
 }
 const multi = (meta, body) => { const bd = 'tl' + Date.now(); return { ct: 'multipart/related; boundary=' + bd, body: '--' + bd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + bd + '\r\nContent-Type: application/json\r\n\r\n' + body + '\r\n--' + bd + '--' }; };
 async function save() {
@@ -574,8 +605,9 @@ async function save() {
       try { const rv = (await gf('/drive/v3/files/' + ex.id + '/revisions?fields=revisions(id)')).revisions || [], last = rv[rv.length - 1]; if (last) await gf('/drive/v3/files/' + ex.id + '/revisions/' + last.id + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keepForever: true }) }); } catch (e) { /* history pin is best effort */ }
       toast('Saved over Rev ' + (doc.rev || '–') + ' in Drive. Earlier versions are in History.');
     } else { // new Revision: a new file, the old Revision stays untouched
-      const m = multi(Object.assign({ parents: [root] }, meta), body); await gf('/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'POST', headers: { 'Content-Type': m.ct }, body: m.body });
-      toast('Saved as a new file (Rev ' + (doc.rev || '–') + '). Other Revisions are kept.');
+      const to = await pickFolder(root, name); if (!to) { toast('Save cancelled.'); return; }
+      const m = multi(Object.assign({ parents: [to.id] }, meta), body); await gf('/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'POST', headers: { 'Content-Type': m.ct }, body: m.body });
+      toast('Saved in Drive: ' + to.name + ' / ' + name + '. Other Revisions are kept.');
     }
   } catch (e) { dlLocal(); toast((e && e.message || 'Could not reach Google Drive.') + ' A copy was downloaded to your computer instead.'); }
   finally { saving = false; b.disabled = false; b.textContent = t0; }
@@ -593,7 +625,7 @@ $('save').onclick = save;
 $('openDrive').onclick = async () => {
   const b = $('openDrive'), t0 = b.textContent; b.disabled = true; b.textContent = 'Loading…';
   try {
-    await gAuth(); const root = await gFolder(), fl = (await gList("'" + root + "' in parents and trashed=false and name contains '.json' and mimeType!='" + FOLDER + "'")).files;
+    await gAuth(); const root = await gFolder(), fl = (await walkJson(root)).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
     if (!fl.length) { toast('No saved timelines in Drawing Checker yet. Use Save first.'); return; }
     pickDlg('Open from Google Drive', fl.map(f => [f.name + '  ·  ' + new Date(f.modifiedTime).toLocaleDateString(), f]), f => loadDoc('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media&supportsAllDrives=true', f.name));
   } catch (e) { toast(e && e.message || 'Could not reach Google Drive.'); }
