@@ -1892,7 +1892,9 @@ td.bad { color: var(--err); font-weight: 700; }
             <span id="msScaleWrap" hidden>Scale 1:<input type="number" id="msScale" min="1" step="1" placeholder="100"><button type="button" class="btn btn-sm" id="msScaleSet">Set</button></span>
             <button type="button" class="btn btn-sm" id="msCal" title="Click two points of a known length, then type the real length">Calibrate</button>
             <span id="msCalRow" hidden>Real length <input type="number" id="msCalVal" min="0" step="any" placeholder="mm"> mm <button type="button" class="btn btn-sm btn-primary" id="msCalOk">Apply</button></span>
-            <button type="button" class="btn btn-sm" id="msClear">Clear measurements</button>
+            <label title="Colour of new measurements">Colour <input type="color" id="msColor" value="#0369a1" style="width:30px;height:24px;padding:0;border:1px solid var(--border);border-radius:6px;background:none;cursor:pointer"></label>
+            <button type="button" class="btn btn-sm" id="msDel" title="Delete mode: click a measurement to remove it">Delete</button>
+            <button type="button" class="btn btn-sm" id="msClear">Clear all</button>
           </span>
           <span class="ms-info" id="msInfo"></span>
         </div>
@@ -2490,7 +2492,7 @@ $("#view").addEventListener("pointerdown", e => {
 
 // ================= MEASURE + SNAP (PDF / image / DXF) =================
 const MS = Object.assign({ on: true, end: true, mid: true, cen: true, int: true, near: true, ortho: false }, LS("cde_snapcfg") || {});
-let MEAS = null, CAL = false, CALPX = 0, CURPG = null, MKEL = null, MKRAF = 0;
+let DELM = false, MCOL = LS("cde_mcol") || "#0369a1", MEAS = null, CAL = false, CALPX = 0, CURPG = null, MKEL = null, MKRAF = 0;
 const SNAP_TOOLS = /^(meas|oval|cloud|x)$/;
 const MS_COL = { end: "#16a34a", mid: "#06b6d4", cen: "#a855f7", int: "#ef4444", near: "#f59e0b", pix: "#f59e0b" };
 const fileKey = () => (ACTIVE_FILE && (ACTIVE_FILE.id || ACTIVE_FILE.name)) || "file";
@@ -2637,7 +2639,7 @@ function drawMk(s, sn, tipEv, extra) {
 function rubber(s, a, b) {
   let el = s.querySelector(".snapmk.rb");
   if (!a) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElementNS(NS, "path"); el.setAttribute("class", "snapmk rb"); s.appendChild(el); el.style.stroke = "#0369a1"; el.style.strokeDasharray = "6 4"; el.style.strokeWidth = 1.6; }
+  if (!el) { el = document.createElementNS(NS, "path"); el.setAttribute("class", "snapmk rb"); s.appendChild(el); el.style.stroke = MCOL; el.style.strokeDasharray = "6 4"; el.style.strokeWidth = 1.6; }
   el.setAttribute("d", `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`);
 }
 function addDim(s, a, b) {
@@ -2646,15 +2648,16 @@ function addDim(s, a, b) {
   const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, tk = 6 * k, nx = -uy * tk, ny = ux * tk;
   const el = document.createElementNS(NS, "path");
   el.setAttribute("d", `M${a[0]} ${a[1]}L${b[0]} ${b[1]}M${a[0] - nx} ${a[1] - ny}L${a[0] + nx} ${a[1] + ny}M${b[0] - nx} ${b[1] - ny}L${b[0] + nx} ${b[1] + ny}`);
-  el.style.stroke = "#0369a1"; el.dataset.pensize = 2; el.style.strokeWidth = 2; el.dataset.meas = len;
+  el.style.stroke = MCOL; el.dataset.pensize = 2; el.style.strokeWidth = 2; el.dataset.meas = len; el._a = a; el._b = b;
   s.appendChild(el);
   const lab = document.createElement("div"); lab.className = "cm man mlab"; lab.contentEditable = "false";
-  lab.dataset.fontsize = 13; lab.dataset.fontfamily = "system-ui, sans-serif";
+  lab.dataset.fontsize = 13; lab.dataset.fontfamily = "system-ui, sans-serif"; lab.style.color = MCOL; lab.style.outlineColor = MCOL;
   lab.style.cssText = `left:${(a[0] + b[0]) / 2 / W * 100}%;top:${((a[1] + b[1]) / 2 - 22 * k) / H * 100}%;`;
   const dx = Math.abs(b[0] - a[0]), dy = Math.abs(b[1] - a[1]);
   lab.textContent = fmtDist(len, pg); lab.title = `ΔX ${fmtDist(dx, pg)} · ΔY ${fmtDist(dy, pg)}`;
   pg.appendChild(lab);
   const native = el.remove.bind(el); el.remove = () => { lab.remove(); native(); };
+  lab.addEventListener("pointerdown", ev => { if (DELM && TOOL === "meas") { ev.stopPropagation(); ev.preventDefault(); const i = INK.indexOf(el); if (i >= 0) INK.splice(i, 1); el.remove(); } });
   INK.push(el); INKT = Date.now();
   const ri = $("#msInfo"); if (ri) ri.textContent = `Last: ${lab.textContent}   (ΔX ${fmtDist(dx, pg)}, ΔY ${fmtDist(dy, pg)})`;
 }
@@ -2662,6 +2665,12 @@ async function measClick(s, e) {
   const pg = s.closest(".pg"); CURPG = pg;
   const W = s.viewBox.baseVal.width, H = s.viewBox.baseVal.height, r = s.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  if (DELM) {
+    let best = null, bd = 12 * (W / r.width);
+    s.querySelectorAll("[data-meas]").forEach(el => { if (!el._a) return; const S = new Float32Array([el._a[0], el._a[1], el._b[0], el._b[1]]), h = segHit(S, 0, x, y); if (h.d < bd) { bd = h.d; best = el; } });
+    if (best) { const i = INK.indexOf(best); if (i >= 0) INK.splice(i, 1); best.remove(); $("#msInfo").textContent = "Measurement deleted."; }
+    return;
+  }
   await ensureVec(pg);
   const from = MEAS && MEAS.pg === pg ? MEAS.a : null, sn = snapSync(s, x, y, from, e), pt = sn ? [sn.x, sn.y] : [x, y];
   if (!from) { MEAS = { pg, s, a: pt }; return; }
@@ -2674,7 +2683,7 @@ function syncMeasBar() {
   const bar = $("#measBar"); if (!bar) return;
   const show = !$("#markupToolbar").hidden && SNAP_TOOLS.test(TOOL);
   bar.hidden = !show; $("#msMeasOnly").hidden = TOOL !== "meas";
-  if (!show) { clearMk(); MEAS = null; CAL = false; $("#msCal").classList.remove("btn-primary"); $("#msCalRow").hidden = true; }
+  if (!show) { clearMk(); MEAS = null; CAL = false; DELM = false; $("#msDel").classList.remove("btn-primary"); $("#msCal").classList.remove("btn-primary"); $("#msCalRow").hidden = true; }
   else if (syncMeasBar.last !== TOOL) mpInfo(CURPG || document.querySelector("#view .pg"));
   syncMeasBar.last = show ? TOOL : null;
 }
@@ -2682,7 +2691,7 @@ function syncMeasBar() {
   const bar = $("#measBar");
   bar.querySelector("#msOn").checked = MS.on; bar.querySelectorAll("[data-ms]").forEach(c => { c.checked = !!MS[c.dataset.ms]; });
   bar.addEventListener("change", e => { const c = e.target; if (c.id === "msOn") MS.on = c.checked; else if (c.dataset.ms) MS[c.dataset.ms] = c.checked; LS("cde_snapcfg", MS); if (!MS.on) clearMk(); });
-  $("#msCal").addEventListener("click", () => { CAL = !CAL; MEAS = null; $("#msCal").classList.toggle("btn-primary", CAL); $("#msCalRow").hidden = true; $("#msInfo").textContent = CAL ? "Calibrate: click the two ends of a known length." : ""; if (!CAL) mpInfo(CURPG); });
+  $("#msCal").addEventListener("click", () => { CAL = !CAL; if (CAL && DELM) $("#msDel").click(); MEAS = null; $("#msCal").classList.toggle("btn-primary", CAL); $("#msCalRow").hidden = true; $("#msInfo").textContent = CAL ? "Calibrate: click the two ends of a known length." : ""; if (!CAL) mpInfo(CURPG); });
   $("#msCalOk").addEventListener("click", () => {
     const v = parseFloat($("#msCalVal").value), pg = CURPG; if (!(v > 0) || !CALPX || !pg) return;
     setCal(pg, v / CALPX); CAL = false; $("#msCal").classList.remove("btn-primary"); $("#msCalRow").hidden = true; $("#msCalVal").value = "";
@@ -2692,12 +2701,15 @@ function syncMeasBar() {
     const n = parseFloat($("#msScale").value), pg = CURPG || document.querySelector("#view .pg"); if (!(n > 0) || !pg || !pg._mm) return;
     setCal(pg, pg._mm * n); mpInfo(pg); $("#msInfo").textContent = `Scale set to 1:${n} (paper mm × ${n}).`;
   });
+  $("#msColor").value = MCOL;
+  $("#msColor").addEventListener("input", e => { MCOL = e.target.value; LS("cde_mcol", MCOL); });
+  $("#msDel").addEventListener("click", () => { DELM = !DELM; MEAS = null; clearMk(); $("#msDel").classList.toggle("btn-primary", DELM); if (DELM && CAL) $("#msCal").click(); $("#msInfo").textContent = DELM ? "Delete mode: click a measurement line or its label." : ""; });
   $("#msClear").addEventListener("click", () => { document.querySelectorAll("#view svg.ink [data-meas]").forEach(el => { const i = INK.indexOf(el); if (i >= 0) INK.splice(i, 1); el.remove(); }); });
   new MutationObserver(syncMeasBar).observe($("#markupToolbar"), { attributes: true, attributeFilter: ["hidden"] });
   $("#view").addEventListener("pointermove", e => {
     if (!SNAP_TOOLS.test(TOOL) || !MS.on && TOOL !== "meas" || e.pointerType === "touch") return;
     const s = e.target.closest && e.target.closest("svg.ink");
-    if (!s) { clearMk(); return; }
+    if (!s || DELM) { clearMk(); return; }
     cancelAnimationFrame(MKRAF);
     MKRAF = requestAnimationFrame(() => {
       const pg = s.closest(".pg"); CURPG = pg; ensureVec(pg);
