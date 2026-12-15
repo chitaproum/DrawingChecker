@@ -4209,6 +4209,9 @@ $("#fsb").onclick = fs; $("#fsExitFloat").onclick = fs;
   v.addEventListener("pointerup", end); v.addEventListener("pointercancel", end);
 })();
 
+// Always fetch the newest Timeline-Gantt.html (a cached older copy would miss new buttons such as Save As)
+$("#timelineLink").addEventListener("click", e => { e.currentTarget.href = "Timeline-Gantt.html?v=" + Date.now(); });
+
 // ================= GOOGLE AUTH & USERNAME/PASSWORD LOGIN =================
 const ALLOWED = ["chitaproum@gmail.com"];
 const OWNER_FULL_NAME = "Thach Chitaproum";
