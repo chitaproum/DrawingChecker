@@ -109,7 +109,7 @@ dialog[open]{display:grid;grid-template-columns:232px minmax(0,1fr)}dialog::back
       <label class="ctl">Start <input type="date" id="start"></label>
       <div class="ctl wc">Weeks <button id="wDec" aria-label="Fewer weeks">−</button><input id="weeks" type="number" min="1" max="156" aria-label="Total weeks"><button id="wInc" aria-label="More weeks">+</button></div>
       <button class="b" id="undo" title="Ctrl+Z">Undo</button><button class="b" id="redo" title="Ctrl+Y">Redo</button>
-      <button class="b" id="open" title="Open a saved .json file from your computer">Open</button><button class="b" id="openDrive" title="Open a timeline saved in Google Drive">Open from Drive</button><button class="b" id="histBtn" title="Earlier saved versions of this Revision in Google Drive">History</button><button class="b" id="save" title="Same Rev: overwrites (old version kept in History). New Rev: saved as a new file. Ctrl+S">Save</button>
+      <button class="b" id="open" title="Open a saved .json file from your computer">Open</button><button class="b" id="openDrive" title="Open a timeline saved in Google Drive">Open from Drive</button><button class="b" id="histBtn" title="Earlier saved versions of this Revision in Google Drive">History</button><button class="b" id="saveAs" title="Save a copy: choose the folder and the file name">Save As</button><button class="b" id="save" title="Same Rev: overwrites (old version kept in History). New Rev: saved as a new file. Ctrl+S">Save</button>
       <button class="b" id="theme">Dark</button>
       <button class="b pri" id="prev">Preview &amp; export</button>
     </div>
@@ -461,7 +461,7 @@ $('notes').addEventListener('change', e => { delete e.target.dataset.dirty; comm
 $('notes').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') { const n = noteOf(e); doc.notes = doc.notes.filter(x => x !== n); commit(); toast('Note removed.', true); } });
 $('theme').onclick = () => { const d = document.documentElement.classList.toggle('dark'); $('theme').textContent = d ? 'Light' : 'Dark'; try { localStorage.setItem(KEY + '-theme', d ? 'dark' : ''); } catch (e) { /* ignore */ } render(); };
 $('undo').onclick = undo; $('redo').onclick = redo;
-window.addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase(), a = document.activeElement; if (k === 's') { e.preventDefault(); a.blur(); save(); } else if (k === 'p') { e.preventDefault(); run('print'); } else if (a.dataset && a.dataset.dirty) return; else if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === 'y' || k === 'z') { e.preventDefault(); redo(); } });
+window.addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase(), a = document.activeElement; if (k === 's') { e.preventDefault(); a.blur(); save(e.shiftKey); } else if (k === 'p') { e.preventDefault(); run('print'); } else if (a.dataset && a.dataset.dirty) return; else if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === 'y' || k === 'z') { e.preventDefault(); redo(); } });
 
 /* ---------- the exported sheet ---------- */
 function sheet() {
@@ -555,7 +555,7 @@ async function gFolder() { // the "Drawing Checker" folder, found the same way C
   gRoot = c.id; return gRoot;
 }
 const dlLocal = () => dl(new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), fileName() + '.json');
-let saving = false;
+let saving = false, curFile = null;
 const qs = v => String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'"), keyOf = () => (doc.ref || '') + '|' + (doc.rev || '');
 async function findFile(root) { // same Doc no. + same Rev = the same Drive file, wherever you saved it (older saves are found by name)
   const k = keyOf(), name = fileName() + '.json';
@@ -574,14 +574,14 @@ async function walkJson(root) { // every saved timeline inside Drawing Checker a
   return out;
 }
 /* "Where do you want to save it?" folder chooser, starts where you saved last */
-function pickFolder(root, name) {
+function pickFolder(root, name, editable) {
   return new Promise(async ok => {
     let stack = [{ id: root, name: 'Drawing Checker' }], last = null; try { last = localStorage.getItem('tl_lastfolder'); } catch (e) { /* ignore */ }
     if (last && last !== root) { try { const f = await gf('/drive/v3/files/' + last + '?fields=id,name,trashed,parents&supportsAllDrives=true'); if (f && !f.trashed) stack.push({ id: f.id, name: f.name }); } catch (e) { /* folder gone: start at the top */ } }
     let d = document.getElementById('driveDlg'); if (d) d.remove(); d = document.createElement('dialog'); d.id = 'driveDlg';
     d.style.cssText = 'border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--text);padding:16px;display:block;height:auto;width:min(520px,92vw);max-height:80vh;overflow:auto';
-    d.innerHTML = '<div style="display:block;width:100%"><h2 style="margin:0 0 4px;font-size:14px;color:var(--ink)">Where do you want to save it?</h2><p class="hint" style="margin:0 0 8px"></p><div class="bc" style="font-weight:600;margin:6px 0"></div><div class="pl" style="display:grid;gap:6px;max-height:40vh;overflow:auto"></div><div style="display:flex;gap:7px;margin-top:12px;justify-content:space-between"><button class="b pn">+ New folder</button><span style="display:flex;gap:7px"><button class="b pc">Cancel</button><button class="b pk" style="background:var(--btn);color:var(--btnink)">Save here</button></span></div></div>';
-    d.querySelector('p').textContent = name; document.body.appendChild(d); let done = false; const fin = v => { if (done) return; done = true; if (d.open) d.close(); d.remove(); ok(v); };
+    d.innerHTML = '<div style="display:block;width:100%"><h2 style="margin:0 0 4px;font-size:14px;color:var(--ink)">Where do you want to save it?</h2><p class="hint" style="margin:0 0 8px"></p><input class="in pf" aria-label="File name" style="width:100%;box-sizing:border-box;margin:0 0 6px;border:1px solid var(--line2);border-radius:6px;padding:6px 8px" hidden><div class="bc" style="font-weight:600;margin:6px 0"></div><div class="pl" style="display:grid;gap:6px;max-height:40vh;overflow:auto"></div><div style="display:flex;gap:7px;margin-top:12px;justify-content:space-between"><button class="b pn">+ New folder</button><span style="display:flex;gap:7px"><button class="b pc">Cancel</button><button class="b pk" style="background:var(--btn);color:var(--btnink)">Save here</button></span></div></div>';
+    d.querySelector('p').textContent = editable ? 'File name' : name; const pf = d.querySelector('.pf'); pf.hidden = !editable; pf.value = name; document.body.appendChild(d); let done = false; const fin = v => { if (done) return; done = true; if (d.open) d.close(); d.remove(); ok(v); };
     const draw = async () => {
       const cur = stack[stack.length - 1], list = d.querySelector('.pl'); d.querySelector('.bc').textContent = 'Drive / ' + stack.map(x => x.name).join(' / '); list.innerHTML = '';
       const mk = (t, fn) => { const x = document.createElement('button'); x.className = 'b'; x.style.cssText = 'text-align:left;justify-content:flex-start;display:block;width:100%;box-sizing:border-box'; x.textContent = t; x.onclick = fn; list.appendChild(x); };
@@ -589,25 +589,25 @@ function pickFolder(root, name) {
       try { (await subFolders(cur.id)).forEach(f => mk('📁 ' + f.name, () => { stack.push({ id: f.id, name: f.name }); draw(); })); } catch (e) { list.textContent = e.message; }
     };
     d.querySelector('.pc').onclick = () => fin(null); d.addEventListener('cancel', e => { e.preventDefault(); fin(null); });
-    d.querySelector('.pk').onclick = () => { const id = stack[stack.length - 1].id; try { localStorage.setItem('tl_lastfolder', id); } catch (e) { /* ignore */ } fin(stack[stack.length - 1]); };
+    d.querySelector('.pk').onclick = () => { const id = stack[stack.length - 1].id, fn = pf.value.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.json$/i, ''); if (editable && !fn) { pf.focus(); return; } try { localStorage.setItem('tl_lastfolder', id); } catch (e) { /* ignore */ } fin(Object.assign({}, stack[stack.length - 1], { fname: fn ? fn + '.json' : name })); };
     d.querySelector('.pn').onclick = async () => { const n = (prompt('New folder name') || '').trim(); if (!n) return; try { const c = await gf('/drive/v3/files?fields=id,name&supportsAllDrives=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n, mimeType: FOLDER, parents: [stack[stack.length - 1].id] }) }); stack.push({ id: c.id, name: c.name }); draw(); } catch (e) { toast(e.message); } };
     d.showModal(); draw();
   });
 }
 const multi = (meta, body) => { const bd = 'tl' + Date.now(); return { ct: 'multipart/related; boundary=' + bd, body: '--' + bd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + bd + '\r\nContent-Type: application/json\r\n\r\n' + body + '\r\n--' + bd + '--' }; };
-async function save() {
+async function save(as) {
   if (saving) return; saving = true; const b = $('save'), t0 = b.textContent; b.disabled = true; b.textContent = 'Saving…';
   try {
     compute(); const name = fileName() + '.json', body = JSON.stringify(doc, null, 1), meta = { name, appProperties: { tlkey: keyOf() } };
-    await gAuth(); const root = await gFolder(), ex = await findFile(root);
+    await gAuth(); const root = await gFolder(), ex = as ? null : curFile && curFile.base === keyOf() ? { id: curFile.id } : await findFile(root);
     if (ex) { // same Revision: overwrite. Drive keeps the earlier version in History.
-      const m = multi(meta, body); await gf('/upload/drive/v3/files/' + ex.id + '?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'PATCH', headers: { 'Content-Type': m.ct }, body: m.body });
+      const keepName = curFile && curFile.id === ex.id && curFile.custom, m = multi(keepName ? {} : meta, body); curFile = { id: ex.id, base: keyOf(), custom: keepName }; await gf('/upload/drive/v3/files/' + ex.id + '?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'PATCH', headers: { 'Content-Type': m.ct }, body: m.body });
       try { const rv = (await gf('/drive/v3/files/' + ex.id + '/revisions?fields=revisions(id)')).revisions || [], last = rv[rv.length - 1]; if (last) await gf('/drive/v3/files/' + ex.id + '/revisions/' + last.id + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keepForever: true }) }); } catch (e) { /* history pin is best effort */ }
       toast('Saved over Rev ' + (doc.rev || '–') + ' in Drive. Earlier versions are in History.');
     } else { // new Revision: a new file, the old Revision stays untouched
-      const to = await pickFolder(root, name); if (!to) { toast('Save cancelled.'); return; }
-      const m = multi(Object.assign({ parents: [to.id] }, meta), body); await gf('/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'POST', headers: { 'Content-Type': m.ct }, body: m.body });
-      toast('Saved in Drive: ' + to.name + ' / ' + name + '. Other Revisions are kept.');
+      const to = await pickFolder(root, name, as); if (!to) { toast('Save cancelled.'); return; }
+      const nm = to.fname || name, m = multi(Object.assign({ parents: [to.id] }, meta, { name: nm }, as ? { appProperties: { tlkey: keyOf() + '|copy' + Date.now() } } : {}), body); const made = await gf('/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'POST', headers: { 'Content-Type': m.ct }, body: m.body });
+      curFile = { id: made.id, base: keyOf(), custom: !!as }; toast('Saved in Drive: ' + to.name + ' / ' + nm + (as ? '. Later Saves overwrite this copy.' : '. Other Revisions are kept.'));
     }
   } catch (e) { dlLocal(); toast((e && e.message || 'Could not reach Google Drive.') + ' A copy was downloaded to your computer instead.'); }
   finally { saving = false; b.disabled = false; b.textContent = t0; }
@@ -620,21 +620,21 @@ const pickDlg = (title, rows, onPick) => {
   rows.forEach(r => { const x = document.createElement('button'); x.className = 'b'; x.style.cssText = 'text-align:left;justify-content:flex-start;display:block;width:100%;box-sizing:border-box'; x.textContent = r[0]; x.onclick = () => { d.close(); onPick(r[1]); }; list.appendChild(x); });
   d.querySelector('.pc').onclick = () => d.close(); document.body.appendChild(d); d.showModal();
 };
-const loadDoc = async (url, label) => { try { const r = await fetch(url, { headers: { Authorization: 'Bearer ' + gTok } }); if (!r.ok) throw new Error('Drive error ' + r.status); doc = normal(JSON.parse(await r.text())); sel = null; commit(); toast('Opened ' + label + '.', true); } catch (e) { toast('Could not open that file: ' + (e.message || 'not a schedule saved from this page') + '.'); } };
-$('save').onclick = save;
+const loadDoc = async (url, label) => { try { const r = await fetch(url, { headers: { Authorization: 'Bearer ' + gTok } }); if (!r.ok) throw new Error('Drive error ' + r.status); doc = normal(JSON.parse(await r.text())); sel = null; commit(); toast('Opened ' + label + '.', true); return true; } catch (e) { toast('Could not open that file: ' + (e.message || 'not a schedule saved from this page') + '.'); } };
+$('save').onclick = () => save(); $('saveAs').onclick = () => save(true);
 $('openDrive').onclick = async () => {
   const b = $('openDrive'), t0 = b.textContent; b.disabled = true; b.textContent = 'Loading…';
   try {
     await gAuth(); const root = await gFolder(), fl = (await walkJson(root)).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
     if (!fl.length) { toast('No saved timelines in Drawing Checker yet. Use Save first.'); return; }
-    pickDlg('Open from Google Drive', fl.map(f => [f.name + '  ·  ' + new Date(f.modifiedTime).toLocaleDateString(), f]), f => loadDoc('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media&supportsAllDrives=true', f.name));
+    pickDlg('Open from Google Drive', fl.map(f => [f.name + '  ·  ' + new Date(f.modifiedTime).toLocaleDateString(), f]), async f => { if (await loadDoc('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media&supportsAllDrives=true', f.name)) curFile = { id: f.id, base: keyOf(), custom: f.name !== fileName() + '.json' }; });
   } catch (e) { toast(e && e.message || 'Could not reach Google Drive.'); }
   finally { b.disabled = false; b.textContent = t0; }
 };
 $('histBtn').onclick = async () => { // earlier saves of this same Rev
   const b = $('histBtn'), t0 = b.textContent; b.disabled = true; b.textContent = 'Loading…';
   try {
-    await gAuth(); const root = await gFolder(), f = await findFile(root);
+    await gAuth(); const root = await gFolder(), f = curFile && curFile.base === keyOf() ? { id: curFile.id } : await findFile(root);
     if (!f) { toast('Rev ' + (doc.rev || '–') + ' has not been saved to Drive yet.'); return; }
     const rv = ((await gf('/drive/v3/files/' + f.id + '/revisions?fields=revisions(id,modifiedTime,keepForever)')).revisions || []).slice().reverse();
     if (rv.length < 2) { toast('No earlier versions yet. Each Save over the same Rev adds one.'); return; }
