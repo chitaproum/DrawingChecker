@@ -2461,7 +2461,7 @@ async function openFileObject(file, driveMeta = {}) {
     kind,
     size: file.size || 0,
     folderId: driveMeta.folderId || CUR || ROOT,
-    folderName: driveMeta.folderName || (PROJ.find(x => x.id === CUR)?.name || "Drive Root"),
+    folderName: driveMeta.folderName || (FNAME[CUR] || "Drive Root"),
     webViewLink: driveMeta.webViewLink || "",
     textContent: "",
     revView: driveMeta.revView || null
@@ -2870,7 +2870,9 @@ function updateBreadcrumb() {
 }
 
 // ================= GOOGLE DRIVE API & FILE MANAGER CRUD =================
-let TOK = null, ROOT = null, CUR = null, PROJ = [], FOLDER_FILES = {};
+let TOK = null, ROOT = null, CUR = null, PROJ = [], FOLDER_FILES = {}, FPARENT = {}, FNAME = {};
+// all files below a folder, any depth
+const deepFiles = id => (FOLDER_FILES[id] || []).flatMap(f => f.mimeType === "application/vnd.google-apps.folder" ? deepFiles(f.id) : [f]);
 const DEFAULT_CID = "205986224305-7u4m6lmppgkgvs81pgr4jbcdnl6bsjoq.apps.googleusercontent.com";
 const gid = () => LS("dc_cid") || DEFAULT_CID;
 const gmsg = t => { $("#gstat").textContent = t; };
@@ -2923,24 +2925,43 @@ async function pickRoot() {
 
 async function gprojects() {
   PROJ = (await gq(`${inRoots()} and mimeType='application/vnd.google-apps.folder' and trashed=false`)).sort((a, b) => a.name.localeCompare(b.name));
-  for (const p of PROJ) {
-    FOLDER_FILES[p.id] = await gq(`'${p.id}' in parents and trashed=false`);
+  FOLDER_FILES = {}; FPARENT = {}; FNAME = {};
+  // every folder level is read (not only the first), so files in sub-sub-folders show up too
+  let level = PROJ.slice(), depth = 0;
+  PROJ.forEach(p => { FNAME[p.id] = p.name; FPARENT[p.id] = null; });
+  while (level.length && depth < 8) {
+    const next = [];
+    for (const f of level) {
+      const kids = await gq(`'${f.id}' in parents and trashed=false`);
+      FOLDER_FILES[f.id] = kids;
+      kids.filter(k => k.mimeType === "application/vnd.google-apps.folder").forEach(k => { FPARENT[k.id] = f.id; FNAME[k.id] = k.name; next.push(k); });
+    }
+    level = next; depth++;
   }
   FOLDER_FILES[ROOT] = await gq(`${inRoots()} and mimeType!='application/vnd.google-apps.folder' and trashed=false`);
   // document types saved on the files in Drive (so they follow you to other computers)
   const T = getTypes(); let changed = false;
-  [...PROJ.flatMap(p => FOLDER_FILES[p.id] || []), ...(FOLDER_FILES[ROOT] || [])].forEach(f => {
+  [...PROJ.flatMap(p => deepFiles(p.id)), ...(FOLDER_FILES[ROOT] || [])].forEach(f => {
     const d = f.appProperties && f.appProperties.dtype;
     if (d && T[f.id] !== d) { T[f.id] = d; changed = true; }
   });
   if (changed) LS("cde_types", T);
 }
 
+let lastSync = 0, syncP = null;
 async function refreshExplorer() {
   if (!TOK || !ROOT) return;
+  if (syncP) { try { await syncP; } catch (e) {} }
+  syncP = refreshExplorer2().then(() => { lastSync = Date.now(); });
+  try { await syncP; } finally { syncP = null; }
+}
+// new files you add in Google Drive appear without pressing Sync: when you come back to this tab, and every 60 seconds
+const autoSync = () => { if (TOK && ROOT && !syncP && !document.hidden && Date.now() - lastSync > 25000) refreshExplorer().catch(() => {}); };
+document.addEventListener("visibilitychange", autoSync); window.addEventListener("focus", autoSync); setInterval(autoSync, 60000);
+async function refreshExplorer2() {
   gmsg("Syncing Drive…");
   await gprojects();
-  const nFiles = (FOLDER_FILES[ROOT] || []).length + PROJ.reduce((t, p) => t + (FOLDER_FILES[p.id] || []).length, 0);
+  const nFiles = (FOLDER_FILES[ROOT] || []).length + PROJ.reduce((t, p) => t + deepFiles(p.id).length, 0);
   gmsg(`Drive synced: ${PROJ.length} folder${PROJ.length === 1 ? "" : "s"}, ${nFiles} file${nFiles === 1 ? "" : "s"} in "Drawing Checker"` + (ROOT_IDS.length > 1 ? ` (${ROOT_IDS.length} folders with this name merged)` : "") + ".");
   renderExplorerLists();
 }
@@ -2950,6 +2971,31 @@ function matchesSearchAndFilter(name, isFolder = false, key = null) {
   if (TYPE_FILTER && !isFolder && getType(key || name) !== TYPE_FILTER) return false;
   if (isFolder || FILE_FILTER === "all") return true;
   return fileKind(name) === FILE_FILTER;
+}
+
+const openSet = () => { const o = new Set(); for (let i = CUR; i; i = FPARENT[i]) o.add(i); return o; };
+function kidsHtml(fid, tags) {
+  const open = openSet(), all = SEARCH_QUERY.length > 0;
+  const list = (FOLDER_FILES[fid] || []).filter(f => {
+    const isF = f.mimeType === "application/vnd.google-apps.folder";
+    if (isF) return !SEARCH_QUERY || matchesSearchAndFilter(f.name, true, f.id) || deepFiles(f.id).some(x => matchesSearchAndFilter(x.name, false, x.id));
+    return matchesSearchAndFilter(f.name, false, f.id);
+  });
+  return `<ul class="lst sub">${list.map(f => {
+    const isSubF = f.mimeType === "application/vnd.google-apps.folder", tg = tags[f.id];
+    const isOp = isSubF && (all || open.has(f.id));
+    return `<li>
+      <div class="file-row ${ACTIVE_FILE.id === f.id || (isSubF && f.id === CUR) ? "cur" : ""}" ${isSubF ? `data-folder-id="${f.id}" data-folder-name="${esc(f.name)}"` : `data-open-id="${f.id}" data-open-name="${esc(f.name)}" data-open-link="${esc(f.webViewLink || "")}" data-parent-name="${esc(FNAME[fid] || "Drive")}"`}>
+        <div class="file-row-main">
+          <span>${isSubF ? (isOp ? "📂" : "📁") : fileIcon(f.name)}</span>
+          <span class="file-name-txt">${esc(f.name)}</span>
+          ${!isSubF && getType(f.id) ? `<span class="type-chip">${esc(getType(f.id))}</span>` : ""}
+          ${tg ? `<span class="tag-badge tag-${esc(tg)}">${esc(tg)}</span>` : ""}
+        </div>
+        <button type="button" class="row-dots" data-ctx-type="${isSubF ? "folder" : "file"}" data-ctx-id="${f.id}" data-ctx-name="${esc(f.name)}" data-ctx-link="${esc(f.webViewLink || "")}">⋮</button>
+      </div>${isOp ? kidsHtml(f.id, tags) : ""}
+    </li>`;
+  }).join("") || `<li class="mut" style="padding:2px 6px;">Empty folder</li>`}</ul>`;
 }
 
 function renderExplorerLists() {
@@ -3001,7 +3047,7 @@ function renderExplorerLists() {
   const rootFiles = (FOLDER_FILES[ROOT] || []).filter(f => matchesSearchAndFilter(f.name, false, f.id));
   const folderHtml = PROJ.map(p => {
     const children = (FOLDER_FILES[p.id] || []).filter(f => matchesSearchAndFilter(f.name, f.mimeType === "application/vnd.google-apps.folder", f.id));
-    const isOpen = p.id === CUR || SEARCH_QUERY.length > 0;
+    const isOpen = openSet().has(p.id) || SEARCH_QUERY.length > 0;
     return `
       <li>
         <div class="file-row ${p.id === CUR ? "cur" : ""}" data-folder-id="${p.id}" data-folder-name="${esc(p.name)}">
@@ -3011,21 +3057,7 @@ function renderExplorerLists() {
           </div>
           <button type="button" class="row-dots" data-ctx-type="folder" data-ctx-id="${p.id}" data-ctx-name="${esc(p.name)}">⋮</button>
         </div>
-        ${isOpen ? `<ul class="lst sub">${children.map(f => {
-          const isSubF = f.mimeType === "application/vnd.google-apps.folder";
-          const tg = tags[f.id];
-          return `<li>
-            <div class="file-row ${ACTIVE_FILE.id === f.id ? "cur" : ""}" ${isSubF ? `data-folder-id="${f.id}" data-folder-name="${esc(f.name)}"` : `data-open-id="${f.id}" data-open-name="${esc(f.name)}" data-open-link="${esc(f.webViewLink || "")}" data-parent-name="${esc(p.name)}"`}>
-              <div class="file-row-main">
-                <span>${fileIcon(f.name, isSubF)}</span>
-                <span class="file-name-txt">${esc(f.name)}</span>
-                ${!isSubF && getType(f.id) ? `<span class="type-chip">${esc(getType(f.id))}</span>` : ""}
-                ${tg ? `<span class="tag-badge tag-${esc(tg)}">${esc(tg)}</span>` : ""}
-              </div>
-              <button type="button" class="row-dots" data-ctx-type="${isSubF ? "folder" : "file"}" data-ctx-id="${f.id}" data-ctx-name="${esc(f.name)}" data-ctx-link="${esc(f.webViewLink || "")}">⋮</button>
-            </div>
-          </li>`;
-        }).join("") || `<li class="mut" style="padding:2px 6px;">Empty folder</li>`}</ul>` : ""}
+        ${isOpen ? kidsHtml(p.id, tags) : ""}
       </li>`;
   }).join("");
 
@@ -3202,7 +3234,7 @@ $("#newNoteBtn").onclick = async () => {
   const name = /\.(md|txt)$/i.test(raw) ? raw : raw + ".md";
   const initialText = `# ${name.replace(/\.(md|txt)$/i, "")}\nDate: ${new Date().toLocaleDateString()}\n\n- `;
   const f = new File([initialText], name, { type: "text/markdown" });
-  await openFileObject(f, { folderId: CUR || ROOT, folderName: PROJ.find(x => x.id === CUR)?.name || "Drive Root" });
+  await openFileObject(f, { folderId: CUR || ROOT, folderName: FNAME[CUR] || "Drive Root" });
 };
 
 async function handleBatchUpload(fileList) {
@@ -3210,7 +3242,7 @@ async function handleBatchUpload(fileList) {
   if (!files.length) return;
   if (TOK) {
     const targetFolder = CUR || ROOT;
-    const fName = PROJ.find(x => x.id === CUR)?.name || "Drive Root";
+    const fName = FNAME[CUR] || "Drive Root";
     let first = null;
     for (const f of files) {
       $("#status").textContent = `Uploading ${f.name}…`;
@@ -3675,7 +3707,7 @@ function dashFiles() {
   if (TOK && ROOT) {
     const out = [];
     (FOLDER_FILES[ROOT] || []).filter(isDriveFile).forEach(f => out.push({ id: f.id, name: f.name, folder: "Drive Root" }));
-    PROJ.forEach(p => (FOLDER_FILES[p.id] || []).filter(isDriveFile).forEach(f => out.push({ id: f.id, name: f.name, folder: p.name })));
+    PROJ.forEach(p => deepFiles(p.id).filter(isDriveFile).forEach(f => out.push({ id: f.id, name: f.name, folder: p.name })));
     return out;
   }
   return (LS("cde_recent") || []).map(r => ({ id: r.id, name: r.name, folder: r.folderName || "Local" }));
@@ -3729,7 +3761,7 @@ function renderDashboard() {
     : `<p class="dash-empty">No recent files yet. Upload or open a file to start.</p>`);
 
   if (conn) {
-    const rows = PROJ.map(p => ({ name: p.name, n: (FOLDER_FILES[p.id] || []).filter(isDriveFile).length }));
+    const rows = PROJ.map(p => ({ name: p.name, n: deepFiles(p.id).filter(isDriveFile).length }));
     const rootN = (FOLDER_FILES[ROOT] || []).length;
     if (rootN) rows.push({ name: "Loose files (root)", n: rootN });
     rows.sort((a, b) => b.n - a.n);
