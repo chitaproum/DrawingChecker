@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Project Timeline &amp; Gantt Schedule Builder</title>
+<style>
+:root{--bg:#f1f5f9;--dot:rgba(148,163,184,.1);--panel:#fff;--soft:#f8fafc;--line:#e2e8f0;--line2:#cbd5e1;--ink:#0f172a;--text:#334155;--mute:#64748b;--btn:#0f172a;--btnink:#fff;--teal:#0f766e;--teals:#e6f4f2;--bad:#be123c;--grid:#edf1f6;
+--sans:Inter,"Segoe UI",system-ui,-apple-system,Arial,"Noto Sans Khmer","Khmer UI","Leelawadee UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;color-scheme:light}
+html.dark{--bg:#020617;--dot:rgba(148,163,184,.06);--panel:#0f172a;--soft:#131d33;--line:#1e293b;--line2:#334155;--ink:#f1f5f9;--text:#cbd5e1;--mute:#94a3b8;--btn:#f1f5f9;--btnink:#0f172a;--teal:#2dd4bf;--teals:#0f2f33;--bad:#fb7185;--grid:#1a2540;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;padding:20px;font:13px/1.45 var(--sans);color:var(--text);background-color:var(--bg);background-image:linear-gradient(to right,var(--dot) 1px,transparent 1px),linear-gradient(to bottom,var(--dot) 1px,transparent 1px);background-size:24px 24px;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}h1,h2,p{margin:0}
+:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.wrap{max-width:1600px;margin:0 auto;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.bar1,.bar2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px}
+.bar2{border-top:1px solid var(--line)}
+.brand{display:flex;gap:10px;align-items:center;margin-right:auto}
+.brand i{width:10px;height:10px;border-radius:2px;background:var(--ink)}
+.brand h1{font-size:14px;font-weight:600;color:var(--ink)}
+.sp{flex:1}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line2);background:var(--panel);border-radius:8px;padding:6px 11px;font-size:12px;font-weight:500;color:var(--text);white-space:nowrap;min-height:32px}
+.b:hover{background:var(--soft);border-color:var(--mute)}.b:disabled{opacity:.4;cursor:default}
+.b.pri{background:var(--btn);color:var(--btnink);border-color:var(--btn)}.b.pri:hover{opacity:.88}
+.b.on{background:var(--teals);border-color:var(--teal);color:var(--teal)}
+.b.dng:hover{color:var(--bad);border-color:var(--bad)}
+.b i{width:8px;height:8px;background:var(--teal);transform:rotate(45deg)}
+.ctl{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--soft);border-radius:8px;min-height:32px;padding:0 10px;font-size:12px;color:var(--mute)}
+.ctl input,.ctl select{border:0;background:transparent;color:var(--ink);font-size:12px;outline-offset:3px}
+.ctl select option{background:var(--panel);color:var(--ink)}
+.ctl.wc{padding-right:0;overflow:hidden}.ctl.wc button{border:0;background:none;width:28px;height:30px;font-size:15px;color:var(--text)}.ctl.wc button:hover{background:var(--line)}
+.ctl.wc input{width:34px;text-align:center;font-weight:600;-moz-appearance:textfield}
+.ctl.join{padding:0;background:var(--panel);overflow:hidden}.ctl.join button{border:0;background:none;padding:0 2px 0 11px;height:30px;font-weight:500;color:var(--text)}.ctl.join button:hover{color:var(--teal)}.ctl.join select{max-width:190px;padding:0 6px 0 2px;height:30px}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield}
+.opts{border-top:1px solid var(--line);padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px 26px;background:var(--soft);border-radius:0 0 12px 12px}
+.opts h2,.set h2{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:7px}
+.ck{display:flex;gap:7px;align-items:center;font-size:12.5px;padding:2.5px 0;cursor:pointer}.ck input{accent-color:var(--teal);width:14px;height:14px;margin:0;flex:none}
+.f{display:grid;gap:3px;font-size:11.5px;color:var(--mute);margin-bottom:8px}.f select,.f input{border:1px solid var(--line2);background:var(--panel);color:var(--ink);border-radius:7px;padding:6px 8px;font-size:12.5px;width:100%}
+.hint{font-size:11.5px;color:var(--mute)}
+/* sheet head */
+.head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:15px 20px;border-bottom:1px solid var(--line);background:var(--soft);border-radius:12px 12px 0 0}
+.head .t{flex:1 1 420px;min-width:0;display:grid;gap:3px}
+.head img{max-height:48px;max-width:130px;object-fit:contain}
+.in{border:0;border-bottom:1px solid transparent;background:transparent;padding:1px 2px;width:100%;min-width:0;color:var(--text);border-radius:2px}
+.in:hover{border-bottom-color:var(--line2)}.in:focus{outline:none;border-bottom-color:var(--teal)}
+.in.ttl{font-size:18px;font-weight:600;color:var(--ink)}.in.sub{font-size:12.5px;color:var(--mute)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--mute);align-items:center}
+.meta label{display:flex;align-items:center;gap:5px}.meta .in{color:var(--ink);font-weight:500;font-size:12px}
+.sum{font-size:12px;color:var(--mute);text-align:right}.sum b{display:block;color:var(--ink);font-weight:600;font-size:13px}
+/* gantt */
+.gs{overflow-x:auto}
+.g{--lw:540px;--w:16;--cw:40px;min-width:calc(var(--lw) + var(--w)*var(--cw))}
+.r{display:grid;grid-template-columns:var(--lw) minmax(0,1fr);border-bottom:1px solid var(--line);position:relative}
+.l{display:grid;grid-template-columns:var(--cols);align-items:center;gap:4px;padding:0 6px 0 8px;background:var(--panel);position:sticky;left:0;z-index:4;border-right:1px solid var(--line2);min-height:38px}
+.r.main .l,.r.hd .l{background:var(--soft)}
+.r.hd .l{font-size:11.5px;color:var(--mute);align-items:end;padding-bottom:6px}.r.hd .l span{text-align:center}.r.hd .l span:nth-child(2){text-align:left}
+.r.sel .l{box-shadow:inset 3px 0 0 var(--teal)}
+.r.drop::before{content:"";position:absolute;inset:-2px 0 auto;height:3px;background:var(--teal);z-index:6}
+.no{border:0;background:none;padding:6px 0;font:11px var(--mono);color:var(--mute);cursor:grab;touch-action:none;text-align:left;user-select:none}.no:hover{color:var(--teal)}.main .no{color:var(--ink);font-weight:600}
+.l input,.l select{border:1px solid transparent;background:transparent;border-radius:5px;height:28px;width:100%;min-width:0;padding:0 5px;font-size:12.5px;color:var(--ink)}
+.l input:hover,.l select:hover{border-color:var(--line2)}.l input:focus,.l select:focus{outline:none;border-color:var(--teal);background:var(--panel)}
+.l select{font-size:12px;padding:0 1px;color:var(--text)}.l select option{background:var(--panel)}
+.l .n{text-align:center;background:var(--soft);border-color:var(--line)}.main .l .n{background:var(--panel)}
+.l .n:disabled{background:none;border-color:transparent;color:var(--mute);-webkit-text-fill-color:var(--mute)}
+.flow .l{position:static}.main [data-f=name]{font-weight:600}.kid [data-f=name]{margin-left:10px;width:calc(100% - 10px)}
+.ro{font-size:11.5px;color:var(--mute);text-align:center;white-space:nowrap}
+.span{border:1px solid var(--line2);background:var(--panel);border-radius:5px;font-size:11px;height:24px;color:var(--mute)}.span:hover{color:var(--teal);border-color:var(--teal)}
+.ac{display:flex;justify-content:flex-end}.ac button{border:0;background:none;width:22px;height:26px;border-radius:4px;color:var(--mute);font-size:14px;line-height:1;padding:0}.ac button:hover{background:var(--line);color:var(--ink)}.ac button[data-a=del]:hover{color:var(--bad)}
+.c{position:relative;background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px);background-size:calc(100%/var(--w)) 100%;cursor:pointer;min-height:38px}
+.main .c{background-color:var(--soft)}
+.hd .c{cursor:default;background:var(--soft);display:grid;grid-template-rows:auto 1fr}
+.mo{display:flex;border-bottom:1px solid var(--line);font-size:11px;font-weight:600;color:var(--text)}.mo span{padding:3px 5px;border-left:1px solid var(--line2);overflow:hidden;white-space:nowrap;min-width:0}
+.wk{display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr))}.wk span{border-left:1px solid var(--line);text-align:center;font:600 10.5px/1.25 var(--mono);color:var(--text);padding:5px 0;overflow:hidden;white-space:nowrap}.wk small{display:block;font-weight:400;font-size:9.5px;color:var(--mute)}
+.bar{position:absolute;top:50%;height:21px;margin-top:-10.5px;border-radius:3px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;font:500 10.5px var(--mono);z-index:2;user-select:none}
+.bar:active{cursor:grabbing}.bar>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 7px;position:relative}
+.bar u{position:absolute;left:0;bottom:0;height:4px;background:#5eead4;border-radius:0 0 0 3px}
+.bar.mn{height:14px;margin-top:-7px;border-top:3px solid var(--ink);border-radius:1px;background:color-mix(in srgb,var(--ink) 14%,transparent);color:var(--ink);justify-content:flex-end;font-size:10px}
+.bar em{position:absolute;top:-4px;bottom:-4px;width:9px;cursor:ew-resize;touch-action:none}.bar em.e{right:-3px}.bar em.s{left:-3px}
+.ms{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;cursor:grab;touch-action:none;z-index:2;display:grid;place-items:center}.ms i{width:12px;height:12px;transform:rotate(45deg);border:1px solid var(--panel)}
+.out{position:absolute;top:50%;transform:translateY(-50%);font-size:11px;color:var(--text);white-space:nowrap;pointer-events:none;z-index:1}
+.td{position:absolute;top:0;bottom:0;width:2px;background:#c2410c;pointer-events:none;z-index:1}
+.empty{padding:44px 20px;text-align:center;color:var(--mute)}.empty b{display:block;color:var(--ink);margin-bottom:3px}
+/* footer */
+.foot{background:var(--soft);padding:14px 20px;border-radius:0 0 12px 12px;display:grid;gap:12px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12px}
+.leg label{display:inline-flex;align-items:center;gap:5px}.leg input[type=color]{width:24px;height:18px;padding:0;border:1px solid var(--line2);border-radius:4px;background:none;cursor:pointer}.leg .in{width:auto;field-sizing:content;min-width:60px}
+.note{display:flex;gap:8px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-bottom:7px}
+.note .in:first-child{width:130px;flex:none;font-weight:600;color:var(--ink);font-size:12.5px}.note textarea{resize:none;overflow:hidden;font-size:12.5px;line-height:1.5}.note button{border:0;background:none;color:var(--mute);font-size:15px;padding:0 4px}.note button:hover{color:var(--bad)}
+.sign{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));max-width:720px;border:1px solid var(--line2);border-radius:8px;background:var(--panel)}.sign label{padding:8px 11px;font-size:11.5px;color:var(--mute);border-right:1px solid var(--line)}.sign label:last-child{border:0}.sign .in{display:block;margin-top:5px;color:var(--ink);font-weight:500}
+.end{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* preview */
+dialog{border:1px solid var(--line2);border-radius:14px;background:var(--panel);color:var(--text);padding:0;width:min(1500px,96vw);height:94vh;max-width:none;max-height:none;overflow:hidden}
+dialog[open]{display:grid;grid-template-columns:232px minmax(0,1fr)}dialog::backdrop{background:rgba(2,6,23,.55)}
+.set{padding:16px;border-right:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;gap:2px}.set .b{width:100%;margin-bottom:7px}.set hr{border:0;border-top:1px solid var(--line);width:100%;margin:10px 0}
+.pv{background:var(--bg);overflow:auto;padding:18px;display:grid;gap:16px;align-content:start;grid-template-columns:minmax(0,1fr)}.pv div{background:#fff;box-shadow:0 1px 3px rgba(2,6,23,.2),0 8px 26px rgba(2,6,23,.12);margin:0 auto;width:100%}.pv svg{display:block;width:100%;height:auto}
+.toast{position:fixed;right:18px;bottom:18px;background:var(--btn);color:var(--btnink);padding:10px 14px;border-radius:9px;font-size:12.5px;z-index:90;display:flex;gap:12px;max-width:min(430px,90vw);box-shadow:0 8px 24px rgba(2,6,23,.3);border:0;margin:0;inset:auto 18px 18px auto}.toast button{border:0;background:none;text-decoration:underline;font-weight:600;padding:0}
+#print{display:none}
+@media (max-width:900px){.sign{grid-template-columns:1fr}.leg .in{field-sizing:fixed;width:130px}.ctl{max-width:100%}.ctl select{min-width:0;flex:1}.l{position:static!important}html,body{overflow-x:clip}body{padding:10px}.l{position:static}.sum{text-align:left}dialog[open]{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow:auto}.set{border-right:0;border-bottom:1px solid var(--line)}}
+@media print{html,body{background:#fff!important;padding:0;min-height:0}body>*:not(#print){display:none!important}#print{display:block}#print svg{display:block;break-after:page;break-inside:avoid}#print svg:last-child{break-after:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="card">
+    <div class="bar1">
+      <div class="brand"><i></i><h1>Project Timeline &amp; Gantt Builder</h1></div>
+      <label class="ctl">Start <input type="date" id="start"></label>
+      <div class="ctl wc">Weeks <button id="wDec" aria-label="Fewer weeks">−</button><input id="weeks" type="number" min="1" max="156" aria-label="Total weeks"><button id="wInc" aria-label="More weeks">+</button></div>
+      <button class="b" id="undo" title="Ctrl+Z">Undo</button><button class="b" id="redo" title="Ctrl+Y">Redo</button>
+      <button class="b" id="open">Open</button><button class="b" id="save" title="Ctrl+S">Save</button>
+      <button class="b" id="theme">Dark</button>
+      <button class="b pri" id="prev">Preview &amp; export</button>
+    </div>
+    <div class="bar2">
+      <button class="b pri" data-add="main">+ Add Main Task</button>
+      <div class="ctl join"><button id="addSub">+ Add Sub-Task</button> to <select id="parent" aria-label="Main Task for new rows"></select></div>
+      <button class="b" data-add="ms"><i></i>Add Milestone</button>
+      <button class="b" data-add="note">+ Add Text / Note</button>
+      <span class="sp"></span>
+      <label class="ctl">Project type <select id="tpl"></select></label>
+      <button class="b" id="optBtn" aria-expanded="false">Options</button>
+      <button class="b dng" id="clear">Clear All</button>
+    </div>
+    <div class="opts" id="opts" hidden>
+      <div><h2>Columns</h2>
+        <label class="ck"><input type="checkbox" data-o="end">End week</label><label class="ck"><input type="checkbox" data-o="dates">Calendar dates</label>
+        <label class="ck"><input type="checkbox" data-o="who">Responsible person</label><label class="ck"><input type="checkbox" data-o="pct">Progress %</label></div>
+      <div><h2>Timeline</h2>
+        <label class="ck"><input type="checkbox" data-o="wdates">Week dates in heading</label><label class="ck"><input type="checkbox" data-o="months">Month row in heading</label><label class="ck"><input type="checkbox" data-o="today">Today line</label>
+        <label class="ck"><input type="checkbox" data-o="push">Move later tasks when one changes</label></div>
+      <div><h2>Bars</h2>
+        <label class="f">Text on bars<select data-o="label"><option value="dur">Number of weeks</option><option value="name">Task name</option><option value="who">Responsible person</option><option value="pct">Progress %</option><option value="">None</option></select></label>
+        <label class="f">Colour set<select id="pal"></select></label></div>
+      <div><h2>Sheet</h2>
+        <label class="ck"><input type="checkbox" data-o="sign">Signature boxes</label>
+        <div style="display:flex;gap:7px;margin:8px 0"><button class="b" id="logoAdd">Add logo</button><button class="b" id="logoDel">Remove logo</button></div>
+        <p class="hint">Change bar names and colours directly in the legend under the timeline.</p></div>
+    </div>
+  </header>
+
+  <main class="card">
+    <div class="head">
+      <img id="logo" alt="Company logo" hidden>
+      <div class="t">
+        <input class="in ttl" data-d="title" aria-label="Project title">
+        <input class="in sub" data-d="sub" aria-label="Client, location and scope">
+        <div class="meta"><label>Doc no. <input class="in" data-d="ref" style="width:110px"></label><label>Rev. <input class="in" data-d="rev" style="width:44px"></label><label>Issue date <input class="in" type="date" data-d="date" style="width:124px"></label></div>
+      </div>
+      <div class="sum" id="sum"></div>
+    </div>
+    <div class="gs"><div class="g" id="g"><div class="r hd" id="hd"></div><div id="rows"></div><div class="empty" id="empty"><b>No tasks yet</b>Add a Main Task, or choose a project type to start from.</div></div></div>
+    <div class="foot">
+      <div class="leg" id="leg"></div>
+      <div id="notes"></div>
+      <div class="sign" id="sign"><label>Prepared by<input class="in" data-d="prepared"></label><label>Checked by<input class="in" data-d="checked"></label><label>Approved by<input class="in" data-d="approved"></label></div>
+    </div>
+  </main>
+
+  <div class="end">
+    <p class="hint" style="flex:1 1 320px">Drag a bar to move it, or drag its ends to change the weeks. Drag a row number to reorder. Dragging a Main Task moves everything under it.</p>
+    <button class="b" data-x="md">Copy Markdown</button><button class="b" data-x="ccsv">Copy CSV (Excel)</button><button class="b" data-x="html">Copy HTML table</button>
+    <button class="b" data-x="png">PNG image</button><button class="b pri" data-x="pdf">PDF file</button>
+  </div>
+</div>
+
+<dialog id="dlg" aria-label="Preview and export">
+  <div class="set">
+    <h2>Paper</h2>
+    <label class="f">Size<select data-o="paper"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>Letter</option><option>Tabloid</option></select></label>
+    <label class="f">Direction<select data-o="orient"><option value="l">Landscape</option><option value="p">Portrait</option></select></label>
+    <label class="f">Text size<select data-o="text"><option value="0.85">Small</option><option value="1">Normal</option><option value="1.2">Large</option></select></label>
+    <label class="f">Image quality<select data-o="dpi"><option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300">300 dpi</option></select></label>
+    <p class="hint" id="pgs"></p><hr>
+    <button class="b pri" data-x="pdf">PDF file</button><button class="b" data-x="png">PNG image</button><button class="b" data-x="jpg">JPG image</button><button class="b" data-x="clip">Copy image</button><button class="b" data-x="svg">SVG drawing</button><button class="b" data-x="csv">Excel table (CSV)</button><button class="b" data-x="print">Print</button>
+    <hr><button class="b" id="close">Back to editing</button>
+  </div>
+  <div class="pv" id="pv"></div>
+</dialog>
+<input type="file" id="fOpen" accept=".json,application/json" hidden><input type="file" id="fLogo" accept="image/png,image/jpeg,image/webp" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite" popover="manual" hidden><span></span><button hidden>Undo</button></div>
+<div id="print" aria-hidden="true"></div>
+
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), pad2 = n => String(n).padStart(2, '0'), MAXW = 156;
+let uid = 0; const nid = () => 't' + Date.now().toString(36) + (uid++).toString(36);
+const iso2n = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5) : null; };
+const ymd = n => { const d = new Date(n * 864e5); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]; };
+const n2iso = n => { const [y, m, d] = ymd(n); return y + '-' + pad2(m + 1) + '-' + pad2(d); };
+const dow = n => (((n + 3) % 7) + 7) % 7; // 0 = Monday
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const todayN = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+
+const FF = 'Arial, Helvetica, "Noto Sans Khmer", "Khmer UI", "Khmer OS", "Leelawadee UI", Thonburi, sans-serif', FA = FF.replace(/"/g, "'");
+const mctx = document.createElement('canvas').getContext('2d');
+const tw = (s, fs, w) => { mctx.font = (w || 400) + ' 100px ' + FF; return mctx.measureText(s).width * fs / 100; };
+function fit(s, w, fs, wt) { s = String(s == null ? '' : s); if (tw(s, fs, wt) <= w) return s; const c = Array.from(s); let a = 0, b = c.length; while (a < b) { const m = (a + b + 1) >> 1; if (tw(c.slice(0, m).join('').trimEnd() + '…', fs, wt) <= w) a = m; else b = m - 1; } return a ? c.slice(0, a).join('').trimEnd() + '…' : ''; }
+const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
+function wrap(s, w, fs, first, wt) {
+  const out = []; let line = '', room = w - (first || 0);
+  const push = t => { out.push(t.trimEnd()); line = ''; room = w; };
+  String(s).split(/(?<=\s)/).forEach(tok => {
+    if (tw(line + tok.trimEnd(), fs, wt) <= room) { line += tok; return; }
+    if (line) push(line);
+    if (tw(tok.trimEnd(), fs, wt) <= room) { line = tok; return; }
+    (seg ? Array.from(seg.segment(tok), x => x.segment) : Array.from(tok)).forEach(g => { if (line && tw(line + g, fs, wt) > room) push(line); line += g; });
+  });
+  if (line || !out.length) out.push(line.trimEnd());
+  return out;
+}
+const T = (x, y, s, fs, o) => { o = o || {}; return '<text x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" font-size="' + fs.toFixed(2) + '"' + (o.w ? ' font-weight="' + o.w + '"' : '') + (o.a ? ' text-anchor="' + o.a + '"' : '') + ' fill="' + (o.c || '#334155') + '">' + esc(s) + '</text>'; };
+const R = (x, y, w, h, f, ex) => '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + Math.max(0, w).toFixed(2) + '" height="' + Math.max(0, h).toFixed(2) + '" fill="' + f + '" ' + (ex || '') + '/>';
+const L = (x1, y1, x2, y2, c, sw, ex) => '<line x1="' + x1.toFixed(2) + '" y1="' + y1.toFixed(2) + '" x2="' + x2.toFixed(2) + '" y2="' + y2.toFixed(2) + '" stroke="' + c + '" stroke-width="' + (sw || 1) + '" ' + (ex || '') + '/>';
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const lum = h => { const [r, g, b] = rgb(h); return (r * .3 + g * .59 + b * .11) / 255; };
+
+
+/* ---------- bar types ---------- */
+const KINDS = ['work', 'review', 'permit', 'site', 'other', 'ms'], HATCH = { review: 1, permit: 1 };
+const TYPE0 = { work: ['Primary Work', '#1e293b'], review: ['Review / Approval', '#cbd5e1'], permit: ['Authority / Permit', '#f2d08a'], site: ['Survey / Site Work', '#5b8fa8'], other: ['Support / Other', '#94a3b8'], ms: ['Milestone / Sign-Off', '#0f766e'] };
+const PALS = { 'Slate and teal': ['#1e293b', '#cbd5e1', '#f2d08a', '#5b8fa8', '#94a3b8', '#0f766e'], 'Blueprint blue': ['#1d4ed8', '#cfdcf5', '#f3cf8e', '#3b9aa8', '#93b4ea', '#c2410c'], 'Forest': ['#2f5d46', '#d3e0d6', '#ecd08a', '#7d8f3a', '#93b09f', '#8a3b12'], 'Terracotta': ['#8c3b22', '#ead6cb', '#f0cf7d', '#6d7f86', '#c79a86', '#1f4e5f'], 'Black and white': ['#262626', '#e0e0e0', '#bdbdbd', '#5f5f5f', '#8c8c8c', '#000000'] };
+
+/* ---------- project types: [task, responsible, weeks in concept, schematic, detailed, construction drawings] ---------- */
+const TP = {
+  sample: { n: 'General project (sample)', flow: [['M', 'Phase 1: Planning & Preparation'], ['work', 'Kickoff, Requirements & Initial Draft', 1, 4], ['review', 'Stakeholder Review & Feedback', 5, 2], ['ms', 'Phase 1 Sign-Off', 6], ['M', 'Phase 2: Execution & Final Delivery'], ['work', 'Core Production & Deliverables', 7, 5], ['review', 'Final Verification & Approval', 12, 2], ['ms', 'Final Project Handover', 14]] },
+  steps: { n: 'Design procedure (6 stages, 16 steps)', flow: [['M', 'Stage 1: Pre-Design'], ['work', 'Basic Input', 1, 1, 'Top management'], ['work', 'Collect Necessary Information', 1, 1, 'Design manager'], ['work', 'Design Brief', 2, 1, 'Design manager'], ['work', 'Propose Pre-Design', 3, 2, 'Design team'], ['review', 'Review & Client Approval (Pre-Design)', 5, 1, 'Client'], ['ms', 'Agreement / Contract Signed', 6, 0, 'Top management'],
+    ['M', 'Stage 2: Concept Design'], ['work', 'Propose Concepts', 7, 2, 'Designer'], ['review', 'Review & Client Approval (Concept Design)', 9, 1, 'Client'], ['M', 'Stage 3: Schematic Design'], ['work', 'Schematic Design', 10, 3, 'Designer'], ['review', 'Review & Client Approval (Schematic Design)', 13, 1, 'Client'], ['M', 'Stage 4: Design Development'], ['work', 'Detailed Design', 14, 4, 'Designer'], ['review', 'Review & Client Approval (Design Development)', 18, 2, 'Client'],
+    ['M', 'Stage 5: Design For Construction'], ['work', 'Design For Construction (DFC)', 20, 4, 'Designer'], ['review', 'Review & Client Approval (Design For Construction)', 24, 2, 'Client'], ['M', 'Stage 6: Document Hand Over'], ['work', 'Design Transfer', 26, 1, 'Document controller'], ['ms', 'Archive & End', 27, 0, 'IT Manager']] },
+  building: { n: 'Building design', site: [['Topographic survey', 1], ['Soil investigation', 3]], permit: ['Building permit', 4], d: [['Architectural drawings', 'Architect', 2, 3, 4, 3], ['Structural design', 'Structural engineer', 1, 2, 4, 3], ['MEP design', 'MEP engineer', 1, 2, 4, 3], ['Specifications and BOQ', 'Quantity surveyor', 0, 1, 2, 2]] },
+  structural: { n: 'Structural design', site: [['Soil investigation', 3]], d: [['Framing plans and structural system', 'Structural engineer', 2, 2, 2, 2], ['Foundation design', 'Structural engineer', 0, 2, 3, 2], ['Superstructure analysis and design', 'Structural engineer', 0, 2, 3, 2], ['Reinforcement and connection details', 'Structural engineer', 0, 0, 3, 3], ['Calculation notes', 'Structural engineer', 0, 1, 2, 1]] },
+  mep: { n: 'MEP design', site: [['Utility connection survey', 1]], permit: ['Utility authority approval', 3], d: [['Electrical power and lighting', 'Electrical engineer', 1, 2, 3, 2], ['HVAC and ventilation', 'Mechanical engineer', 1, 2, 3, 2], ['Plumbing and drainage', 'Plumbing engineer', 1, 2, 2, 2], ['Fire protection and alarm', 'Fire engineer', 0, 1, 2, 2], ['Combined services coordination', 'BIM coordinator', 0, 0, 2, 2]] },
+  interior: { n: 'Interior fit-out design', site: [['Site measurement', 1]], d: [['Space planning and mood boards', 'Interior designer', 2, 1, 0, 0], ['3D perspectives', '3D visualiser', 1, 2, 1, 0], ['Ceiling, floor and wall drawings', 'Interior designer', 0, 2, 2, 2], ['Joinery and furniture details', 'Interior designer', 0, 0, 2, 2], ['Finishes and FF&E schedule', 'Interior designer', 0, 1, 2, 1]] },
+  factory: { n: 'Factory or warehouse design', site: [['Topographic survey', 1], ['Soil investigation', 2]], permit: ['Factory building permit', 4], d: [['Master layout and process flow', 'Architect', 2, 1, 1, 1], ['Steel frame design', 'Structural engineer', 1, 2, 3, 3], ['Foundation and ground slab', 'Structural engineer', 0, 2, 3, 2], ['Roof and wall cladding', 'Architect', 0, 1, 2, 2], ['Power, fire and utility systems', 'MEP engineer', 0, 2, 3, 2]] },
+  road: { n: 'Road design', site: [['Topographic survey', 2], ['Traffic survey', 2], ['Subgrade and CBR testing', 2]], permit: ['Right-of-way approval', 4], d: [['Alignment and profile', 'Highway engineer', 2, 2, 3, 2], ['Cross sections', 'Highway engineer', 1, 2, 3, 2], ['Pavement design', 'Pavement engineer', 0, 1, 2, 1], ['Drainage design', 'Hydraulic engineer', 0, 2, 3, 2], ['Signs, markings and safety', 'Traffic engineer', 0, 0, 2, 2]] },
+  bridge: { n: 'Bridge design', site: [['Topographic and river bed survey', 2], ['Borehole investigation', 3], ['Hydrology study', 2]], permit: ['Authority approval', 4], d: [['Bridge type and span arrangement', 'Bridge engineer', 2, 1, 0, 0], ['Superstructure design', 'Bridge engineer', 0, 3, 4, 3], ['Piers and abutments', 'Bridge engineer', 0, 2, 4, 3], ['Pile foundation design', 'Geotechnical engineer', 0, 2, 3, 2], ['Approach road and protection works', 'Civil engineer', 0, 1, 2, 2]] },
+  water: { n: 'Water supply or wastewater design', site: [['Topographic and utility survey', 2], ['Water quality and flow data', 2]], permit: ['Environmental approval', 4], d: [['Process design', 'Process engineer', 2, 2, 3, 1], ['Pipe network and hydraulics', 'Hydraulic engineer', 1, 2, 3, 2], ['Tanks and structures', 'Structural engineer', 0, 2, 3, 3], ['Pumps, electrical and control', 'MEP engineer', 0, 1, 3, 2]] },
+  landscape: { n: 'Master plan and landscape design', site: [['Site analysis and survey', 2]], d: [['Land use and master plan', 'Planner', 3, 2, 1, 0], ['Hardscape drawings', 'Landscape architect', 0, 2, 3, 2], ['Planting plan', 'Landscape architect', 0, 2, 2, 2], ['Grading and drainage', 'Civil engineer', 0, 2, 2, 2], ['Irrigation and lighting', 'MEP engineer', 0, 0, 2, 2]] },
+  renovation: { n: 'Renovation or extension design', site: [['As-built measurement', 2], ['Existing structure assessment', 2]], permit: ['Renovation permit', 3], d: [['Demolition and phasing plan', 'Architect', 0, 1, 2, 1], ['Architectural drawings', 'Architect', 2, 2, 3, 2], ['Structural strengthening', 'Structural engineer', 0, 2, 3, 2], ['MEP modification', 'MEP engineer', 0, 2, 2, 2]] },
+  shop: { n: 'Shop drawings', flow: [['M', 'Preparation'], ['work', 'Receive construction drawings', 1, 1, 'Document controller'], ['site', 'Site measurement and verification', 1, 1, 'Site engineer'], ['M', 'Shop Drawing Production'], ['work', 'Shop drawings and bar schedules', 2, 3, 'Draftsman'], ['other', 'Internal check', 5, 1, 'Senior engineer'], ['M', 'Submission and Approval'], ['review', 'Consultant review (first submission)', 6, 2, 'Consultant'], ['work', 'Revise to comments', 8, 1, 'Draftsman'], ['review', 'Consultant review (resubmission)', 9, 1, 'Consultant'], ['ms', 'Approved for construction', 9, 0, 'Consultant']] },
+  db: { n: 'Design and build', flow: [['M', 'Design'], ['site', 'Site survey and soil investigation', 1, 3, 'Civil engineer'], ['work', 'Concept and detailed design', 2, 8, 'Design team'], ['review', 'Client review and approval', 10, 2, 'Client'], ['permit', 'Building permit', 10, 4, 'Design manager'], ['M', 'Procurement'], ['work', 'Tender and subcontract award', 10, 4, 'Quantity surveyor'], ['work', 'Long-lead material orders', 12, 6, 'Procurement'], ['M', 'Construction'], ['ms', 'Construction start', 14, 0, 'Project manager'], ['site', 'Site preparation and foundations', 14, 6, 'Site engineer'], ['site', 'Structure', 19, 10, 'Site engineer'], ['site', 'Envelope and MEP installation', 26, 10, 'Site engineer'], ['site', 'Finishes', 32, 8, 'Site engineer'], ['M', 'Completion'], ['work', 'Testing and commissioning', 39, 2, 'MEP engineer'], ['review', 'Inspection and defect correction', 40, 2, 'Client'], ['ms', 'Project handover', 41, 0, 'Project manager']] }
+};
+const mk = o => Object.assign({ id: nid(), type: 'sub', name: '', s: 1, d: 2, k: 'work', who: '', pct: 0, auto: true }, o);
+function build(key) {
+  const X = TP[key], out = [], M = n => out.push(mk({ type: 'main', name: n })), A = (k, n, s, d, w) => out.push(mk(k === 'ms' ? { type: 'ms', k: 'ms', name: n, s, d: 1, who: w || '' } : { k, name: n, s, d, who: w || '' }));
+  if (X.flow) { X.flow.forEach(f => f[0] === 'M' ? M(f[1]) : A(f[0], f[1], f[2], f[3], f[4])); return out; }
+  M('Stage 1: Pre-Design'); A('work', 'Basic input and design brief', 1, 2, 'Design manager'); let e = 2;
+  (X.site || []).forEach(s => { A('site', s[0], 1, s[1], 'Survey team'); e = Math.max(e, s[1]); });
+  A('review', 'Client approval of design brief', e + 1, 1, 'Client'); A('ms', 'Contract signed', e + 1, 0, 'Client'); let w = e + 2;
+  [['Stage 2: Concept Design', 2, 1, 'Concept'], ['Stage 3: Schematic Design', 3, 1, 'Schematic design'], ['Stage 4: Design Development', 4, 2, 'Detailed design'], ['Stage 5: Design For Construction', 5, 1, 'Construction documents']].forEach(p => {
+    M(p[0]); let end = w; X.d.filter(d => d[p[1]]).forEach((d, i) => { const s = w + (i ? 1 : 0); A('work', d[0], s, d[p[1]], d[1]); end = Math.max(end, s + d[p[1]]); });
+    A('review', 'Client review and approval', end, p[2], 'Client'); if (p[1] === 4 && X.permit) A('permit', X.permit[0], end, X.permit[1], 'Design manager'); w = end + p[2]; A('ms', p[3] + ' approved', w - 1, 0, 'Client');
+  });
+  M('Stage 6: Document Hand Over'); A('work', 'Design transfer and archive', w, 1, 'Document controller'); A('ms', 'Design complete', w, 0, 'Design manager'); return out;
+}
+
+/* ---------- document ---------- */
+const DESIGN_NOTES = [['Scope Note:', 'This timeline covers scheduled planning, documentation, and deliverable phases only; external or downstream execution activities are excluded unless explicitly listed.'], ['Assumptions:', 'Target week durations assume timely stakeholder review and sign-off within allocated review windows.']];
+const notes0 = () => DESIGN_NOTES.map(n => ({ id: nid(), label: n[0], text: n[1] }));
+const blank = () => ({ v: 2, ref: 'SCH-001', rev: '0', date: n2iso(todayN()), title: 'Project Master Timeline & Deliverable Schedule', sub: 'Client / Organization Name • General Project Scope & Milestone Plan', prepared: '', checked: '', approved: '', logo: '', start: n2iso(todayN()), weeks: 16, tpl: 'sample', tasks: [], notes: notes0(), types: JSON.parse(JSON.stringify(TYPE0)),
+  o: { end: false, dates: false, who: false, pct: false, wdates: true, months: true, today: false, push: false, label: 'dur', sign: false, paper: 'A3', orient: 'l', text: '1', dpi: '200' } });
+const PAPER = { A4: [595.28, 841.89], A3: [841.89, 1190.55], A2: [1190.55, 1683.78], A1: [1683.78, 2383.94], Letter: [612, 792], Tabloid: [792, 1224] }, SC = { A4: .78, Letter: .78, A3: 1, Tabloid: 1, A2: 1.3, A1: 1.75 };
+function normal(d) {
+  if (!d || !Array.isArray(d.tasks)) throw new Error('not a schedule');
+  const o = blank(), str = v => v == null || typeof v === 'object' ? '' : String(v), int = (v, a, b) => clamp(Math.round(+v) || a, a, b), seen = {};
+  ['ref', 'rev', 'date', 'title', 'sub', 'prepared', 'checked', 'approved'].forEach(k => { if (d[k] !== undefined) o[k] = str(d[k]); });
+  if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]*$/.test(str(d.logo))) o.logo = d.logo;
+  if (iso2n(d.start) != null) o.start = d.start; o.weeks = int(d.weeks, 1, MAXW); o.tpl = TP[d.tpl] ? d.tpl : 'sample';
+  KINDS.forEach(k => { const t = d.types && d.types[k]; if (Array.isArray(t)) { o.types[k][0] = str(t[0]); if (/^#[0-9a-f]{6}$/i.test(t[1])) o.types[k][1] = t[1]; } });
+  Object.keys(o.o).forEach(k => { const v = d.o && d.o[k]; if (v !== undefined) o.o[k] = typeof o.o[k] === 'boolean' ? !!v : str(v); });
+  if (!PAPER[o.o.paper]) o.o.paper = 'A3'; if (!(+o.o.text >= .5 && +o.o.text <= 2)) o.o.text = '1'; if (!(+o.o.dpi >= 72 && +o.o.dpi <= 300)) o.o.dpi = '200';
+  o.tasks = d.tasks.slice(0, 1000).map(t => { const id = /^[\w-]+$/.test(str(t.id)) && !seen[t.id] ? str(t.id) : nid(); seen[id] = 1; const type = ['main', 'sub', 'ms'].includes(t.type) ? t.type : 'sub'; return mk({ id, type, name: str(t.name), s: int(t.s, 1, MAXW), d: int(t.d, 1, MAXW), k: type === 'ms' ? 'ms' : KINDS.includes(t.k) && t.k !== 'ms' ? t.k : 'work', who: str(t.who), pct: clamp(Math.round(+t.pct) || 0, 0, 100), auto: t.auto !== false }); });
+  o.notes = (Array.isArray(d.notes) ? d.notes : []).slice(0, 100).map(n => ({ id: nid(), label: str(n.label), text: str(n.text) })); return o;
+}
+let doc, V, sel = null, undoS = [], redoS = [], last = ''; const KEY = 'gantt-week-builder-v2';
+const endOf = t => t.type === 'ms' ? t.s : t.s + t.d - 1;
+
+function compute() { // numbering, automatic Main Task spans, total length
+  V = []; let m = null, mn = 0, kn = 0, max = 0;
+  doc.tasks.forEach((t, i) => { const r = { t, i, kids: [], main: null }; if (t.type === 'main') { m = r; kn = 0; r.no = pad2(++mn); } else { r.main = m; if (m) m.kids.push(r); r.no = (m ? mn + '.' : '0.') + (++kn); } V.push(r); });
+  V.forEach(r => { const t = r.t; t.s = clamp(t.s, 1, MAXW); if (t.type !== 'main') t.d = clamp(t.d, 1, MAXW - t.s + 1); });
+  V.forEach(r => { const t = r.t; if (t.type === 'main') { if (t.auto && r.kids.length) { t.s = Math.min(...r.kids.map(k => k.t.s)); t.d = Math.max(...r.kids.map(k => endOf(k.t))) - t.s + 1; } else t.d = clamp(t.d, 1, MAXW - t.s + 1); const a = r.kids.filter(k => k.t.type === 'sub'), w = a.reduce((x, k) => x + k.t.d, 0); r.pct = w ? Math.round(a.reduce((x, k) => x + k.t.d * k.t.pct, 0) / w) : t.pct; } else r.pct = t.pct; max = Math.max(max, endOf(t)); });
+  V.max = max; if (max > doc.weeks) doc.weeks = max;
+}
+const row = id => V.find(r => r.t.id === id);
+const wkDate = w => iso2n(doc.start) + (w - 1) * 7;
+const dShort = n => { const a = ymd(n); return a[2] + ' ' + MON[a[1]]; }, dLong = n => dShort(n) + ' ' + pad2(ymd(n)[0] % 100);
+const dates = t => t.type === 'ms' ? dLong(wkDate(t.s)) : dShort(wkDate(t.s)) + ' – ' + dLong(wkDate(endOf(t) + 1) - 1);
+/* apply a change to one row; with "move later tasks" on, everything that started after it follows */
+function change(id, fn) {
+  const r = row(id), t = r.t, e0 = endOf(t), own = new Set([id].concat(r.kids.map(k => k.t.id))), was = V.map(x => [x.t, x.t.s]);
+  fn(t, r); compute(); const dl = endOf(row(id).t) - e0;
+  if (doc.o.push && dl) { was.forEach(([x, s]) => { if (!own.has(x.id) && s > e0 && !(x.type === 'main' && x.auto && row(x.id).kids.length)) x.s = Math.max(1, s + dl); }); compute(); }
+}
+const moveTo = v => (t, r) => { if (t.type === 'main') { let d = v - t.s; r.kids.forEach(k => { d = Math.max(d, 1 - k.t.s); }); d = Math.max(d, 1 - t.s); t.s += d; r.kids.forEach(k => { k.t.s += d; }); } else t.s = Math.max(1, v); };
+const setDur = v => t => { t.d = Math.max(1, v); if (t.type === 'main') t.auto = false; };
+
+/* ---------- screen ---------- */
+const els = {};
+const setV = (e, v) => { v = v == null ? '' : String(v); if (document.activeElement === e && e.dataset.dirty) return; if (e.value !== v) e.value = v; };
+const dark = () => document.documentElement.classList.contains('dark');
+const shown = k => { const c = doc.types[k][1]; return dark() && lum(c) < .42 ? mix(c, '#e2e8f0', k === 'work' ? .85 : .5) : c; };
+const fillCss = k => { const c = shown(k); return HATCH[k] ? 'repeating-linear-gradient(-45deg,' + c + ' 0 4px,' + mix(c, lum(c) > .5 ? '#334155' : '#ffffff', .24) + ' 4px 6px)' : c; };
+const barText = r => { const t = r.t, l = doc.o.label; return l === 'dur' ? t.d + 'w' : l === 'name' ? t.name : l === 'who' ? t.who : l === 'pct' ? r.pct + '%' : ''; };
+const kindOpts = () => KINDS.map(k => '<option value="' + k + '">' + esc(doc.types[k][0] || TYPE0[k][0]) + '</option>').join('');
+let optKey = '';
+function renderHead() {
+  const o = doc.o, W = doc.weeks, cols = [[38, ''], ['minmax(0,1fr)', 'Task / Deliverable'], [48, 'Start'], [44, 'Weeks']], cw = o.wdates ? 44 : 34; let lw = 38 + 236 + 48 + 44 + 146 + 92 + 14 + 20;
+  const add = (w, n) => { cols.push([w, n]); lw += w + 4; };
+  if (o.end) add(42, 'End'); if (o.dates) add(138, 'Dates'); if (o.who) add(124, 'Responsible'); if (o.pct) add(44, '%'); cols.push([146, 'Type'], [92, '']);
+  const g = $('g'); g.style.setProperty('--lw', lw + 'px'); g.classList.toggle('flow', lw > g.parentNode.clientWidth * .62); g.style.setProperty('--w', W); g.style.setProperty('--cw', cw + 'px'); g.style.setProperty('--cols', cols.map(c => typeof c[0] === 'number' ? c[0] + 'px' : c[0]).join(' '));
+  let mo = ''; if (o.months) { monthRuns().forEach(q => { mo += '<span style="width:' + (q[1] / W * 100) + '%">' + q[2] + '</span>'; }); mo = '<div class="mo">' + mo + '</div>'; }
+  let wk = ''; for (let w = 1; w <= W; w++) wk += '<span>W' + w + (o.wdates ? '<small>' + dShort(wkDate(w)) + '</small>' : '') + '</span>';
+  $('hd').innerHTML = '<div class="l">' + cols.map(c => '<span>' + c[1] + '</span>').join('') + '</div><div class="c">' + mo + '<div class="wk">' + wk + '</div></div>';
+}
+function monthRuns() { const out = []; for (let w = 1; w <= doc.weeks; w++) { const [y, m] = ymd(wkDate(w)), k = y * 12 + m, l = out[out.length - 1]; if (l && l[3] === k) l[1]++; else out.push([w, 1, MON[m] + ' ' + y, k]); } return out; }
+function renderRows() {
+  const box = $('rows'), keep = {}, o = doc.o, W = doc.weeks, key = [o.end, o.dates, o.who, o.pct].join() + KINDS.map(k => doc.types[k][0]).join('|');
+  if (key !== optKey) { optKey = key; Object.keys(els).forEach(i => { els[i].remove(); delete els[i]; }); }
+  V.forEach((r, i) => {
+    const t = r.t, main = t.type === 'main', ms = t.type === 'ms'; keep[t.id] = 1; let el = els[t.id];
+    if (!el || el.dataset.main !== String(main)) {
+      if (el) el.remove(); el = els[t.id] = document.createElement('div'); el.dataset.id = t.id; el.dataset.main = main;
+      el.innerHTML = '<div class="l"><button class="no" title="Drag to reorder"></button><input data-f="name" aria-label="Task name"><input class="n" type="number" min="1" data-f="s" aria-label="Start week"><input class="n" type="number" min="1" data-f="d" aria-label="Number of weeks">' + (o.end ? '<span class="ro" data-v="end"></span>' : '') + (o.dates ? '<span class="ro" data-v="dates"></span>' : '') + (o.who ? '<input data-f="who" aria-label="Responsible person">' : '') + (o.pct ? '<input class="n" type="number" min="0" max="100" data-f="pct" aria-label="Progress percent">' : '') +
+        (main ? '<button class="span" data-a="span"></button>' : '<select data-f="k" aria-label="Type">' + kindOpts() + '</select>') + '<span class="ac"><button data-a="add" title="Add a Sub-Task below" aria-label="Add a Sub-Task below">+</button><button data-a="up" title="Move up" aria-label="Move up">↑</button><button data-a="down" title="Move down" aria-label="Move down">↓</button><button data-a="del" title="Delete" aria-label="Delete">×</button></span></div><div class="c"></div>';
+    }
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+    el.className = 'r ' + (main ? 'main' : 'kid') + (sel === t.id ? ' sel' : ''); const q = s => el.querySelector(s);
+    q('.no').textContent = r.no; const nm = q('[data-f=name]'); setV(nm, t.name); nm.title = t.name; setV(q('[data-f=s]'), t.s); setV(q('[data-f=d]'), ms ? 0 : t.d); q('[data-f=d]').disabled = ms;
+    if (o.end) q('[data-v=end]').textContent = 'W' + endOf(t); if (o.dates) q('[data-v=dates]').textContent = dates(t); if (o.who) setV(q('[data-f=who]'), t.who); if (o.pct) { setV(q('[data-f=pct]'), r.pct); q('[data-f=pct]').disabled = main && r.kids.some(k => k.t.type === 'sub'); }
+    if (main) { const b = q('.span'); b.textContent = t.auto ? 'Auto span' : 'Manual span'; b.title = t.auto ? 'Covers its Sub-Tasks. Click to set the weeks yourself.' : 'You set the weeks. Click to cover its Sub-Tasks again.'; } else setV(q('[data-f=k]'), t.k);
+    const L0 = (t.s - 1) / W * 100, WD = t.d / W * 100, tx = barText(r); let h = '';
+    if (ms) { h = '<div class="ms" data-bar style="left:' + (t.s - .5) / W * 100 + '%" title="' + esc(t.name + ', W' + t.s) + '"><i style="background:' + shown('ms') + '"></i></div>'; if (o.label === 'name' || o.label === 'who') { const right = t.s / W < .72; h += '<span class="out" style="' + (right ? 'left:calc(' + (t.s - .5) / W * 100 + '% + 14px)' : 'right:calc(' + (100 - (t.s - .5) / W * 100) + '% + 14px)') + '">' + esc(o.label === 'name' ? t.name : t.who) + '</span>'; } }
+    else if (main) h = '<div class="bar mn" data-bar style="left:calc(' + L0 + '% + 2px);width:calc(' + WD + '% - 3px)"><span>' + esc(o.label === 'name' ? t.d + 'w' : tx) + '</span><em class="e" data-g="e"></em></div>';
+    else { const c = shown(t.k); h = '<div class="bar" data-bar style="left:calc(' + L0 + '% + 2px);width:calc(' + WD + '% - 3px);background:' + fillCss(t.k) + ';color:' + (lum(c) > .5 ? '#0f172a' : '#fff') + (HATCH[t.k] ? ';box-shadow:inset 0 0 0 1px ' + mix(c, '#334155', .35) : '') + '" title="' + esc(t.name + ', W' + t.s + ' to W' + endOf(t)) + '">' + (t.pct ? '<u style="width:' + t.pct + '%;background:' + (lum(c) > .5 ? shown('ms') : '#5eead4') + '"></u>' : '') + '<span' + (HATCH[t.k] && tx ? ' style="background:' + c + ';border-radius:3px;padding:0 4px"' : '') + '>' + esc(tx) + '</span><em class="s" data-g="s"></em><em class="e" data-g="e"></em></div>'; }
+    const td = (todayN() - iso2n(doc.start) + .5) / 7; if (o.today && td >= 0 && td <= W) h += '<div class="td" style="left:' + td / W * 100 + '%"></div>';
+    q('.c').innerHTML = h;
+  });
+  Object.keys(els).forEach(id => { if (!keep[id]) { els[id].remove(); delete els[id]; } }); $('empty').hidden = V.length > 0;
+}
+const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+const usedKinds = () => KINDS.filter(k => V.some(r => r.t.type !== 'main' && r.t.k === k));
+let noteKey = null;
+function renderRest() {
+  $$('[data-d]').forEach(e => setV(e, doc[e.dataset.d])); $$('[data-o]').forEach(e => { if (e.type === 'checkbox') e.checked = doc.o[e.dataset.o]; else setV(e, doc.o[e.dataset.o]); });
+  setV($('start'), doc.start); setV($('weeks'), doc.weeks); $('tpl').value = doc.tpl; $('logo').hidden = !doc.logo; if (doc.logo) $('logo').src = doc.logo; $('logoDel').disabled = !doc.logo; $('logoAdd').textContent = doc.logo ? 'Change logo' : 'Add logo'; $('sign').hidden = !doc.o.sign;
+  const p = $('parent'), old = p.value, ms = V.filter(r => r.t.type === 'main'); p.innerHTML = ms.length ? ms.map(r => '<option value="' + r.t.id + '">' + esc(r.no + '. ' + r.t.name) + '</option>').join('') : '<option value="">new Main Task</option>'; const s = sel && row(sel), sm = s && (s.t.type === 'main' ? s : s.main); p.value = sm ? sm.t.id : ms.some(r => r.t.id === old) ? old : ms.length ? ms[ms.length - 1].t.id : '';
+  const c = t => V.filter(r => r.t.type === t).length, pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  $('sum').innerHTML = '<b>' + (V.max ? dLong(iso2n(doc.start)) + ' to ' + dLong(wkDate(V.max + 1) - 1) : 'No tasks') + '</b>' + pl(V.max, 'week') + ', ' + pl(c('main'), 'Main Task') + ', ' + pl(c('sub'), 'Sub-Task') + ', ' + pl(c('ms'), 'milestone');
+  const lg = $('leg'); if (!lg.children.length) lg.innerHTML = KINDS.map(k => '<label data-k="' + k + '"><input type="color" aria-label="' + esc(TYPE0[k][0]) + ' colour"><input class="in" aria-label="' + esc(TYPE0[k][0]) + ' name"></label>').join('') + '<span class="hint" id="legH"></span>';
+  const u = usedKinds(); $$('#leg label').forEach(l => { const k = l.dataset.k; l.style.opacity = u.includes(k) ? 1 : .45; setV(l.children[0], doc.types[k][1]); setV(l.children[1], doc.types[k][0]); }); $('legH').textContent = u.length < KINDS.length ? 'Faded types are not used, so they are left out of the export.' : '';
+  const nk = doc.notes.map(n => n.id).join(); if (nk !== noteKey) { noteKey = nk; $('notes').innerHTML = doc.notes.map(n => '<div class="note" data-n="' + n.id + '"><input class="in" aria-label="Note heading"><textarea class="in" rows="1" aria-label="Note text"></textarea><button title="Remove note" aria-label="Remove note">×</button></div>').join(''); }
+  $$('#notes .note').forEach((e, i) => { setV(e.children[0], doc.notes[i].label); setV(e.children[1], doc.notes[i].text); grow(e.children[1]); });
+  $('undo').disabled = !undoS.length; $('redo').disabled = !redoS.length;
+}
+let raf = 0;
+function render() { cancelAnimationFrame(raf); raf = 0; compute(); if (sel && !row(sel)) sel = null; renderHead(); renderRows(); renderRest(); if ($('dlg').open) preview(); }
+const soon = () => { if (!raf) raf = requestAnimationFrame(render); };
+const store = () => { try { localStorage.setItem(KEY, last); } catch (e) { /* not available: Save still works */ } };
+function commit() { compute(); const j = JSON.stringify(doc); if (j !== last) { undoS.push(last); if (undoS.length > 60) undoS.shift(); redoS = []; last = j; store(); } render(); }
+function go(a, b) { if (!a.length) return; b.push(last); last = a.pop(); doc = JSON.parse(last); store(); render(); }
+const undo = () => go(undoS, redoS), redo = () => go(redoS, undoS);
+let tt; function toast(m, u) { const t = $('toast'); t.firstElementChild.textContent = m; t.lastElementChild.hidden = !u; t.hidden = false; if (t.showPopover) { try { t.hidePopover(); } catch (e) { /* not open */ } try { t.showPopover(); } catch (e) { /* ignore */ } } clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, u ? 7000 : 3500); }
+$('toast').lastElementChild.onclick = () => { undo(); $('toast').hidden = true; };
+
+/* ---------- editing ---------- */
+const blk = r => r.t.type === 'main' ? 1 + r.kids.length : 1;
+function focusName(id) { const e = els[id]; if (!e) return; const i = e.querySelector('[data-f=name]'); i.focus({ preventScroll: true }); i.select(); e.scrollIntoView({ block: 'nearest' }); }
+function add(type, after) {
+  if (type === 'note') { const n = { id: nid(), label: 'Note:', text: '' }; doc.notes.push(n); commit(); const e = $('notes').lastElementChild; e.children[1].focus(); e.scrollIntoView({ block: 'nearest' }); return; }
+  let t;
+  if (type === 'main') { t = mk({ type: 'main', name: 'Phase ' + (V.filter(r => r.t.type === 'main').length + 1) + ': Main Task', s: Math.min(MAXW, V.max + 1), d: 4 }); doc.tasks.push(t); }
+  else {
+    let p = after ? (after.t.type === 'main' ? after : after.main) : V.find(r => r.t.id === $('parent').value);
+    if (!p && !after) { const m = mk({ type: 'main', name: 'Phase 1: Main Task', s: 1, d: 4 }); doc.tasks.push(m); compute(); p = row(m.id); }
+    const sib = p ? p.kids : [], ref = after && after.t.type !== 'main' ? after.t : null, start = ref ? endOf(ref) + 1 : sib.length ? Math.max(...sib.map(k => endOf(k.t))) + 1 : p ? p.t.s : 1;
+    t = type === 'ms' ? mk({ type: 'ms', k: 'ms', name: 'Key Milestone / Sign-Off', s: sib.length ? start - 1 : p ? endOf(p.t) : 1, d: 1 }) : mk({ name: 'Sub-Task ' + (sib.length + 1), s: Math.min(MAXW, start) });
+    doc.tasks.splice(ref ? after.i + 1 : p ? p.i + blk(p) : doc.tasks.length, 0, t);
+  }
+  sel = t.id; commit(); focusName(t.id);
+}
+function moveBlock(i, to) { const n = blk(V[i]); if (to >= i && to <= i + n) return render(); const b = doc.tasks.splice(i, n); doc.tasks.splice(to > i ? to - n : to, 0, ...b); commit(); }
+function mainDrop(i, to) { if (V[i].t.type !== 'main') return to; while (to < V.length && V[to].t.type !== 'main') to++; return to; } // a Main Task never lands inside another
+$('rows').addEventListener('click', e => {
+  const a = e.target.closest('[data-a]'), re = e.target.closest('.r'); if (!re) return; const r = row(re.dataset.id); if (!r) return; const i = r.i, main = r.t.type === 'main';
+  if (!a) { if (e.target.classList.contains('c') && !main) { const b = e.target.getBoundingClientRect(), w = clamp(Math.floor((e.clientX - b.left) / b.width * doc.weeks) + 1, 1, doc.weeks); sel = r.t.id; change(r.t.id, moveTo(w)); commit(); } return; }
+  const k = a.dataset.a; sel = r.t.id;
+  if (k === 'add') add('sub', r);
+  else if (k === 'span') { r.t.auto = !r.t.auto; commit(); }
+  else if (k === 'del') { doc.tasks.splice(i, blk(r)); sel = null; commit(); toast('Deleted ' + (r.t.name || 'row') + (main && r.kids.length ? ' and its ' + r.kids.length + ' rows.' : '.'), true); }
+  else if (k === 'up') { if (i) { let j = i - 1; if (main && V[j].main) j = V[j].main.i; moveBlock(i, j); } }
+  else if (k === 'down') { const n = i + blk(r); if (n < V.length) moveBlock(i, n + (main ? blk(V[n]) : 1)); }
+});
+$('rows').addEventListener('input', e => { e.target.dataset.dirty = 1; });
+$('rows').addEventListener('focusout', e => { delete e.target.dataset.dirty; });
+$('rows').addEventListener('focusin', e => { const r = e.target.closest('.r'); if (r && sel !== r.dataset.id) { sel = r.dataset.id; $$('.r.sel').forEach(x => x.classList.remove('sel')); r.classList.add('sel'); const q = row(sel), m = q && (q.t.type === 'main' ? q : q.main); if (m) $('parent').value = m.t.id; } });
+$('rows').addEventListener('change', e => {
+  const f = e.target.dataset.f; if (!f) return; delete e.target.dataset.dirty; const id = e.target.closest('.r').dataset.id, v = e.target.value, t = row(id).t, n = Math.round(+v) || 0;
+  if (f === 's') change(id, moveTo(clamp(n, 1, MAXW))); else if (f === 'd') change(id, setDur(clamp(n, 1, MAXW))); else if (f === 'pct') t.pct = clamp(n, 0, 100);
+  else if (f === 'k') { if (v === 'ms') { t.s = endOf(t); t.type = 'ms'; t.d = 1; } else if (t.type === 'ms') { t.type = 'sub'; t.d = 1; } t.k = v; } else t[f] = v;
+  commit();
+});
+$('rows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.f) { const a = $$('[data-f=' + e.target.dataset.f + ']', $('rows')), i = a.indexOf(e.target); e.target.blur(); if (a[i + 1]) a[i + 1].focus(); } });
+const track = (mv, up) => { const u = ev => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', u); window.removeEventListener('pointercancel', u); up(ev); }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', u); window.addEventListener('pointercancel', u); };
+$('rows').addEventListener('pointerdown', e => {
+  if (e.button) return; const re = e.target.closest('.r'); if (!re) return; const id = re.dataset.id;
+  if (e.target.classList.contains('no')) {
+    const y0 = e.clientY; let on = false, to = null; const i = row(id).i;
+    track(ev => { if (!on && Math.abs(ev.clientY - y0) < 5) return; on = true; const k = Array.from($('rows').children); k.forEach(x => x.classList.remove('drop')); let j = k.findIndex(x => { const b = x.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; }); if (j < 0) j = k.length; to = mainDrop(i, j); if (k[to]) k[to].classList.add('drop'); }, () => { $$('.drop').forEach(x => x.classList.remove('drop')); sel = id; if (on && to != null) moveBlock(i, to); else render(); }); return;
+  }
+  const b = e.target.closest('[data-bar]'); if (!b) return; e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); sel = id;
+  const g = e.target.dataset.g, x0 = e.clientX, px = re.querySelector('.c').clientWidth / doc.weeks, snap = JSON.stringify(doc.tasks), w0 = doc.weeks, t0 = JSON.parse(JSON.stringify(row(id).t)); let on = false;
+  track(ev => { const dx = ev.clientX - x0; if (!on && Math.abs(dx) < 4) return; on = true; const n = Math.round(dx / px); doc.tasks = JSON.parse(snap); doc.weeks = w0; compute(); if (n) { if (g === 'e') change(id, setDur(t0.d + n)); else if (g === 's') change(id, t => { const s = clamp(t0.s + n, 1, endOf(t0)); t.d = endOf(t0) - s + 1; t.s = s; }); else change(id, moveTo(t0.s + n)); } soon(); }, () => { if (on) { window.addEventListener('click', ev => { ev.stopPropagation(); }, { capture: true, once: true }); setTimeout(() => window.dispatchEvent(new Event('click')), 0); commit(); } else render(); });
+});
+
+/* ---------- toolbar ---------- */
+$('tpl').innerHTML = Object.keys(TP).map(k => '<option value="' + k + '">' + esc(TP[k].n) + '</option>').join(''); $('pal').innerHTML = '<option value="">Choose a set</option>' + Object.keys(PALS).map(k => '<option>' + k + '</option>').join('');
+$$('[data-add]').forEach(b => { b.onclick = () => add(b.dataset.add); }); $('addSub').onclick = () => add('sub');
+$('tpl').onchange = e => { doc.tpl = e.target.value; doc.tasks = build(doc.tpl); compute(); doc.weeks = Math.max(V.max + 1, doc.tpl === 'sample' ? 16 : 1); sel = null; commit(); toast('Loaded ' + TP[doc.tpl].n + '.', true); };
+$('clear').onclick = () => { doc.tasks = []; doc.weeks = 16; sel = null; commit(); toast('All tasks cleared.', true); };
+$('start').onchange = e => { if (iso2n(e.target.value) != null) doc.start = e.target.value; commit(); };
+const setWeeks = n => { compute(); n = clamp(Math.round(n) || 16, 1, MAXW); if (n < V.max) toast('A task ends in W' + V.max + '. Shorten or move it to use fewer weeks.'); doc.weeks = Math.max(n, V.max, 1); commit(); };
+$('weeks').onchange = e => setWeeks(+e.target.value); $('wDec').onclick = () => setWeeks(doc.weeks - 1); $('wInc').onclick = () => setWeeks(doc.weeks + 1);
+$('optBtn').onclick = () => { const h = $('opts').hidden = !$('opts').hidden; $('optBtn').classList.toggle('on', !h); $('optBtn').setAttribute('aria-expanded', !h); };
+$$('[data-o]').forEach(e => { e.onchange = () => { doc.o[e.dataset.o] = e.type === 'checkbox' ? e.checked : e.value; commit(); }; });
+$$('[data-d]').forEach(e => { e.oninput = () => { if (e.type !== 'date') { e.dataset.dirty = 1; doc[e.dataset.d] = e.value; } }; e.onchange = () => { delete e.dataset.dirty; doc[e.dataset.d] = e.value; commit(); }; });
+$('pal').onchange = e => { const p = PALS[e.target.value]; e.target.value = ''; if (p) { KINDS.forEach((k, i) => { doc.types[k][1] = p[i]; }); commit(); } };
+$('leg').addEventListener('input', e => { const l = e.target.closest('label'); e.target.dataset.dirty = 1; doc.types[l.dataset.k][e.target.type === 'color' ? 1 : 0] = e.target.value; if (e.target.type === 'color') soon(); });
+$('leg').addEventListener('change', e => { delete e.target.dataset.dirty; commit(); });
+const noteOf = e => doc.notes.find(n => n.id === e.target.closest('.note').dataset.n);
+$('notes').addEventListener('input', e => { e.target.dataset.dirty = 1; noteOf(e)[e.target.tagName === 'INPUT' ? 'label' : 'text'] = e.target.value; if (e.target.tagName !== 'INPUT') grow(e.target); });
+$('notes').addEventListener('change', e => { delete e.target.dataset.dirty; commit(); });
+$('notes').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') { const n = noteOf(e); doc.notes = doc.notes.filter(x => x !== n); commit(); toast('Note removed.', true); } });
+$('theme').onclick = () => { const d = document.documentElement.classList.toggle('dark'); $('theme').textContent = d ? 'Light' : 'Dark'; try { localStorage.setItem(KEY + '-theme', d ? 'dark' : ''); } catch (e) { /* ignore */ } render(); };
+$('undo').onclick = undo; $('redo').onclick = redo;
+window.addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase(), a = document.activeElement; if (k === 's') { e.preventDefault(); a.blur(); save(); } else if (k === 'p') { e.preventDefault(); run('print'); } else if (a.dataset && a.dataset.dirty) return; else if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === 'y' || k === 'z') { e.preventDefault(); redo(); } });
+
+/* ---------- the exported sheet ---------- */
+function sheet() {
+  const o = doc.o, pp = PAPER[o.paper], land = o.orient !== 'p', W = land ? pp[1] : pp[0], H = land ? pp[0] : pp[1], k = SC[o.paper], M = 24 * k, iw = W - 2 * M, fs0 = 8.4 * k * +o.text, nW = doc.weeks;
+  const C = { ink: '#0f172a', text: '#334155', mute: '#64748b', g: '#e2e8f0', g2: '#cbd5e1', soft: '#f1f5f9', head: '#f8fafc' }, col = q => doc.types[q][1];
+  const defs = id => '<defs>' + ['review', 'permit'].map(t => { const c = col(t), d = mix(c, lum(c) > .5 ? '#334155' : '#ffffff', .34); return '<pattern id="' + id + t + '" patternUnits="userSpaceOnUse" width="' + 5 * k + '" height="' + 5 * k + '" patternTransform="rotate(45)"><rect width="' + 5 * k + '" height="' + 5 * k + '" fill="' + c + '"/><rect width="' + 1.5 * k + '" height="' + 5 * k + '" fill="' + d + '"/></pattern>'; }).join('') + '</defs>';
+  const fill = (q, id) => HATCH[q] ? 'url(#' + id + q + ')' : col(q), dia = (x, y, r, c) => '<path d="M' + x.toFixed(2) + ' ' + (y - r).toFixed(2) + 'l' + r + ' ' + r + ' ' + -r + ' ' + r + ' ' + -r + ' ' + -r + 'z" fill="' + c + '" stroke="#fff" stroke-width="' + r * .2 + '"/>';
+  const edge = q => lum(col(q)) > .6 ? ' stroke="' + mix(col(q), '#334155', .35) + '" stroke-width="' + .6 * k + '"' : '';
+  const headH = 56 * k, head = (p, n) => {
+    let s = '', x = M; const bw = Math.min(264 * k, iw * .44), bx = W - M - bw;
+    if (doc.logo) { s += '<image x="' + x + '" y="' + (M + 2 * k) + '" width="' + 84 * k + '" height="' + 42 * k + '" preserveAspectRatio="xMinYMid meet" href="' + esc(doc.logo) + '"/>'; x += 96 * k; }
+    const mw = bx - x - 14 * k; let ts = 16 * k; while (ts > 10 * k && tw(doc.title, ts, 700) > mw) ts -= .5 * k;
+    s += T(x, M + 19 * k, fit(doc.title, mw, ts, 700), ts, { w: 700, c: C.ink }); wrap(doc.sub, mw, 8.6 * k).slice(0, 2).forEach((l, i) => { s += T(x, M + (32 + i * 11) * k, l, 8.6 * k, { c: C.text }); });
+    const cw = bw / 3, ch = 23 * k, dt = iso2n(doc.date); [['Document no.', doc.ref], ['Revision', doc.rev], ['Issue date', dt == null ? '' : dLong(dt)], ['Start', dLong(iso2n(doc.start))], ['Finish', V.max ? dLong(wkDate(V.max + 1) - 1) : ''], ['Duration', V.max + (V.max === 1 ? ' week' : ' weeks') + (n > 1 ? ', sheet ' + p + '/' + n : '')]].forEach((c, i) => { const cx = bx + i % 3 * cw, cy = M + (i > 2 ? ch : 0); s += R(cx, cy, cw, ch, '#ffffff', 'stroke="' + C.g2 + '" stroke-width="' + .7 * k + '"') + T(cx + 5 * k, cy + 8.5 * k, c[0], 6.6 * k, { c: C.mute }) + T(cx + 5 * k, cy + 18 * k, fit(c[1] || '–', cw - 8 * k, (n > 1 && i === 5 ? 7.4 : 8.6) * k, 600), (n > 1 && i === 5 ? 7.4 : 8.6) * k, { w: 600, c: C.ink }); }); return s;
+  };
+  /* footer */
+  const items = (V.some(r => r.t.type === 'main') ? [['main', 'Main Task']] : []).concat(usedKinds().map(q => [q, doc.types[q][0]])), lh = fs0 * 1.5; let lx = 0, ly = 0; items.forEach(l => { const w = (19 + 15) * k + tw(l[1], fs0); if (lx && lx + w > iw) { lx = 0; ly++; } l[2] = lx; l[3] = ly; lx += w; });
+  const legH = items.length ? (ly + 1) * lh + 5 * k : 0, legend = (y, id) => items.map(l => { const x = M + l[2], cy = y + (l[3] + .5) * lh; return (l[0] === 'ms' ? dia(x + 7 * k, cy, 4.6 * k, col('ms')) : l[0] === 'main' ? R(x, cy - 3 * k, 14 * k, 6 * k, '#dfe3e9') + R(x, cy - 3 * k, 14 * k, 1.8 * k, C.ink) : R(x, cy - 4 * k, 14 * k, 8 * k, fill(l[0], id), 'rx="' + 1.3 * k + '"' + edge(l[0]))) + T(x + 19 * k, cy + fs0 * .35, l[1], fs0, { c: C.text }); }).join('');
+  const side = o.sign && land, sw = o.sign ? (side ? Math.min(330 * k, iw * .36) : iw) : 0, nw = side ? iw - sw - 22 * k : iw, nl = fs0 * 1.4; let nh = 0; const paras = doc.notes.filter(n => n.text.trim() || n.label.trim()).map(n => { const lw = n.label ? tw(n.label, fs0, 700) + 4 * k : 0, w = n.text.split('\n').flatMap((p, i) => wrap(p, nw, fs0, i ? 0 : lw)), q = { n, lw, w, y: nh }; nh += w.length * nl + 3.5 * k; return q; });
+  const sh = 46 * k, body = side ? Math.max(nh, sh) : nh + (o.sign ? sh + 6 * k : 0), footH = legH + (body ? body + 9 * k : 0);
+  const foot = (y, id) => { let s = legend(y, id); if (!body) return s; const y0 = y + legH; s += L(M, y0, W - M, y0, C.g2, .7 * k); paras.forEach(q => { const yy = y0 + 6 * k + q.y + fs0; if (q.n.label) s += T(M, yy, q.n.label, fs0, { w: 700, c: C.ink }); q.w.forEach((t, i) => { s += T(M + (i ? 0 : q.lw), yy + i * nl, t, fs0, { c: C.text }); }); });
+    if (o.sign) { const sx = side ? W - M - sw : M, sy = y0 + 7 * k + (side ? 0 : nh), w = sw / 3; [['Prepared by', doc.prepared], ['Checked by', doc.checked], ['Approved by', doc.approved]].forEach((c, i) => { const x = sx + i * w; s += R(x, sy, w, sh - 2 * k, '#ffffff', 'stroke="' + C.g2 + '" stroke-width="' + .7 * k + '"') + T(x + 5 * k, sy + 9 * k, c[0], 6.8 * k, { c: C.mute }) + T(x + 5 * k, sy + 26 * k, fit(c[1], w - 9 * k, 8.4 * k, 600), 8.4 * k, { w: 600, c: C.ink }) + T(x + 5 * k, sy + 39 * k, 'Date:', 6.8 * k, { c: C.mute }); }); } return s; };
+  /* page split */
+  const mr = o.months ? 14 * k : 0, hh = mr + (o.wdates ? 23 : 16) * k * Math.max(1, +o.text), top = M + headH, bottom = H - M, room = x => bottom - top - hh - x - 8 * k, n = V.length; let rh = 18 * k * +o.text, fs = fs0; const need = room(footH) / Math.max(1, n);
+  if (need > rh) rh = Math.min(need, rh * 1.5); else if (need >= 10.6 * k) { rh = need; fs = Math.min(fs0, rh * .58); }
+  const cl = Math.max(1, Math.floor(room(footH) / rh + .001)), cf = Math.max(1, Math.floor(room(legH) / rh + .001)), pages = []; let rest = V.slice();
+  for (;;) { if (rest.length <= cl) { pages.push(rest); break; } let c = Math.min(cf, rest.length - 1); if (c > 1 && rest[c - 1].t.type === 'main') c--; pages.push(rest.slice(0, c)); rest = rest.slice(c); }
+  /* columns */
+  const px = 5 * k, mx = a => Math.max(0, ...a), colw = (h, f) => mx([tw(h, fs, 600)].concat(V.map(r => tw(f(r), fs)))) + 2 * px, wNo = colw('No.', r => r.no), ind = 8 * k, cs = [];
+  const cadd = (h, f, al, cap) => cs.push([h, cap ? Math.min(cap, colw(h, f)) : colw(h, f), f, al]);
+  cadd('Start', r => 'W' + r.t.s, 1); cadd('Weeks', r => r.t.type === 'ms' ? '–' : String(r.t.d), 1); if (o.end) cadd('End', r => 'W' + endOf(r.t), 1); if (o.dates) cadd('Dates', r => dates(r.t)); if (o.who) cadd('Responsible', r => r.t.who, 0, iw * .16); if (o.pct) cadd('%', r => r.t.type === 'ms' ? '' : r.pct + '%', 1);
+  const wN = Math.min(iw * (land ? .28 : .32), Math.max(90 * k, mx(V.map(r => tw(r.t.name, fs, r.t.type === 'main' ? 700 : 400) + (r.main ? ind : 0)))) + 2 * px), tab = wNo + wN + cs.reduce((a, c) => a + c[1], 0), gx = M + tab, gw = iw - tab, cw = gw / nW, X = w => gx + (w - 1) * cw;
+  const wl = w => 'W' + w, f2 = fs * .86, f3 = fs * .74, ev = Math.max(1, Math.ceil((tw('W' + nW, f2, 600) + 4 * k) / cw)), ed = Math.max(ev, Math.ceil((tw('28 Dec', f3) + 4 * k) / cw));
+  let crop = H; const svgs = pages.map((rs, pi) => {
+    const id = 'p' + pi + '_', yb = top + hh, bh = rs.length * rh; let s = R(0, 0, W, H, '#ffffff') + defs(id) + head(pi + 1, pages.length) + R(M, top, iw, hh, C.head), x = M + wNo + wN, hy = yb - 6 * k;
+    s += T(M + px, hy, 'No.', fs, { w: 600 }) + T(M + wNo + px, hy, 'Task / Deliverable', fs, { w: 600 }); cs.forEach(c => { s += T(c[3] ? x + c[1] - px : x + px, hy, c[0], fs, { w: 600, a: c[3] ? 'end' : '' }); x += c[1]; });
+    rs.forEach((r, i) => { if (r.t.type === 'main') s += R(M, yb + i * rh, iw, rh, C.soft); });
+    if (o.months) { monthRuns().forEach((q, i) => { const w = q[1] * cw; if (i) s += L(X(q[0]), top, X(q[0]), top + mr, C.g2, .7 * k); let t = fit(q[2], w - 5 * k, f2, 600); if (t.endsWith('…')) t = fit(q[2].slice(0, 3), w - 3 * k, f2, 600); if (t && !t.endsWith('…')) s += T(X(q[0]) + 3.5 * k, top + mr * .7, t, f2, { w: 600 }); }); s += L(gx, top + mr, W - M, top + mr, C.g, .6 * k); }
+    for (let w = 1; w <= nW; w++) { if (w > 1 && (cw > 4 * k || (w - 1) % ev === 0)) s += L(X(w), top + mr, X(w), yb + bh, C.g, .6 * k); const al = e => e > 1 ? [X(w) + 1.5 * k, ''] : [X(w) + cw / 2, 'middle'], a = al(ev), b = al(ed), hr = hh - mr; if ((w - 1) % ev === 0 && X(w) + tw(wl(w), f2, 600) < W - M) s += T(a[0], top + mr + (o.wdates ? hr * .43 : hr * .66), wl(w), f2, { w: 600, a: a[1] }); if (o.wdates && (w - 1) % ed === 0 && X(w) + tw('28 Dec', f3) * (ed > 1 ? 1 : .5) < W - M + 1) s += T(b[0], top + mr + hr * .84, dShort(wkDate(w)), f3, { c: C.mute, a: b[1] }); }
+    let bars = ''; rs.forEach((r, i) => {
+      const t = r.t, ry = yb + i * rh, cy = ry + rh / 2, by = cy + fs * .35, main = t.type === 'main', off = r.main ? ind : 0; let cx = M + wNo + wN;
+      s += T(M + px, by, r.no, fs, { c: main ? C.ink : C.mute, w: main ? 600 : 0 }) + T(M + wNo + px + off, by, fit(t.name, wN - 2 * px - off, fs, main ? 700 : 400), fs, { w: main ? 700 : 0, c: main ? C.ink : C.text });
+      cs.forEach(c => { s += T(c[3] ? cx + c[1] - px : cx + px, by, fit(c[2](r), c[1] - 2 * px + .5, fs), fs, { a: c[3] ? 'end' : '' }); cx += c[1]; }); s += L(M, ry + rh, W - M, ry + rh, C.g, .6 * k);
+      const x1 = X(t.s) + .8 * k, w = Math.max(1.5 * k, t.d * cw - 1.6 * k), h = Math.min(rh * .56, 13 * k); let lab = main && o.label === 'name' ? t.d + 'w' : barText(r), xe = x1 + w, xs = x1, lc = C.ink;
+      if (t.type === 'ms') { const dr = Math.min(rh * .29, 6 * k), mxx = X(t.s) + cw / 2; bars += dia(mxx, cy, dr, col('ms')); xe = mxx + dr; xs = mxx - dr; if (o.label !== 'name' && o.label !== 'who') lab = ''; }
+      else if (main) { const q = Math.min(rh * .56, 10 * k); bars += R(x1, cy - q / 2, w, q, '#d5dae2') + R(x1, cy - q / 2, w, 2 * k, C.ink); }
+      else { const c = col(t.k); bars += R(x1, cy - h / 2, w, h, fill(t.k, id), 'rx="' + 1.8 * k + '"' + edge(t.k)); if (t.pct) bars += R(x1, cy + h / 2 - h * .22, w * t.pct / 100, h * .22, lum(c) > .5 ? col('ms') : '#5eead4'); lc = lum(c) > .5 ? C.ink : '#ffffff'; }
+      if (lab) { const lf = Math.min(fs * .84, main ? 6.6 * k : 99), lw = tw(lab, lf, 600); if (t.type !== 'ms' && lw + 5 * k <= w) { if (HATCH[t.k] && !main) bars += R(x1 + w / 2 - lw / 2 - 2 * k, cy - lf * .62, lw + 4 * k, lf * 1.24, col(t.k), 'rx="' + k + '"'); bars += main ? T(xe - 3 * k, cy + Math.min(rh * .56, 10 * k) / 2 - 1.5 * k, lab, lf, { w: 600, a: 'end', c: C.ink }) : T(x1 + w / 2, cy + lf * .35, lab, lf, { w: 600, a: 'middle', c: lc }); } else if (xe + lw + 4 * k < W - M) bars += T(xe + 3 * k, cy + lf * .35, lab, lf, {}); else if (xs - lw - 4 * k > gx) bars += T(xs - 3 * k, cy + lf * .35, lab, lf, { a: 'end' }); }
+    });
+    const td = (todayN() - iso2n(doc.start) + .5) / 7; if (o.today && td >= 0 && td <= nW) bars += L(gx + td * cw, yb, gx + td * cw, yb + bh, '#c2410c', 1.2 * k);
+    s += bars + L(M, yb, W - M, yb, C.g2, .8 * k) + L(gx, top, gx, yb + bh, C.g2, .8 * k) + R(M, top, iw, hh + bh, 'none', 'stroke="' + C.g2 + '" stroke-width="' + .9 * k + '"'); const last1 = pi === pages.length - 1, fh = last1 ? footH : legH, fy = Math.min(bottom - fh, yb + bh + 9 * k); if (pages.length === 1) crop = Math.min(H, fy + fh + M); return s + (last1 ? foot(fy, id) : legend(fy, id));
+  });
+  const mkr = h0 => ({ W, H: h0, svgs, out: (i, w, h) => '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + W + ' ' + h0 + '" font-family="' + FA + '">' + svgs[i] + '</svg>' });
+  return Object.assign(mkr(H), { image: mkr(crop) }); // images are trimmed to the content, PDF and print keep the full page
+}
+function preview() { const s = sheet(); $('pv').innerHTML = s.svgs.map((_, i) => '<div>' + s.out(i, s.W, s.H) + '</div>').join(''); $('pgs').textContent = s.svgs.length + (s.svgs.length > 1 ? ' pages. Use larger paper to fit on one.' : ' page'); }
+$('prev').onclick = () => { $('dlg').showModal(); compute(); preview(); }; $('close').onclick = () => $('dlg').close();
+
+/* ---------- files and export ---------- */
+const fileName = () => ([doc.ref, doc.title, doc.rev ? 'Rev ' + doc.rev : ''].filter(Boolean).join(' ').replace(/[^\p{L}\p{M}\p{N}._ -]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Project timeline').slice(0, 110);
+function dl(b, n) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+function save() { dl(new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), fileName() + '.json'); toast('Project saved. Use Open to continue on any computer.'); }
+$('save').onclick = save; $('open').onclick = () => $('fOpen').click();
+$('fOpen').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) f.text().then(t => { doc = normal(JSON.parse(t)); sel = null; commit(); toast('Opened ' + f.name + '.', true); }).catch(() => toast('That file is not a schedule saved from this page.')); };
+$('logoAdd').onclick = () => $('fLogo').click(); $('logoDel').onclick = () => { doc.logo = ''; commit(); };
+$('fLogo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const q = Math.min(1, 700 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, im.width * q); c.height = Math.max(1, im.height * q); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); doc.logo = c.toDataURL('image/png'); URL.revokeObjectURL(u); commit(); }; im.onerror = () => toast('That image could not be read. Use PNG or JPG.'); im.src = u; };
+async function raster(sh, i, dpi) {
+  let q = dpi / 72; const capPx = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1) ? 16e6 : 45e6;
+  q = Math.min(q, Math.sqrt(capPx / (sh.W * sh.H)));
+  const w = Math.round(sh.W * q), h = Math.round(sh.H * q), im = new Image();
+  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sh.out(i, w, h)); await im.decode();
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h); return c;
+}
+const toBlob = (c, t, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('image too large')), t, q));
+async function makePdf(sh, dpi) {
+  const enc = new TextEncoder(), parts = [], off = []; let len = 0; const put = d => { const b = typeof d === 'string' ? enc.encode(d) : d; parts.push(b); len += b.length; }; const obj = (n, s) => { off[n] = len; put(n + ' 0 obj\n' + s); };
+  const n = sh.svgs.length, hex = s => '<FEFF' + Array.from({ length: s.length }, (_, i) => s.charCodeAt(i).toString(16).padStart(4, '0')).join('').toUpperCase() + '>';
+  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  obj(1, '<</Type/Catalog/Pages 2 0 R>>\nendobj\n'); obj(2, '<</Type/Pages/Count ' + n + '/Kids[' + sh.svgs.map((_, i) => 4 + i * 3 + ' 0 R').join(' ') + ']>>\nendobj\n'); obj(3, '<</Title' + hex(doc.title) + '>>\nendobj\n');
+  for (let i = 0; i < n; i++) {
+    const c = await raster(sh, i, dpi), w = c.width, h = c.height; let data, filter;
+    if (typeof CompressionStream !== 'undefined') { // lossless, keeps thin lines and small text clean
+      const px = c.getContext('2d').getImageData(0, 0, w, h).data, rgbA = new Uint8Array(w * h * 3); for (let a = 0, b = 0; a < px.length; a += 4) { rgbA[b++] = px[a]; rgbA[b++] = px[a + 1]; rgbA[b++] = px[a + 2]; }
+      data = new Uint8Array(await new Response(new Blob([rgbA]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()); filter = '/FlateDecode';
+    } else { data = new Uint8Array(await (await toBlob(c, 'image/jpeg', .95)).arrayBuffer()); filter = '/DCTDecode'; }
+    c.width = c.height = 1;
+    const p = 4 + i * 3, cs = 'q ' + sh.W.toFixed(2) + ' 0 0 ' + sh.H.toFixed(2) + ' 0 0 cm /I Do Q';
+    obj(p, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + sh.W.toFixed(2) + ' ' + sh.H.toFixed(2) + ']/Resources<</XObject<</I ' + (p + 2) + ' 0 R>>>>/Contents ' + (p + 1) + ' 0 R>>\nendobj\n');
+    obj(p + 1, '<</Length ' + cs.length + '>>\nstream\n' + cs + '\nendstream\nendobj\n');
+    obj(p + 2, '<</Type/XObject/Subtype/Image/Width ' + w + '/Height ' + h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter' + filter + '/Length ' + data.length + '>>\nstream\n'); put(data); put('\nendstream\nendobj\n');
+  }
+  const x0 = len, tot = off.length; put('xref\n0 ' + tot + '\n0000000000 65535 f \n' + off.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<</Size ' + tot + '/Root 1 0 R/Info 3 0 R>>\nstartxref\n' + x0 + '\n%%EOF');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+const tl = t => t.type === 'main' ? 'Main Task' : doc.types[t.k][0];
+function csv() { const q = v => '"' + String(v).replace(/"/g, '""') + '"'; return [['No.', 'Type', 'Task Name', 'Start Week', 'Duration (Weeks)', 'End Week', 'Start Date', 'End Date', 'Responsible', 'Progress %']].concat(V.map(r => { const t = r.t, ms = t.type === 'ms'; return [r.no, tl(t), t.name, 'W' + t.s, ms ? 0 : t.d, 'W' + endOf(t), n2iso(wkDate(t.s)), n2iso(ms ? wkDate(t.s) : wkDate(endOf(t) + 1) - 1), t.who, r.pct]; }), [[]], doc.notes.map(n => [n.label, n.text])).map(r => r.map(q).join(',')).join('\r\n'); }
+function md() { const c = s => String(s).replace(/\|/g, '\\|'); return ['# ' + doc.title + ' (' + doc.ref + ')', doc.sub + ' | Start: ' + doc.start + ' | Total: ' + V.max + ' weeks', '', '| No. | Type | Task / Deliverable | Start | Duration | End |', '| :--- | :--- | :--- | :---: | :---: | :---: |'].concat(V.map(r => { const t = r.t; return '| ' + [r.no, c(tl(t)), t.type === 'main' ? '**' + c(t.name) + '**' : '↳ ' + c(t.name), 'W' + t.s, t.type === 'ms' ? '0w' : t.d + 'w', 'W' + endOf(t)].join(' | ') + ' |'; }), doc.notes.length ? ['', '### Notes & Scope'].concat(doc.notes.map(n => '- **' + n.label + '** ' + n.text)) : []).join('\n'); }
+function htmlT() { const td = 'padding:8px 10px;border-bottom:1px solid #e2e8f0;', ce = td + 'text-align:center;'; return '<div style="font-family:system-ui,sans-serif;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;color:#1e293b">\n<div style="padding:14px 18px;background:#f8fafc;border-bottom:1px solid #cbd5e1"><h3 style="margin:0;font-size:16px">' + esc(doc.title + ' (' + doc.ref + ')') + '</h3><p style="margin:4px 0 0;font-size:12px;color:#64748b">' + esc(doc.sub) + '</p></div>\n<table style="width:100%;border-collapse:collapse;font-size:13px">\n<tr style="background:#f8fafc;color:#475569"><th style="' + td + 'text-align:left">Task / Deliverable</th><th style="' + td + '">Start</th><th style="' + td + '">Duration</th><th style="' + td + '">End</th></tr>\n' + V.map(r => { const t = r.t, m = t.type === 'main'; return '<tr' + (m ? ' style="background:#f1f5f9;font-weight:600"' : '') + '><td style="' + td + (m ? '' : 'padding-left:26px;') + '">' + esc(r.no + '  ' + t.name) + '</td><td style="' + ce + '">W' + t.s + '</td><td style="' + ce + '">' + (t.type === 'ms' ? 'Milestone' : t.d + 'w') + '</td><td style="' + ce + '">W' + endOf(t) + '</td></tr>'; }).join('\n') + '\n</table>\n<div style="padding:12px 18px;background:#f8fafc;font-size:12px;color:#475569">' + doc.notes.map(n => '<p style="margin:4px 0"><strong>' + esc(n.label) + '</strong> ' + esc(n.text) + '</p>').join('') + '</div>\n</div>'; }
+function copy(t, m) { const old = () => { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); toast(ok ? m : 'Copying was blocked by the browser.'); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast(m), old); else old(); }
+let busy = false;
+async function run(x) {
+  if (busy) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); compute();
+  if (x === 'md') return copy(md(), 'Markdown table copied.'); if (x === 'ccsv') return copy(csv(), 'CSV copied for Excel or Google Sheets.'); if (x === 'html') return copy(htmlT(), 'HTML table copied.');
+  const sh = sheet(), nm = fileName(), n = sh.svgs.length, dpi = +doc.o.dpi, pg = i => n > 1 ? ' page ' + (i + 1) : '', wait = () => new Promise(r => setTimeout(r, 250)); busy = true;
+  try {
+    if (x === 'pdf') { toast('Preparing the PDF…'); dl(await makePdf(sh, dpi), nm + '.pdf'); toast('PDF exported, ' + n + (n > 1 ? ' pages.' : ' page.')); }
+    else if (x === 'png' || x === 'jpg') { toast('Preparing the image…'); for (let i = 0; i < n; i++) { dl(await toBlob(await raster(sh.image, i, dpi), x === 'png' ? 'image/png' : 'image/jpeg', .94), nm + pg(i) + '.' + x); await wait(); } toast(n > 1 ? n + ' images exported, one for each page.' : 'Image exported.'); }
+    else if (x === 'svg') { for (let i = 0; i < n; i++) { dl(new Blob([sh.out(i, sh.W + 'pt', sh.H + 'pt')], { type: 'image/svg+xml' }), nm + pg(i) + '.svg'); await wait(); } toast('SVG exported.'); }
+    else if (x === 'csv') { dl(new Blob(['﻿' + csv()], { type: 'text/csv;charset=utf-8' }), nm + '.csv'); toast('Table exported. It opens in Excel.'); }
+    else if (x === 'clip') { if (!navigator.clipboard || typeof ClipboardItem === 'undefined') throw new Error('clip'); await navigator.clipboard.write([new ClipboardItem({ 'image/png': raster(sh.image, 0, Math.min(dpi, 200)).then(c => toBlob(c, 'image/png')) })]); toast(n > 1 ? 'Page 1 copied. Export PNG for the other pages.' : 'Image copied. Paste it where you need it.'); }
+    else if (x === 'print') { const mm = v => (v * 25.4 / 72).toFixed(2) + 'mm'; let st = $('pgCss'); if (!st) { st = document.createElement('style'); st.id = 'pgCss'; document.head.appendChild(st); } st.textContent = '@page{size:' + mm(sh.W) + ' ' + mm(sh.H) + ';margin:0}'; $('print').innerHTML = sh.svgs.map((_, i) => sh.out(i, mm(sh.W), mm(sh.H - 1)).replace(/\bp(\d+_(?:review|permit))\b/g, 'x$1')).join(''); const op = $('dlg').open; if (op) $('dlg').close(); window.print(); if (op) $('prev').click(); }
+  } catch (e) { toast(x === 'clip' ? 'This browser blocked copying images. Export a PNG instead.' : 'The export did not finish. Try a lower image quality.'); }
+  busy = false;
+}
+$$('[data-x]').forEach(b => { b.onclick = () => run(b.dataset.x); });
+
+/* ---------- start ---------- */
+try { if (localStorage.getItem(KEY + '-theme') === 'dark') { document.documentElement.classList.add('dark'); $('theme').textContent = 'Light'; } } catch (e) { /* ignore */ }
+try { const s = localStorage.getItem(KEY); if (s) doc = normal(JSON.parse(s)); } catch (e) { doc = null; }
+if (!doc) { doc = blank(); doc.tasks = build('sample'); }
+compute(); last = JSON.stringify(doc); render();
+})();
+</script>
+</body>
+</html>
