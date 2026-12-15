@@ -1223,6 +1223,17 @@ body.layout-book .slide-nav-float { display: flex; }
 }
 .cm.man { pointer-events: auto; outline: 1px dashed #d32f2f88; padding: 0 4px; min-width: 40px; background: #fffc; }
 
+.measbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:5px 14px; background:var(--bg-surface); border-bottom:1px solid var(--border); font-size:12px; flex-shrink:0; z-index:19; }
+.measbar[hidden], .ms-tip:empty, #msCalRow[hidden], #msScaleWrap[hidden], #msMeasOnly[hidden] { display:none; }
+.measbar label { display:inline-flex; align-items:center; gap:4px; cursor:pointer; white-space:nowrap; }
+.measbar input[type=number] { width:76px; height:24px; padding:0 6px; border:1px solid var(--border); border-radius:6px; background:var(--bg-surface); color:inherit; }
+.measbar .sw { display:inline-block; width:10px; height:10px; border:2px solid #16a34a; box-sizing:border-box; }
+.measbar .sw.tri { border:none; border-bottom:10px solid #06b6d4; border-left:5px solid transparent; border-right:5px solid transparent; width:0; height:0; }
+.measbar .sw.ci { border-color:#a855f7; border-radius:50%; } .measbar .sw.xx { border-color:#ef4444; transform:rotate(45deg); } .measbar .sw.hg { border-color:#f59e0b; border-radius:50%; width:8px; height:8px; }
+.ms-sep { width:1px; height:18px; background:var(--border); } .ms-info { margin-left:auto; opacity:.8; font-weight:600; }
+.ms-tip { position:fixed; z-index:60; pointer-events:none; background:rgba(15,23,42,.92); color:#e2e8f0; font:600 11px system-ui,sans-serif; padding:3px 7px; border-radius:5px; display:none; white-space:nowrap; }
+.view[data-tool="meas"] .ink { cursor: crosshair; }
+.cm.mlab { font:700 13px system-ui,sans-serif; color:#0369a1; background:#fffffff2; padding:1px 6px; border-radius:4px; outline:1px solid #0369a1; min-width:0; text-shadow:none; pointer-events:auto; }
 .ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; touch-action: none; }
 .ink * { vector-effect: non-scaling-stroke; fill: none; stroke: #d32f2f; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .ink .hl-stroke { mix-blend-mode: multiply; opacity: 0.45; stroke-linecap: butt; }
@@ -1762,6 +1773,10 @@ td.bad { color: var(--err); font-weight: 700; }
               <svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
             </button>
 
+            <button class="icon-tool" data-tool="meas" title="Measure distance (with snaps). Calibrate the scale first for PDFs / images">
+              <svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>
+            </button>
+
             <div class="tool-sep"></div>
 
             <!-- Pen / Pencil / Highlight -->
@@ -1863,6 +1878,25 @@ td.bad { color: var(--err); font-weight: 700; }
             <button class="btn btn-sm" id="fsb">Full screen</button>
           </div>
         </div>
+
+        <div class="measbar" id="measBar" hidden>
+          <label class="ms-main"><input type="checkbox" id="msOn" checked> <b>Snap</b></label>
+          <label><input type="checkbox" data-ms="end" checked> <i class="sw sq"></i>Endpoint</label>
+          <label><input type="checkbox" data-ms="mid" checked> <i class="sw tri"></i>Midpoint</label>
+          <label><input type="checkbox" data-ms="cen" checked> <i class="sw ci"></i>Centre</label>
+          <label><input type="checkbox" data-ms="int" checked> <i class="sw xx"></i>Intersection</label>
+          <label><input type="checkbox" data-ms="near" checked> <i class="sw hg"></i>Nearest / pixel</label>
+          <label title="Lock to 0° / 90° (or hold Shift)"><input type="checkbox" data-ms="ortho"> Ortho (Shift)</label>
+          <span class="ms-sep"></span>
+          <span id="msMeasOnly">
+            <span id="msScaleWrap" hidden>Scale 1:<input type="number" id="msScale" min="1" step="1" placeholder="100"><button type="button" class="btn btn-sm" id="msScaleSet">Set</button></span>
+            <button type="button" class="btn btn-sm" id="msCal" title="Click two points of a known length, then type the real length">Calibrate</button>
+            <span id="msCalRow" hidden>Real length <input type="number" id="msCalVal" min="0" step="any" placeholder="mm"> mm <button type="button" class="btn btn-sm btn-primary" id="msCalOk">Apply</button></span>
+            <button type="button" class="btn btn-sm" id="msClear">Clear measurements</button>
+          </span>
+          <span class="ms-info" id="msInfo"></span>
+        </div>
+        <div class="ms-tip" id="msTip"></div>
 
         <button type="button" class="fs-exit-float" id="fsExitFloat">✕ Exit Full Screen</button>
 
@@ -2369,6 +2403,7 @@ document.addEventListener("click", e => {
     $("#view").dataset.tool = TOOL;
     document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === t));
   }
+  setTimeout(() => { try { syncMeasBar(); } catch (er) {} }, 0);
   if (e.target.closest("[data-undo]")) { const x = INK.pop(); if (x) x.remove(); }
 });
 
@@ -2386,7 +2421,9 @@ $("#view").addEventListener("pointerdown", e => {
   if (!s) return;
   e.preventDefault();
   const W = s.viewBox.baseVal.width, H = s.viewBox.baseVal.height, r = s.getBoundingClientRect();
-  const P = ev => [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H], [x0, y0] = P(e);
+  const P = ev => [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H]; let [x0, y0] = P(e);
+  if (TOOL === "meas") { measClick(s, e); return; }
+  if (MS.on && (TOOL === "oval" || TOOL === "cloud" || TOOL === "x")) { const sn = snapSync(s, x0, y0, null, e); if (sn) { x0 = sn.x; y0 = sn.y; } }
   const col = $("#pc").value;
 
   const mk = (n, a) => {
@@ -2437,7 +2474,8 @@ $("#view").addEventListener("pointerdown", e => {
   s.setPointerCapture(e.pointerId);
   const mv = ev => {
     if (PINCH) return;
-    const [x, y] = P(ev);
+    let [x, y] = P(ev);
+    if (MS.on && (TOOL === "oval" || TOOL === "cloud")) { const sn = snapSync(s, x, y, null, ev); if (sn) { x = sn.x; y = sn.y; drawMk(s, sn); } }
     if (TOOL === "pen") el.setAttribute("d", el.getAttribute("d") + `L${x} ${y}`);
     else if (TOOL === "oval") {
       el.setAttribute("cx", (x0 + x) / 2); el.setAttribute("cy", (y0 + y) / 2);
@@ -2446,9 +2484,237 @@ $("#view").addEventListener("pointerdown", e => {
       el.setAttribute("d", buildCloudPath(Math.min(x, x0), Math.min(y, y0), Math.abs(x - x0), Math.abs(y - y0), W * 0.016));
     }
   };
-  const up = () => { s.removeEventListener("pointermove", mv); s.removeEventListener("pointerup", up); };
+  const up = () => { s.removeEventListener("pointermove", mv); s.removeEventListener("pointerup", up); clearMk(); };
   s.addEventListener("pointermove", mv); s.addEventListener("pointerup", up);
 });
+
+// ================= MEASURE + SNAP (PDF / image / DXF) =================
+const MS = Object.assign({ on: true, end: true, mid: true, cen: true, int: true, near: true, ortho: false }, LS("cde_snapcfg") || {});
+let MEAS = null, CAL = false, CALPX = 0, CURPG = null, MKEL = null, MKRAF = 0;
+const SNAP_TOOLS = /^(meas|oval|cloud|x)$/;
+const MS_COL = { end: "#16a34a", mid: "#06b6d4", cen: "#a855f7", int: "#ef4444", near: "#f59e0b", pix: "#f59e0b" };
+const fileKey = () => (ACTIVE_FILE && (ACTIVE_FILE.id || ACTIVE_FILE.name)) || "file";
+const pgKey = pg => fileKey() + ":" + (pg && pg.dataset.pgidx || 0);
+const pgMM = pg => { if (!pg) return null; const c = (LS("cde_cal") || {})[pgKey(pg)]; return c || pg._mm || null; };
+function fmtDist(px, pg) {
+  const k = pgMM(pg); if (!k) return px.toFixed(1) + " px";
+  const mm = px * k; return mm >= 10000 ? (mm / 1000).toFixed(2) + " m" : mm >= 1000 ? (mm / 1000).toFixed(3) + " m" : mm.toFixed(mm < 10 ? 2 : 1) + " mm";
+}
+function mpInfo(pg) {
+  const el = $("#msInfo"); if (!el) return;
+  const cal = pg && (LS("cde_cal") || {})[pgKey(pg)];
+  el.textContent = !pg ? "" : cal ? "Scale: calibrated" : pg._dxf ? "Units: " + pg._dxf.unit : pg._pdf ? "Scale 1:1 (paper mm). Set a scale or Calibrate" : "Not calibrated (pixels). Use Calibrate";
+  $("#msScaleWrap").hidden = !(pg && pg._pdf);
+}
+async function pdfVec(page, vp) {
+  const ol = await page.getOperatorList(), O = pdfjsLib.OPS, fa = ol.fnArray, aa = ol.argsArray, segs = [], pts = [];
+  let ctm = Array.from(vp.transform), st = [];
+  const mulC = (A, B) => [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
+  const tp = (x, y) => [ctm[0] * x + ctm[2] * y + ctm[4], ctm[1] * x + ctm[3] * y + ctm[5]];
+  const L = (p, q) => { segs.push(p[0], p[1], q[0], q[1]); };
+  const bez = (p0, p1, p2, p3) => { let pr = p0; for (let t = 1; t <= 8; t++) { const u = t / 8, v = 1 - u, q = [v * v * v * p0[0] + 3 * v * v * u * p1[0] + 3 * v * u * u * p2[0] + u * u * u * p3[0], v * v * v * p0[1] + 3 * v * v * u * p1[1] + 3 * v * u * u * p2[1] + u * u * u * p3[1]]; L(pr, q); pr = q; } };
+  for (let i = 0; i < fa.length && segs.length < 2400000; i++) {
+    const f = fa[i];
+    if (f === O.save) st.push(ctm.slice()); else if (f === O.restore) { if (st.length) ctm = st.pop(); }
+    else if (f === O.transform) ctm = mulC(ctm, aa[i]);
+    else if (f === O.paintFormXObjectBegin) { st.push(ctm.slice()); if (aa[i] && aa[i][0]) ctm = mulC(ctm, aa[i][0]); }
+    else if (f === O.paintFormXObjectEnd) { if (st.length) ctm = st.pop(); }
+    else if (f === O.constructPath) {
+      const ops = aa[i][0], c = aa[i][1]; let k = 0, cur = null, start = null;
+      for (const op of ops) {
+        if (op === O.moveTo) { cur = tp(c[k], c[k + 1]); k += 2; start = cur; pts.push(cur[0], cur[1], 0); }
+        else if (op === O.lineTo) { const q = tp(c[k], c[k + 1]); k += 2; if (cur) { L(cur, q); pts.push(q[0], q[1], 0, (cur[0] + q[0]) / 2, (cur[1] + q[1]) / 2, 1); } cur = q; }
+        else if (op === O.curveTo) { const a = tp(c[k], c[k + 1]), b = tp(c[k + 2], c[k + 3]), q = tp(c[k + 4], c[k + 5]); k += 6; if (cur) bez(cur, a, b, q); cur = q; pts.push(q[0], q[1], 0); }
+        else if (op === O.curveTo2) { const b = tp(c[k], c[k + 1]), q = tp(c[k + 2], c[k + 3]); k += 4; if (cur) bez(cur, cur, b, q); cur = q; pts.push(q[0], q[1], 0); }
+        else if (op === O.curveTo3) { const a = tp(c[k], c[k + 1]), q = tp(c[k + 2], c[k + 3]); k += 4; if (cur) bez(cur, a, q, q); cur = q; pts.push(q[0], q[1], 0); }
+        else if (op === O.closePath) { if (cur && start) { L(cur, start); cur = start; } }
+        else if (op === O.rectangle) {
+          const x = c[k], y = c[k + 1], w = c[k + 2], h = c[k + 3]; k += 4;
+          const q = [tp(x, y), tp(x + w, y), tp(x + w, y + h), tp(x, y + h)];
+          for (let m = 0; m < 4; m++) { const a = q[m], b = q[(m + 1) % 4]; L(a, b); pts.push(a[0], a[1], 0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1); }
+          cur = start = q[0];
+        }
+      }
+    }
+  }
+  return { segs: Float32Array.from(segs), pts: Float32Array.from(pts) };
+}
+function ensureVec(pg) {
+  if (!pg) return Promise.resolve();
+  if (pg._snap) return Promise.resolve();
+  if (!pg._snapP) pg._snapP = (pg._pdf ? pdfVec(pg._pdf.page, pg._pdf.vp) : Promise.resolve({ segs: new Float32Array(0), pts: new Float32Array(0) })).catch(() => ({ segs: new Float32Array(0), pts: new Float32Array(0) })).then(d => { pg._snap = d; });
+  return pg._snapP;
+}
+function gridOf(d) {
+  if (d.grid) return d.grid;
+  const C = 48, sg = new Map(), pg2 = new Map(), long = [], S = d.segs, P = d.pts;
+  const key = (cx, cy) => cx * 73856093 ^ cy * 19349663;
+  for (let i = 0, n = S.length / 4; i < n; i++) {
+    const a = S[i * 4], b = S[i * 4 + 1], c = S[i * 4 + 2], e = S[i * 4 + 3];
+    const x0 = Math.floor(Math.min(a, c) / C), x1 = Math.floor(Math.max(a, c) / C), y0 = Math.floor(Math.min(b, e) / C), y1 = Math.floor(Math.max(b, e) / C);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 200) { long.push(i); continue; }
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const k = key(x, y); let l = sg.get(k); if (!l) sg.set(k, l = []); l.push(i); }
+  }
+  for (let i = 0, n = P.length / 3; i < n; i++) { const k = key(Math.floor(P[i * 3] / C), Math.floor(P[i * 3 + 1] / C)); let l = pg2.get(k); if (!l) pg2.set(k, l = []); l.push(i); }
+  return d.grid = { C, sg, pg: pg2, long, key };
+}
+function segHit(S, i, x, y) {
+  const ax = S[i * 4], ay = S[i * 4 + 1], bx = S[i * 4 + 2], by = S[i * 4 + 3], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+  const t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)) : 0, px = ax + dx * t, py = ay + dy * t;
+  return { x: px, y: py, d: Math.hypot(px - x, py - y) };
+}
+function snapCore(pg, x, y, rad) {
+  const d = pg._snap; if (!d) return null;
+  const cv = pg.querySelector("canvas");
+  if (!d.segs.length && !d.pts.length) {
+    if (!MS.near || !cv) return null;
+    try {
+      const R = Math.max(2, Math.min(14, Math.round(rad))), x0 = Math.max(0, Math.round(x) - R), y0 = Math.max(0, Math.round(y) - R), w = Math.min(cv.width - x0, 2 * R + 1), h = Math.min(cv.height - y0, 2 * R + 1);
+      if (w < 1 || h < 1) return null;
+      const im = cv.getContext("2d").getImageData(x0, y0, w, h).data; let best = null, bd = 1e9;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = (j * w + i) * 4; if (im[o + 3] > 128 && (im[o] * 0.3 + im[o + 1] * 0.59 + im[o + 2] * 0.11) < 120) { const dd = Math.hypot(x0 + i - x, y0 + j - y); if (dd < bd) { bd = dd; best = [x0 + i, y0 + j]; } } }
+      return best && bd <= R ? { x: best[0], y: best[1], t: "pix" } : null;
+    } catch (e) { return null; }
+  }
+  const g = gridOf(d), C = g.C, S = d.segs, P = d.pts, cands = [];
+  const cx0 = Math.floor((x - rad) / C), cx1 = Math.floor((x + rad) / C), cy0 = Math.floor((y - rad) / C), cy1 = Math.floor((y + rad) / C), seen = new Set(), near = [];
+  const TN = ["end", "mid", "cen"], PR = { end: 0, cen: 0.2, mid: 0.6, int: 1.2, near: 2.2 };
+  for (let a = cx0; a <= cx1; a++) for (let b = cy0; b <= cy1; b++) {
+    const k = g.key(a, b), pl = g.pg.get(k);
+    if (pl) for (const i of pl) { const t = TN[P[i * 3 + 2]] || "end"; if (!MS[t]) continue; const dd = Math.hypot(P[i * 3] - x, P[i * 3 + 1] - y); if (dd <= rad) cands.push({ x: P[i * 3], y: P[i * 3 + 1], t, s: dd + PR[t] * rad * 0.15 }); }
+    const sl = g.sg.get(k);
+    if (sl) for (const i of sl) { if (seen.has(i)) continue; seen.add(i); const h = segHit(S, i, x, y); if (h.d <= rad) near.push({ i, h }); }
+  }
+  for (const i of g.long) { const h = segHit(S, i, x, y); if (h.d <= rad) near.push({ i, h }); }
+  if (MS.near) near.forEach(n => cands.push({ x: n.h.x, y: n.h.y, t: "near", s: n.h.d + PR.near * rad * 0.15 }));
+  if (MS.int && near.length > 1) {
+    const q = near.slice(0, 36);
+    for (let a = 0; a < q.length; a++) for (let b = a + 1; b < q.length; b++) {
+      const i = q[a].i, j = q[b].i, x1 = S[i * 4], y1 = S[i * 4 + 1], x2 = S[i * 4 + 2], y2 = S[i * 4 + 3], x3 = S[j * 4], y3 = S[j * 4 + 1], x4 = S[j * 4 + 2], y4 = S[j * 4 + 3];
+      const den = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3); if (Math.abs(den) < 1e-9) continue;
+      const t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / den, u = ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / den;
+      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      const ix = x1 + t * (x2 - x1), iy = y1 + t * (y2 - y1), dd = Math.hypot(ix - x, iy - y);
+      if (dd <= rad) cands.push({ x: ix, y: iy, t: "int", s: dd + PR.int * rad * 0.15 });
+    }
+  }
+  if (!cands.length) return null;
+  cands.sort((a, b) => a.s - b.s); return cands[0];
+}
+// s = ink svg, (x,y) in svg units, from = [x,y] of first point or null, ev = pointer event (Shift = ortho)
+function snapSync(s, x, y, from, ev) {
+  const pg = s.closest(".pg"); if (!pg) return null;
+  const W = s.viewBox.baseVal.width, r = s.getBoundingClientRect(), k = W / r.width, rad = 12 * k;
+  let res = null;
+  if (MS.on) res = snapCore(pg, x, y, rad);
+  let px = res ? res.x : x, py = res ? res.y : y, t = res ? res.t : null;
+  if (from && ((ev && ev.shiftKey) || MS.ortho)) {
+    if (Math.abs(px - from[0]) >= Math.abs(py - from[1])) py = from[1]; else px = from[0];
+    t = t || "ortho"; res = { x: px, y: py, t };
+  }
+  return res;
+}
+function clearMk() { document.querySelectorAll(".snapmk").forEach(e => e.remove()); MKEL = null; const t = $("#msTip"); if (t) t.style.display = "none"; }
+function drawMk(s, sn, tipEv, extra) {
+  document.querySelectorAll(".snapmk.pt").forEach(e => { if (e.parentNode !== s) e.remove(); });
+  let el = s.querySelector(".snapmk.pt");
+  if (!sn) { if (el) el.remove(); const t = $("#msTip"); if (t) t.style.display = "none"; return; }
+  if (!el) { el = document.createElementNS(NS, "path"); el.setAttribute("class", "snapmk pt"); s.appendChild(el); }
+  const k = s.viewBox.baseVal.width / s.getBoundingClientRect().width, z = 7 * k, x = sn.x, y = sn.y; let d;
+  if (sn.t === "end") d = `M${x - z} ${y - z}h${2 * z}v${2 * z}h${-2 * z}z`;
+  else if (sn.t === "mid") d = `M${x} ${y - z}L${x + z} ${y + z}L${x - z} ${y + z}z`;
+  else if (sn.t === "cen") d = `M${x - z} ${y}a${z} ${z} 0 1 0 ${2 * z} 0a${z} ${z} 0 1 0 ${-2 * z} 0M${x - z} ${y}h${2 * z}M${x} ${y - z}v${2 * z}`;
+  else if (sn.t === "int") d = `M${x - z} ${y - z}L${x + z} ${y + z}M${x + z} ${y - z}L${x - z} ${y + z}`;
+  else if (sn.t === "ortho") d = `M${x - z} ${y}h${2 * z}M${x} ${y - z}v${2 * z}`;
+  else d = `M${x - z * .7} ${y - z * .7}L${x + z * .7} ${y + z * .7}M${x + z * .7} ${y - z * .7}L${x - z * .7} ${y + z * .7}M${x - z * .7} ${y - z * .7}h${z * 1.4}M${x - z * .7} ${y + z * .7}h${z * 1.4}`;
+  el.setAttribute("d", d); el.style.stroke = MS_COL[sn.t] || "#64748b"; el.style.strokeWidth = 2;
+  const tip = $("#msTip");
+  if (tip && tipEv) {
+    const nm = { end: "Endpoint", mid: "Midpoint", cen: "Centre", int: "Intersection", near: "Nearest", pix: "Nearest (pixel)", ortho: "Ortho" }[sn.t];
+    tip.textContent = nm + (extra ? " · " + extra : ""); tip.style.display = "block"; tip.style.left = tipEv.clientX + 14 + "px"; tip.style.top = tipEv.clientY + 14 + "px";
+  }
+}
+function rubber(s, a, b) {
+  let el = s.querySelector(".snapmk.rb");
+  if (!a) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElementNS(NS, "path"); el.setAttribute("class", "snapmk rb"); s.appendChild(el); el.style.stroke = "#0369a1"; el.style.strokeDasharray = "6 4"; el.style.strokeWidth = 1.6; }
+  el.setAttribute("d", `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`);
+}
+function addDim(s, a, b) {
+  const pg = s.closest(".pg"), W = s.viewBox.baseVal.width, H = s.viewBox.baseVal.height, k = W / s.getBoundingClientRect().width;
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 0.5) return;
+  const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, tk = 6 * k, nx = -uy * tk, ny = ux * tk;
+  const el = document.createElementNS(NS, "path");
+  el.setAttribute("d", `M${a[0]} ${a[1]}L${b[0]} ${b[1]}M${a[0] - nx} ${a[1] - ny}L${a[0] + nx} ${a[1] + ny}M${b[0] - nx} ${b[1] - ny}L${b[0] + nx} ${b[1] + ny}`);
+  el.style.stroke = "#0369a1"; el.dataset.pensize = 2; el.style.strokeWidth = 2; el.dataset.meas = len;
+  s.appendChild(el);
+  const lab = document.createElement("div"); lab.className = "cm man mlab"; lab.contentEditable = "false";
+  lab.dataset.fontsize = 13; lab.dataset.fontfamily = "system-ui, sans-serif";
+  lab.style.cssText = `left:${(a[0] + b[0]) / 2 / W * 100}%;top:${((a[1] + b[1]) / 2 - 22 * k) / H * 100}%;`;
+  const dx = Math.abs(b[0] - a[0]), dy = Math.abs(b[1] - a[1]);
+  lab.textContent = fmtDist(len, pg); lab.title = `ΔX ${fmtDist(dx, pg)} · ΔY ${fmtDist(dy, pg)}`;
+  pg.appendChild(lab);
+  const native = el.remove.bind(el); el.remove = () => { lab.remove(); native(); };
+  INK.push(el); INKT = Date.now();
+  const ri = $("#msInfo"); if (ri) ri.textContent = `Last: ${lab.textContent}   (ΔX ${fmtDist(dx, pg)}, ΔY ${fmtDist(dy, pg)})`;
+}
+async function measClick(s, e) {
+  const pg = s.closest(".pg"); CURPG = pg;
+  const W = s.viewBox.baseVal.width, H = s.viewBox.baseVal.height, r = s.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  await ensureVec(pg);
+  const from = MEAS && MEAS.pg === pg ? MEAS.a : null, sn = snapSync(s, x, y, from, e), pt = sn ? [sn.x, sn.y] : [x, y];
+  if (!from) { MEAS = { pg, s, a: pt }; return; }
+  const a = MEAS.a; MEAS = null; rubber(s, null);
+  if (CAL) { CALPX = Math.hypot(pt[0] - a[0], pt[1] - a[1]); if (CALPX < 1) return; $("#msCalRow").hidden = false; $("#msCalVal").focus(); mpInfo(pg); $("#msInfo").textContent = `Picked ${CALPX.toFixed(1)} px. Type its real length in mm and press Apply.`; return; }
+  addDim(s, a, pt);
+}
+function setCal(pg, k) { const m = LS("cde_cal") || {}; m[pgKey(pg)] = k; LS("cde_cal", m); document.querySelectorAll(".pg").forEach(p => { if (p === pg) p.querySelectorAll(".mlab").forEach(l => { /* labels keep their value at creation time */ }); }); }
+function syncMeasBar() {
+  const bar = $("#measBar"); if (!bar) return;
+  const show = !$("#markupToolbar").hidden && SNAP_TOOLS.test(TOOL);
+  bar.hidden = !show; $("#msMeasOnly").hidden = TOOL !== "meas";
+  if (!show) { clearMk(); MEAS = null; CAL = false; $("#msCal").classList.remove("btn-primary"); $("#msCalRow").hidden = true; }
+  else if (syncMeasBar.last !== TOOL) mpInfo(CURPG || document.querySelector("#view .pg"));
+  syncMeasBar.last = show ? TOOL : null;
+}
+(function initMeasure() {
+  const bar = $("#measBar");
+  bar.querySelector("#msOn").checked = MS.on; bar.querySelectorAll("[data-ms]").forEach(c => { c.checked = !!MS[c.dataset.ms]; });
+  bar.addEventListener("change", e => { const c = e.target; if (c.id === "msOn") MS.on = c.checked; else if (c.dataset.ms) MS[c.dataset.ms] = c.checked; LS("cde_snapcfg", MS); if (!MS.on) clearMk(); });
+  $("#msCal").addEventListener("click", () => { CAL = !CAL; MEAS = null; $("#msCal").classList.toggle("btn-primary", CAL); $("#msCalRow").hidden = true; $("#msInfo").textContent = CAL ? "Calibrate: click the two ends of a known length." : ""; if (!CAL) mpInfo(CURPG); });
+  $("#msCalOk").addEventListener("click", () => {
+    const v = parseFloat($("#msCalVal").value), pg = CURPG; if (!(v > 0) || !CALPX || !pg) return;
+    setCal(pg, v / CALPX); CAL = false; $("#msCal").classList.remove("btn-primary"); $("#msCalRow").hidden = true; $("#msCalVal").value = "";
+    mpInfo(pg); $("#msInfo").textContent = `Calibrated: ${CALPX.toFixed(1)} px = ${v} mm. New measurements use this scale.`;
+  });
+  $("#msScaleSet").addEventListener("click", () => {
+    const n = parseFloat($("#msScale").value), pg = CURPG || document.querySelector("#view .pg"); if (!(n > 0) || !pg || !pg._mm) return;
+    setCal(pg, pg._mm * n); mpInfo(pg); $("#msInfo").textContent = `Scale set to 1:${n} (paper mm × ${n}).`;
+  });
+  $("#msClear").addEventListener("click", () => { document.querySelectorAll("#view svg.ink [data-meas]").forEach(el => { const i = INK.indexOf(el); if (i >= 0) INK.splice(i, 1); el.remove(); }); });
+  new MutationObserver(syncMeasBar).observe($("#markupToolbar"), { attributes: true, attributeFilter: ["hidden"] });
+  $("#view").addEventListener("pointermove", e => {
+    if (!SNAP_TOOLS.test(TOOL) || !MS.on && TOOL !== "meas" || e.pointerType === "touch") return;
+    const s = e.target.closest && e.target.closest("svg.ink");
+    if (!s) { clearMk(); return; }
+    cancelAnimationFrame(MKRAF);
+    MKRAF = requestAnimationFrame(() => {
+      const pg = s.closest(".pg"); CURPG = pg; ensureVec(pg);
+      const r = s.getBoundingClientRect(), W = s.viewBox.baseVal.width, H = s.viewBox.baseVal.height;
+      const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+      const from = MEAS && MEAS.pg === pg ? MEAS.a : null, sn = snapSync(s, x, y, from, e);
+      const pt = sn ? [sn.x, sn.y] : [x, y];
+      if (TOOL === "meas" && from) rubber(s, from, pt); else rubber(s, null);
+      drawMk(s, sn, e, TOOL === "meas" && from ? fmtDist(Math.hypot(pt[0] - from[0], pt[1] - from[1]), pg) : "");
+    });
+  });
+  $("#view").addEventListener("pointerleave", clearMk);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && MEAS) { rubber(MEAS.s, null); MEAS = null; }
+    if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "") && !(document.activeElement && document.activeElement.isContentEditable) && !$("#markupToolbar").hidden) { const b = document.querySelector('[data-tool="meas"]'); if (b) b.click(); }
+  });
+})();
 
 // ================= MULTI-FORMAT RENDERING (PDF, IMAGE, NOTE, OFFICE/DRIVE) =================
 async function openFileObject(file, driveMeta = {}) {
@@ -2522,7 +2788,7 @@ async function openFileObject(file, driveMeta = {}) {
     try {
       const png = await dxfToPngFile(file);
       $("#markupToolbar").hidden = false;
-      await renderImageCanvas(png);
+      await renderImageCanvas(png, png._dxf);
       clearAutomatedMarksAndFindings();
       $("#status").textContent = "DXF View";
       $("#status").classList.remove("idle");
@@ -2606,6 +2872,7 @@ async function drawPdfPages(F) {
     const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
     w.appendChild(cv); v.appendChild(w);
     w.insertAdjacentHTML("beforeend", `<svg class="ink" viewBox="0 0 ${vp.width} ${vp.height}" preserveAspectRatio="none"></svg>`);
+    w._pdf = { page, vp }; w._mm = 25.4 / 72 / vp.scale;
     await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
     F.forEach((f, i) => f.locs.filter(l => l.p === p).forEach(l => {
       const [vx, vy] = vp.convertToViewportPoint(l.x, l.y), hh = Math.max(l.h * vp.scale, 10) * 1.3;
@@ -2619,7 +2886,7 @@ async function drawPdfPages(F) {
   updateReaderPages();
 }
 
-async function renderImageCanvas(file) {
+async function renderImageCanvas(file, dxf) {
   const url = URL.createObjectURL(file);
   const img = new Image();
   await new Promise(res => { img.onload = res; img.src = url; });
@@ -2631,6 +2898,7 @@ async function renderImageCanvas(file) {
   w.appendChild(cv);
   w.insertAdjacentHTML("beforeend", `<svg class="ink" viewBox="0 0 ${cv.width} ${cv.height}" preserveAspectRatio="none"></svg>`);
   v.appendChild(w);
+  if (dxf) { w._snap = dxf.snap; w._mm = dxf.mm; w._dxf = dxf; }
   $("#sheetCounterBadge").textContent = `${cv.width}×${cv.height} px`;
 }
 
@@ -3289,6 +3557,7 @@ async function composite(pg) {
   const s = pg.querySelector("svg.ink");
   if (s && s.childElementCount) {
     const c = s.cloneNode(true); c.setAttribute("width", W); c.setAttribute("height", H);
+    c.querySelectorAll(".snapmk").forEach(e => e.remove());
     c.querySelectorAll("*").forEach(e => {
       const sz = parseFloat(e.dataset.pensize) || 2.5;
       e.setAttribute("fill", "none"); e.setAttribute("stroke", e.style.stroke || "#d32f2f"); e.setAttribute("stroke-width", sz * k);
@@ -3397,7 +3666,7 @@ $("#dlhtml").onclick = async () => {
         const full = await composite(pg), maxW = 2000, r = Math.min(1, maxW / full.width);
         let out = full;
         if (r < 1) { out = document.createElement("canvas"); out.width = Math.round(full.width * r); out.height = Math.round(full.height * r); out.getContext("2d").drawImage(full, 0, 0, out.width, out.height); }
-        const comments = [...pg.querySelectorAll(".cm.man")].map(e => e.textContent.trim()).filter(Boolean);
+        const comments = [...pg.querySelectorAll(".cm.man:not(.mlab)")].map(e => e.textContent.trim()).filter(Boolean);
         body += `<section class="sheet"><h2>${pgs.length > 1 ? "Page " + n + " of " + pgs.length : "Drawing"}</h2><img alt="Page ${n}" src="${out.toDataURL("image/jpeg", 0.85)}">` +
           (comments.length ? `<div class="cmt"><b>Comments</b><ul>${comments.map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>` : "") + `</section>`;
       }
@@ -3578,7 +3847,8 @@ async function dxfToPngFile(file) {
   const str = (e, c, d = "") => { const f = e.g.find(x => x[0] === c); return f ? f[1] : d; };
   const mul = (A, B) => [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
   const ap = (M, x, y) => [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5]];
-  const prims = [], texts = [];
+  const prims = [], texts = [], spts = [];
+  const sp = (M, x, y, t) => { const q = ap(M, x, y); if (isFinite(q[0]) && isFinite(q[1])) spts.push([q[0], q[1], t]); };
   const addPoly = (pts, M, col, closed) => { if (pts.length > 1) prims.push({ pts: pts.map(q => ap(M, q[0], q[1])), col, closed }); };
   const arcPts = (cx, cy, r, a1, a2) => {
     let sw = a2 - a1; if (sw <= 0) sw += Math.PI * 2;
@@ -3615,9 +3885,13 @@ async function dxfToPngFile(file) {
     for (let q = 0; q < list.length; q++) {
       const e = list[q], col = colOf(e, 7, inh);
       switch (e.t) {
-        case "LINE": addPoly([[num(e, 10), num(e, 20)], [num(e, 11), num(e, 21)]], M, col); break;
-        case "CIRCLE": addPoly(arcPts(num(e, 10), num(e, 20), num(e, 40), 0, Math.PI * 2), M, col, true); break;
-        case "ARC": addPoly(arcPts(num(e, 10), num(e, 20), num(e, 40), num(e, 50) * Math.PI / 180, num(e, 51) * Math.PI / 180), M, col); break;
+        case "LINE": addPoly([[num(e, 10), num(e, 20)], [num(e, 11), num(e, 21)]], M, col); sp(M, num(e, 10), num(e, 20), 0); sp(M, num(e, 11), num(e, 21), 0); sp(M, (num(e, 10) + num(e, 11)) / 2, (num(e, 20) + num(e, 21)) / 2, 1); break;
+        case "CIRCLE": { const cx0 = num(e, 10), cy0 = num(e, 20), r0 = num(e, 40); sp(M, cx0, cy0, 2); [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(d => sp(M, cx0 + d[0] * r0, cy0 + d[1] * r0, 0)); } addPoly(arcPts(num(e, 10), num(e, 20), num(e, 40), 0, Math.PI * 2), M, col, true); break;
+        case "ARC": {
+          const cx0 = num(e, 10), cy0 = num(e, 20), r0 = num(e, 40), a1 = num(e, 50) * Math.PI / 180; let a2 = num(e, 51) * Math.PI / 180; const sw0 = a2 - a1 <= 0 ? a2 - a1 + Math.PI * 2 : a2 - a1;
+          sp(M, cx0, cy0, 2); sp(M, cx0 + r0 * Math.cos(a1), cy0 + r0 * Math.sin(a1), 0); sp(M, cx0 + r0 * Math.cos(a1 + sw0), cy0 + r0 * Math.sin(a1 + sw0), 0); sp(M, cx0 + r0 * Math.cos(a1 + sw0 / 2), cy0 + r0 * Math.sin(a1 + sw0 / 2), 1);
+          addPoly(arcPts(cx0, cy0, r0, a1, a2), M, col); break;
+        }
         case "ELLIPSE": {
           const cx = num(e, 10), cy = num(e, 20), mx = num(e, 11), my = num(e, 21), ratio = num(e, 40, 1);
           let t0 = num(e, 41, 0), t1 = num(e, 42, Math.PI * 2); if (t1 <= t0) t1 += Math.PI * 2;
@@ -3627,12 +3901,14 @@ async function dxfToPngFile(file) {
         }
         case "LWPOLYLINE": {
           const v = []; e.g.forEach(([c, val]) => { if (c === 10) v.push({ x: parseFloat(val), y: 0, b: 0 }); else if (c === 20 && v.length) v[v.length - 1].y = parseFloat(val); else if (c === 42 && v.length) v[v.length - 1].b = parseFloat(val); });
-          const closed = (num(e, 70) & 1) === 1; addPoly(withBulges(v, closed), M, col, closed); break;
+          const closed = (num(e, 70) & 1) === 1; addPoly(withBulges(v, closed), M, col, closed);
+          v.forEach((a, k) => { sp(M, a.x, a.y, 0); const b = v[(k + 1) % v.length]; if (!a.b && (k + 1 < v.length || closed)) sp(M, (a.x + b.x) / 2, (a.y + b.y) / 2, 1); }); break;
         }
         case "POLYLINE": {
           const v = []; let k = q + 1;
           while (k < list.length && list[k].t === "VERTEX") { v.push({ x: num(list[k], 10), y: num(list[k], 20), b: num(list[k], 42) }); k++; }
-          const closed = (num(e, 70) & 1) === 1; addPoly(withBulges(v, closed), M, col, closed); q = k - 1; break;
+          const closed = (num(e, 70) & 1) === 1; addPoly(withBulges(v, closed), M, col, closed);
+          v.forEach((a, m) => { sp(M, a.x, a.y, 0); const b = v[(m + 1) % v.length]; if (!a.b && (m + 1 < v.length || closed)) sp(M, (a.x + b.x) / 2, (a.y + b.y) / 2, 1); }); q = k - 1; break;
         }
         case "SPLINE": case "LEADER": {
           const v = []; e.g.forEach(([c, val]) => { if (c === 10) v.push([parseFloat(val), 0]); else if (c === 20 && v.length) v[v.length - 1][1] = parseFloat(val); });
@@ -3694,7 +3970,23 @@ async function dxfToPngFile(file) {
     cx.save(); cx.translate(X(t.x), Y(t.y)); cx.rotate(-t.rot); cx.fillStyle = aci(t.col); cx.font = Math.min(hp, 400) + "px sans-serif"; cx.fillText(t.s, 0, 0); cx.restore();
   });
   const blob = await new Promise(res => cv.toBlob(res, "image/png"));
-  return new File([blob], file.name.replace(/\.dxf$/i, "") + "-dxf-view.png", { type: "image/png" });
+  const out = new File([blob], file.name.replace(/\.dxf$/i, "") + "-dxf-view.png", { type: "image/png" });
+  try {
+    let nseg = 0; prims.forEach(p => { nseg += p.pts.length; });
+    const sa = []; let cap = 1500000;
+    for (const p of prims) {
+      const n = p.pts.length;
+      for (let k = 0; k + 1 < n + (p.closed ? 1 : 0) && cap > 0; k++) {
+        const a = p.pts[k], b = p.pts[(k + 1) % n];
+        if (isFinite(a[0]) && isFinite(a[1]) && isFinite(b[0]) && isFinite(b[1])) { sa.push(X(a[0]), Y(a[1]), X(b[0]), Y(b[1])); cap--; }
+      }
+    }
+    const pa = []; spts.forEach(q => pa.push(X(q[0]), Y(q[1]), q[2]));
+    const ui = recs.findIndex(r => r[0] === 9 && r[1] === "$INSUNITS"), uc = ui >= 0 && recs[ui + 1] ? parseInt(recs[ui + 1][1], 10) : 0;
+    const UF = { 1: 25.4, 2: 304.8, 3: 1609344, 4: 1, 5: 10, 6: 1000, 7: 1e6, 14: 100 }, UN = { 1: "inch", 2: "ft", 4: "mm", 5: "cm", 6: "m" };
+    out._dxf = { snap: { segs: Float32Array.from(sa), pts: Float32Array.from(pa) }, mm: (UF[uc] || 1) / sc, unit: UN[uc] || "mm (assumed)", assumed: !UF[uc] };
+  } catch (e) {}
+  return out;
 }
 
 

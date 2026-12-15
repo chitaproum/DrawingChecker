@@ -300,6 +300,24 @@
     }
 
     /* Floating Viewport Navigation Pill (Middle-Right) */
+    #meas-layer { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:5; }
+    #meas-svg { position:absolute; inset:0; width:100%; height:100%; }
+    #meas-svg line { stroke:#f59e0b; stroke-width:2; }
+    #meas-svg line.tmp { stroke-dasharray:5 4; }
+    .m-dot { position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:#f59e0b; border:2px solid #fff; box-sizing:border-box; }
+    .m-lab { position:absolute; transform:translate(-50%,-130%); background:#111827; color:#fde68a; font:600 12px/1 system-ui,sans-serif; padding:4px 7px; border-radius:6px; white-space:nowrap; border:1px solid #f59e0b; }
+    .m-snap { position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; border:2px solid #22c55e; box-sizing:border-box; display:none; }
+    .m-snap.vertex { border-radius:0; } .m-snap.mid { transform:rotate(45deg); border-color:#06b6d4; width:13px; height:13px; margin:-6.5px 0 0 -6.5px; }
+    .m-snap.edge { border-radius:50%; border-color:#a855f7; } .m-snap.face { border-radius:50%; border-color:#94a3b8; width:10px; height:10px; margin:-5px 0 0 -5px; }
+    .m-tip { position:absolute; display:none; font:600 11px system-ui,sans-serif; background:rgba(15,23,42,.9); color:#e2e8f0; padding:2px 6px; border-radius:4px; transform:translate(12px,12px); white-space:nowrap; }
+    #meas-panel { position:absolute; right:12px; top:12px; max-height:calc(100% - 90px); overflow:auto; z-index:8; width:250px; background:rgba(15,23,42,.94); color:#e2e8f0; border:1px solid #334155; border-radius:10px; padding:10px; font:12px system-ui,sans-serif; box-shadow:0 6px 20px rgba(0,0,0,.35); }
+    body.light-theme #meas-panel { background:rgba(255,255,255,.96); color:#1e293b; border-color:#cbd5e1; }
+    #meas-panel[hidden] { display:none; }
+    #meas-panel .mp-h { display:flex; gap:6px; align-items:center; margin-bottom:6px; } #meas-panel .mp-h b { flex:1; font-size:13px; }
+    #meas-panel button { border:1px solid #475569; background:transparent; color:inherit; border-radius:6px; padding:2px 8px; cursor:pointer; font-size:11px; }
+    #meas-panel .mp-s { margin:5px 0; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; } #meas-panel label { display:inline-flex; gap:3px; align-items:center; }
+    #meas-hint { opacity:.75; margin:4px 0; }
+    #meas-list .mi { border-top:1px solid #334155; padding:5px 0; } #meas-list b { color:#f59e0b; font-size:14px; } #meas-list small { display:block; opacity:.8; }
     .nav-pill {
       position: absolute;
       top: 118px;
@@ -437,6 +455,7 @@
       </label>
       <button type="button" class="btn" id="btn-multi-select" onclick="toggleMultiSelectMode()" title="Click several members without holding Ctrl">Multi-Select</button>
       <button type="button" class="btn" id="btn-box-select" onclick="toggleBoxSelectMode()" title="Drag a rectangle to select several members">Box Select</button>
+      <button type="button" class="btn" id="btn-measure" onclick="toggleMeasure()" title="Measure distance between two snapped points (M)">Measure</button>
       <button type="button" class="btn" onclick="selectParallelMembers('all')" title="Select every visible member running parallel to the selected one">Select Parallel</button>
       <button type="button" class="btn active" id="btn-section-box" onclick="toggleSectionBox()">Section Box</button>
       <button type="button" class="btn" id="btn-color-by-type" onclick="toggleColorByType()">Color by Type</button>
@@ -476,6 +495,19 @@
     <main class="viewport-wrap" id="viewport-wrap">
       <canvas id="three-canvas"></canvas>
       <div id="selection-marquee"></div>
+      <div id="meas-layer"><svg id="meas-svg"></svg></div>
+      <div id="meas-panel" hidden>
+        <div class="mp-h"><b>Measure</b><button type="button" onclick="clearMeasures()">Clear</button><button type="button" onclick="toggleMeasure()">✕</button></div>
+        <div class="mp-s">Snap:
+          <label><input type="checkbox" data-snap="vertex" checked> Corner</label>
+          <label><input type="checkbox" data-snap="mid" checked> Midpoint</label>
+          <label><input type="checkbox" data-snap="edge" checked> Edge</label>
+          <label><input type="checkbox" data-snap="face" checked> Face</label>
+        </div>
+        <div class="mp-s">Axis lock: <label><input type="checkbox" id="meas-ortho"> Hold Shift = along nearest axis</label></div>
+        <div id="meas-hint">Click the first point, then the second. Esc to exit.</div>
+        <div id="meas-list"></div>
+      </div>
       <div class="busy" id="busy" hidden><div id="busy-text">Loading…</div></div>
 
       <div class="section-box-drawer visible" id="section-box-drawer">
@@ -1022,6 +1054,7 @@
       }
       if (moved || e.target !== canvas) return;
       if (viewHelper.handleClick(e)) return;
+      if (measMode) { measureClick(e); return; }
       const r = canvas.getBoundingClientRect();
       ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ptr, activeCamera);
@@ -1033,6 +1066,106 @@
         updateInspector();
       } else if (!add) clearSelection();
     });
+
+
+    // ---------- 5b. Measure + snap ----------
+    let measMode = false, measStart = null, measSnap = null; const measures = []; // {a,b,els}
+    const mLayer = $('meas-layer'), mSvg = $('meas-svg');
+    const mSnapEl = document.createElement('div'); mSnapEl.className = 'm-snap'; mLayer.appendChild(mSnapEl);
+    const mTip = document.createElement('div'); mTip.className = 'm-tip'; mLayer.appendChild(mTip);
+    let mTmpLine = null;
+    const snapOn = k => { const c = document.querySelector(`#meas-panel [data-snap="${k}"]`); return c && c.checked; };
+    const fmtLen = v => v >= 1 ? v.toFixed(3) + ' m' : (v * 1000).toFixed(0) + ' mm';
+    function featureEdges(mesh) {
+      if (mesh.userData._fe) return mesh.userData._fe;
+      const g = mesh.geometry, pos = g.attributes.position, idx = g.index, n = idx ? idx.count : pos.count, q = 1e4;
+      const key = i => Math.round(pos.getX(i) * q) + ',' + Math.round(pos.getY(i) * q) + ',' + Math.round(pos.getZ(i) * q);
+      const ek = (a, b) => a < b ? a + '|' + b : b + '|' + a, map = new Map(), a = V3(), b = V3(), c = V3();
+      for (let t = 0; t < n; t += 3) {
+        const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
+        a.fromBufferAttribute(pos, i0); b.fromBufferAttribute(pos, i1); c.fromBufferAttribute(pos, i2);
+        const nrm = b.clone().sub(a).cross(c.clone().sub(a)).normalize(), k = [key(i0), key(i1), key(i2)];
+        for (let e = 0; e < 3; e++) { const kk = ek(k[e], k[(e + 1) % 3]), r = map.get(kk); if (!r) map.set(kk, { n: nrm, c: 1 }); else { r.c++; if (r.n.dot(nrm) < 0.9995) r.f = true; } }
+      }
+      const fe = new Set(); map.forEach((r, k) => { if (r.c === 1 || r.f) fe.add(k); });
+      mesh.userData._fe = { fe, key, ek }; return mesh.userData._fe;
+    }
+    function snapAt(clientX, clientY) {
+      const r = canvas.getBoundingClientRect(), mx = clientX - r.left, my = clientY - r.top;
+      ptr.set((mx / r.width) * 2 - 1, -(my / r.height) * 2 + 1); ray.setFromCamera(ptr, activeCamera);
+      const hit = ray.intersectObjects(selectable.filter(m => m.visible), false).find(h => inSectionBox(h.point));
+      if (!hit) return null;
+      const m = hit.object, g = m.geometry, pos = g.attributes.position, idx = g.index, f = hit.face, W = [f.a, f.b, f.c].map(i => V3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
+      const scr = p => { const v = p.clone().project(activeCamera); return [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height]; };
+      const cands = [], FE = featureEdges(m);
+      const ids = [f.a, f.b, f.c], keys = ids.map(FE.key);
+      if (snapOn('vertex')) W.forEach(p => cands.push({ t: 'vertex', p, pr: 0 }));
+      for (let e = 0; e < 3; e++) {
+        const A = W[e], Bp = W[(e + 1) % 3]; if (!FE.fe.has(FE.ek(keys[e], keys[(e + 1) % 3]))) continue;
+        if (snapOn('mid')) cands.push({ t: 'mid', p: A.clone().add(Bp).multiplyScalar(0.5), pr: 1 });
+        if (snapOn('edge')) {
+          const [ax, ay] = scr(A), [bx, by] = scr(Bp), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((mx - ax) * dx + (my - ay) * dy) / L2));
+          cands.push({ t: 'edge', p: A.clone().lerp(Bp, t), pr: 2 });
+        }
+      }
+      let best = null, bd = 14;
+      cands.forEach(c => { const [x, y] = scr(c.p), d = Math.hypot(x - mx, y - my) + c.pr * 3; if (d < bd) { bd = d; best = c; } });
+      if (best) return best;
+      return snapOn('face') ? { t: 'face', p: hit.point.clone(), pr: 3 } : null;
+    }
+    function toScreen(p) { const r = canvas.getBoundingClientRect(), v = p.clone().project(activeCamera); return v.z > 1 ? null : [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height]; }
+    function mkMeasure(a, b) {
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line'); mSvg.appendChild(line);
+      const da = document.createElement('div'), db = document.createElement('div'), lab = document.createElement('div');
+      da.className = db.className = 'm-dot'; lab.className = 'm-lab'; mLayer.append(da, db, lab);
+      const d = b.clone().sub(a), m = { a, b, line, da, db, lab, d, len: d.length() }; lab.textContent = fmtLen(m.len); measures.push(m); listMeasures(); return m;
+    }
+    function listMeasures() {
+      $('meas-list').innerHTML = measures.map((m, i) => `<div class="mi"><b>#${i + 1} ${fmtLen(m.len)}</b><small>ΔX ${m.d.x.toFixed(3)} · ΔY(up) ${m.d.y.toFixed(3)} · ΔZ ${m.d.z.toFixed(3)} m</small><small>Horizontal ${Math.hypot(m.d.x, m.d.z).toFixed(3)} m</small></div>`).join('');
+    }
+    function updateMeasureOverlay() {
+      if (!measures.length && !mTmpLine) return;
+      const place = (el, s) => { if (!s) { el.style.display = 'none'; return; } el.style.display = ''; el.style.left = s[0] + 'px'; el.style.top = s[1] + 'px'; };
+      measures.forEach(m => {
+        const A = toScreen(m.a), Bs = toScreen(m.b); place(m.da, A); place(m.db, Bs);
+        if (A && Bs) { m.line.setAttribute('x1', A[0]); m.line.setAttribute('y1', A[1]); m.line.setAttribute('x2', Bs[0]); m.line.setAttribute('y2', Bs[1]); m.line.style.display = ''; place(m.lab, [(A[0] + Bs[0]) / 2, (A[1] + Bs[1]) / 2]); }
+        else { m.line.style.display = 'none'; m.lab.style.display = 'none'; }
+      });
+      if (mTmpLine && measStart && measSnap) { const A = toScreen(measStart.p), Bs = toScreen(measSnap.p); if (A && Bs) { mTmpLine.setAttribute('x1', A[0]); mTmpLine.setAttribute('y1', A[1]); mTmpLine.setAttribute('x2', Bs[0]); mTmpLine.setAttribute('y2', Bs[1]); } }
+    }
+    window.clearMeasures = function () { measures.forEach(m => { m.line.remove(); m.da.remove(); m.db.remove(); m.lab.remove(); }); measures.length = 0; measStart = null; if (mTmpLine) { mTmpLine.remove(); mTmpLine = null; } listMeasures(); say('Measurements cleared.'); };
+    window.toggleMeasure = function () {
+      measMode = !measMode; if (measMode && boxMode) toggleBoxSelectMode();
+      $('btn-measure').classList.toggle('active', measMode); $('meas-panel').hidden = !measMode; canvas.style.cursor = measMode ? 'crosshair' : 'default';
+      mSnapEl.style.display = mTip.style.display = 'none'; measStart = null; if (mTmpLine) { mTmpLine.remove(); mTmpLine = null; }
+      say(measMode ? 'Measure ON: click two points. Snaps: corner, midpoint, edge, face.' : 'Measure OFF.');
+    };
+    function constrain(p0, p1, shift) {
+      if (!shift) return p1; const d = p1.clone().sub(p0), ax = Math.abs(d.x), ay = Math.abs(d.y), az = Math.abs(d.z), o = p0.clone();
+      if (ax >= ay && ax >= az) o.x = p1.x; else if (ay >= az) o.y = p1.y; else o.z = p1.z; return o;
+    }
+    canvas.addEventListener('pointermove', e => {
+      if (!measMode || dragging) return;
+      let s = snapAt(e.clientX, e.clientY);
+      if (s && measStart && e.shiftKey) s = { ...s, p: constrain(measStart.p, s.p, true), t: 'axis' };
+      measSnap = s; const r = canvas.getBoundingClientRect();
+      if (!s) { mSnapEl.style.display = mTip.style.display = 'none'; return; }
+      const sc = toScreen(s.p); if (!sc) return;
+      mSnapEl.className = 'm-snap ' + s.t; mSnapEl.style.display = 'block'; mSnapEl.style.left = sc[0] + 'px'; mSnapEl.style.top = sc[1] + 'px';
+      mTip.style.display = 'block'; mTip.style.left = sc[0] + 'px'; mTip.style.top = sc[1] + 'px';
+      mTip.textContent = { vertex: 'Corner', mid: 'Midpoint', edge: 'On edge', face: 'On face', axis: 'Axis lock' }[s.t] + (measStart ? ' · ' + fmtLen(s.p.distanceTo(measStart.p)) : '');
+      if (measStart) {
+        if (!mTmpLine) { mTmpLine = document.createElementNS('http://www.w3.org/2000/svg', 'line'); mTmpLine.setAttribute('class', 'tmp'); mSvg.appendChild(mTmpLine); }
+      }
+    });
+    function measureClick(e) {
+      const s = snapAt(e.clientX, e.clientY); let p = s; if (s && measStart && e.shiftKey) p = { ...s, p: constrain(measStart.p, s.p, true) };
+      if (!p) { say('No surface under the cursor, click on the model.'); return; }
+      if (!measStart) { measStart = p; measSnap = p; $('meas-hint').textContent = 'Now click the second point.'; }
+      else { const m = mkMeasure(measStart.p, p.p); measStart = null; if (mTmpLine) { mTmpLine.remove(); mTmpLine = null; } $('meas-hint').textContent = 'Click a new first point to measure again.'; say('Distance ' + fmtLen(m.len)); }
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && measMode) { if (measStart) { measStart = null; if (mTmpLine) { mTmpLine.remove(); mTmpLine = null; } } else toggleMeasure(); e.stopImmediatePropagation(); } }, true);
+    document.addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !/INPUT|TEXTAREA/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey) toggleMeasure(); });
 
     // ---------- 6. Camera, x-ray, theme, full screen ----------
     window.toggleProjection = function () {
@@ -1111,6 +1244,7 @@
       renderer.clear();
       renderer.render(scene, activeCamera);
       viewHelper.render(renderer);
+      updateMeasureOverlay();
     })();
   </script>
 </body>
