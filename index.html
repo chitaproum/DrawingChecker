@@ -4167,7 +4167,7 @@ function open3dFullscreen() {
   const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
   const ov = document.createElement("div"); ov.id = "v3dxOverlay"; ov.className = "v3dx-overlay";
   const fr = document.createElement("iframe"); fr.title = "3D viewer"; fr.setAttribute("allow", "fullscreen");
-  fr.src = "3D-viewer.html?embed=1&theme=" + theme;
+  fr.src = "3D-viewer.html?embed=1&theme=" + theme + "&v=" + Date.now();
   ov.appendChild(fr); document.body.appendChild(ov);
   const to = location.origin === "null" ? "*" : location.origin;
   let ready = false;
