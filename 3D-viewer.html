@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Model Viewer · Section Box & Inspector</title>
+
+  <!-- Three.js & Loaders for Real-Time 6-Plane Section Box + ViewCube -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #141619;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    body.light-theme {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    /* Top Dashboard Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: #1b1e23;
+      border-bottom: 1px solid #2a2e35;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    body.light-theme .top-bar {
+      background: #ffffff;
+      border-bottom-color: #cbd5e1;
+    }
+
+    .bar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #252930;
+      color: #94a3b8;
+      border: 1px solid #363b44;
+    }
+
+    body.light-theme .badge {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #e2e8f0;
+      background: #252930;
+      border: 1px solid #363b44;
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn:hover { background: #303640; }
+
+    .btn.active {
+      background: #2b4c6f;
+      border-color: #4a7db3;
+      color: #ffffff;
+    }
+
+    body.light-theme .btn {
+      color: #1e293b;
+      background: #ffffff;
+      border-color: #cbd5e1;
+    }
+
+    body.light-theme .btn:hover { background: #f8fafc; }
+    body.light-theme .btn.active {
+      background: #1e3a5f;
+      border-color: #1e3a5f;
+      color: #ffffff;
+    }
+
+    /* Main 3-Column Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* Left Sidebar: File Explorer & Storey Model Tree */
+    .sidebar-left {
+      width: 245px;
+      background: #171a1f;
+      border-right: 1px solid #2a2e35;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 10px;
+      gap: 14px;
+    }
+
+    body.light-theme .sidebar-left {
+      background: #f8fafc;
+      border-right-color: #cbd5e1;
+    }
+
+    .panel-heading {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    .tree-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .tree-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      font-size: 12px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .tree-item:hover { background: #23272f; }
+    body.light-theme .tree-item:hover { background: #e2e8f0; }
+
+    .tree-item.selected {
+      background: #253344;
+      color: #93c5fd;
+    }
+
+    body.light-theme .tree-item.selected {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .tree-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-pill {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: #252930;
+      border: 1px solid #363b44;
+      color: #cbd5e1;
+    }
+
+    body.light-theme .mini-pill {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #334155;
+    }
+
+    /* Center 3D Viewport */
+    .viewport-wrap {
+      flex: 1;
+      position: relative;
+      background: #0d0f12;
+      overflow: hidden;
+    }
+
+    body.light-theme .viewport-wrap {
+      background: #e2e8f0;
+    }
+
+    body:fullscreen .viewport-wrap,
+    body:-webkit-full-screen .viewport-wrap {
+      background: #000000 !important;
+    }
+
+    #three-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Floating Section Box Control Drawer */
+    .section-box-drawer {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 268px;
+      background: rgba(23, 26, 31, 0.94);
+      border: 1px solid #363b44;
+      border-radius: 6px;
+      padding: 10px 12px;
+      z-index: 15;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      backdrop-filter: blur(6px);
+    }
+
+    body.light-theme .section-box-drawer {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: #cbd5e1;
+    }
+
+    .section-box-drawer.visible {
+      display: flex;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      border-bottom: 1px solid #2a2e35;
+      padding-bottom: 6px;
+    }
+
+    body.light-theme .drawer-header {
+      border-bottom-color: #e2e8f0;
+    }
+
+    .axis-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .axis-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .dual-slider {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .dual-slider input[type="range"] {
+      width: 100%;
+      accent-color: #60a5fa;
+      cursor: pointer;
+    }
+
+    .drawer-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 4px;
+      font-size: 11px;
+    }
+
+    /* Floating Viewport Navigation Pill (Middle-Right) */
+    .nav-pill {
+      position: absolute;
+      top: 118px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      background: rgba(23, 26, 31, 0.9);
+      border: 1px solid #363b44;
+      border-radius: 6px;
+      z-index: 12;
+    }
+
+    body.light-theme .nav-pill {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: #cbd5e1;
+    }
+
+    .pill-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #cbd5e1;
+      font-size: 11px;
+      padding: 4px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .pill-btn:hover { background: #2a2e35; }
+    .pill-btn.active {
+      background: #2b4c6f;
+      border-color: #4a7db3;
+      color: #ffffff;
+    }
+
+    body.light-theme .pill-btn { color: #334155; }
+    body.light-theme .pill-btn:hover { background: #e2e8f0; }
+
+    /* Right Sidebar: Element Inspector */
+    .sidebar-right {
+      width: 240px;
+      background: #171a1f;
+      border-left: 1px solid #2a2e35;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    body.light-theme .sidebar-right {
+      background: #f8fafc;
+      border-left-color: #cbd5e1;
+    }
+
+    .prop-row {
+      border-bottom: 1px solid #242830;
+      padding-bottom: 6px;
+    }
+
+    body.light-theme .prop-row {
+      border-bottom-color: #e2e8f0;
+    }
+
+    .prop-key {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .prop-val {
+      font-size: 12px;
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    /* Status Footer */
+    .status-bar {
+      padding: 5px 14px;
+      font-size: 11px;
+      color: #94a3b8;
+      background: #1b1e23;
+      border-top: 1px solid #2a2e35;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    body.light-theme .status-bar {
+      background: #ffffff;
+      border-top-color: #cbd5e1;
+    }
+
+    /* ---- additions ---- */
+    [hidden] { display: none !important; }
+    .tree-item { cursor: pointer; }
+    .note { font-size: 12px; color: #94a3b8; line-height: 1.5; padding: 6px 4px; }
+    .busy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20; background: rgba(13,15,18,.6); pointer-events: none; }
+    .busy > div { background: #1b1e23; border: 1px solid #2a2e35; border-radius: 8px; padding: 12px 18px; font-size: 13px; max-width: 420px; text-align: center; line-height: 1.5; }
+    body.light-theme .busy { background: rgba(241,245,249,.7); }
+    body.light-theme .busy > div { background: #fff; border-color: #cbd5e1; }
+    .prop-val { word-break: break-word; }
+    body.light-theme .pill-btn.active { background: #1d4ed8; color: #ffffff; }
+    @media (max-width: 900px) {
+      .sidebar-left, .sidebar-right { display: none; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Top Toolbar -->
+  <div class="top-bar">
+    <div class="bar-group">
+      <span class="brand-title">3D Model Viewer</span>
+      <span class="badge">Section Box · Inspector</span>
+    </div>
+
+    <div class="bar-group">
+      <label class="btn" for="model-file-input" id="open-label">
+        Open GLB / IFC / OBJ / STL
+        <input type="file" id="model-file-input" accept=".ifc,.glb,.gltf,.obj,.stl" hidden />
+      </label>
+      <button type="button" class="btn active" id="btn-section-box" onclick="toggleSectionBox()">Section Box</button>
+      <button type="button" class="btn" onclick="resetView()">Reset View</button>
+      <button type="button" class="btn" onclick="toggleTheme()">Theme</button>
+      <button type="button" class="btn" id="btn-fs" onclick="toggleFullscreen()">Full Screen</button>
+      <button type="button" class="btn" id="btn-close" onclick="closeViewer()" hidden>✕ Close</button>
+    </div>
+  </div>
+
+  <!-- Main 3-Column Workspace -->
+  <div class="workspace">
+
+    <!-- Left Panel: Spatial Model Tree -->
+    <aside class="sidebar-left">
+      <div>
+        <div class="panel-heading">Active File</div>
+        <div class="tree-item selected"><span id="active-file">No model loaded</span></div>
+      </div>
+
+      <div>
+        <div class="panel-heading">Model Storeys (Click to Crop)</div>
+        <ul class="tree-list" id="storey-tree"></ul>
+      </div>
+
+      <div>
+        <div class="panel-heading">Section Presets</div>
+        <ul class="tree-list">
+          <li class="tree-item" onclick="applyPreset('cutaway-x')"><span>Longitudinal Section (X-Cut)</span></li>
+          <li class="tree-item" onclick="applyPreset('cutaway-z')"><span>Transverse Section (Z-Cut)</span></li>
+          <li class="tree-item" onclick="applyPreset('corner-core')"><span>Corner Cutaway</span></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Center 3D Viewport -->
+    <main class="viewport-wrap" id="viewport-wrap">
+      <canvas id="three-canvas"></canvas>
+      <div class="busy" id="busy" hidden><div id="busy-text">Loading…</div></div>
+
+      <div class="section-box-drawer visible" id="section-box-drawer">
+        <div class="drawer-header">
+          <span>3D Section Box (6 Planes)</span>
+          <button type="button" class="mini-pill" style="cursor:pointer;" onclick="resetSectionBox()">Reset Box</button>
+        </div>
+
+        <div class="axis-group">
+          <div class="axis-label"><span>X-Axis (Length Min / Max)</span><span id="val-x"></span></div>
+          <div class="dual-slider">
+            <input type="range" id="x-min" oninput="updateSectionBox()" />
+            <input type="range" id="x-max" oninput="updateSectionBox()" />
+          </div>
+        </div>
+
+        <div class="axis-group">
+          <div class="axis-label"><span>Y-Axis Elevation (Bottom / Top)</span><span id="val-y"></span></div>
+          <div class="dual-slider">
+            <input type="range" id="y-min" oninput="updateSectionBox()" />
+            <input type="range" id="y-max" oninput="updateSectionBox()" />
+          </div>
+        </div>
+
+        <div class="axis-group">
+          <div class="axis-label"><span>Z-Axis (Width Min / Max)</span><span id="val-z"></span></div>
+          <div class="dual-slider">
+            <input type="range" id="z-min" oninput="updateSectionBox()" />
+            <input type="range" id="z-max" oninput="updateSectionBox()" />
+          </div>
+        </div>
+
+        <div class="drawer-footer">
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="checkbox" id="chk-box-wire" checked onchange="toggleBoxHelper(this.checked)" />
+            Show Section Box Frame
+          </label>
+          <span style="color:#94a3b8;">Click element to inspect</span>
+        </div>
+      </div>
+
+      <div class="nav-pill">
+        <button type="button" class="pill-btn" id="btn-ortho" onclick="toggleProjection()" title="Perspective / Orthographic">Ortho</button>
+        <button type="button" class="pill-btn active" id="pill-sec" onclick="toggleSectionBox()" title="Toggle Section Box">Section</button>
+        <button type="button" class="pill-btn" id="btn-wire" onclick="toggleWireframe()" title="Toggle X-Ray / Ghosted">X-Ray</button>
+        <button type="button" class="pill-btn" onclick="resetView()" title="Zoom to Fit">Fit</button>
+      </div>
+    </main>
+
+    <!-- Right Panel: Element Inspector -->
+    <aside class="sidebar-right">
+      <div class="panel-heading">Element Inspector</div>
+      <div class="prop-row"><div class="prop-key">IFC Class</div><div class="prop-val" id="prop-class">—</div></div>
+      <div class="prop-row"><div class="prop-key">Name / Mark</div><div class="prop-val" id="prop-type">—</div></div>
+      <div class="prop-row"><div class="prop-key">Storey Level</div><div class="prop-val" id="prop-storey">—</div></div>
+      <div class="prop-row"><div class="prop-key">Size / Approx. Volume</div><div class="prop-val" id="prop-vol">—</div></div>
+      <div class="prop-row"><div class="prop-key">Colour / Material</div><div class="prop-val" id="prop-mat">—</div></div>
+      <div class="prop-row" id="row-gid" hidden><div class="prop-key">Global ID</div><div class="prop-val" id="prop-gid">—</div></div>
+    </aside>
+  </div>
+
+  <!-- Bottom Status Bar -->
+  <div class="status-bar">
+    <span id="status-left">Open a model, or wait for it to arrive from the file manager</span>
+    <span id="status-right">ViewCube: bottom-right (drag to orbit, click a face to snap)</span>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { ViewHelper } from 'three/addons/helpers/ViewHelper.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+    const IFC_CDN = 'https://cdn.jsdelivr.net/npm/web-ifc@0.0.57/';
+    const qs = new URLSearchParams(location.search);
+    const EMBED = qs.get('embed') === '1';
+    const $ = id => document.getElementById(id);
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // ---------- 1. Renderer, scene, cameras ----------
+    const canvas = $('three-canvas'), wrap = $('viewport-wrap');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.localClippingEnabled = true;
+    renderer.autoClear = false;
+
+    const scene = new THREE.Scene();
+    const aspect0 = wrap.clientWidth / Math.max(1, wrap.clientHeight);
+    const perspCamera = new THREE.PerspectiveCamera(45, aspect0, 0.1, 500);
+    perspCamera.position.set(24, 18, 26);
+    let frustumSize = 28;
+    const orthoCamera = new THREE.OrthographicCamera(-frustumSize * aspect0 / 2, frustumSize * aspect0 / 2, frustumSize / 2, -frustumSize / 2, -100, 500);
+    orthoCamera.position.copy(perspCamera.position);
+
+    let activeCamera = perspCamera;
+    let controls = new OrbitControls(activeCamera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 5, 0);
+
+    let viewHelper = new ViewHelper(activeCamera, renderer.domElement);
+    viewHelper.center = controls.target;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    dirLight.position.set(25, 40, 20);
+    scene.add(dirLight);
+    const backLight = new THREE.DirectionalLight(0xffffff, 0.45);
+    backLight.position.set(-25, -10, -20);
+    scene.add(backLight);
+
+    let grid = null;
+    let isLight = qs.get('theme') === 'light';
+    function applyTheme() {
+      document.body.classList.toggle('light-theme', isLight);
+      scene.background = new THREE.Color(isLight ? 0xe2e8f0 : 0x0d0f12);
+      buildGrid();
+    }
+    function buildGrid() {
+      if (grid) { scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
+      const size = Math.max(10, Math.ceil(Math.max(...B.getSize(new THREE.Vector3()).toArray()) * 2.5));
+      grid = new THREE.GridHelper(size, 40, isLight ? 0x94a3b8 : 0x2d333b, isLight ? 0xcbd5e1 : 0x1c2026);
+      const c = B.getCenter(new THREE.Vector3());
+      grid.position.set(c.x, B.min.y - 0.01, c.z);
+      scene.add(grid);
+    }
+
+    // ---------- 2. Section box (six clipping planes) ----------
+    const clipPlanes = [
+      new THREE.Plane(new THREE.Vector3(1, 0, 0), 0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0),
+      new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Plane(new THREE.Vector3(0, -1, 0), 0),
+      new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)
+    ];
+    let sectionBoxEnabled = true, xrayMode = false;
+    const sectionBoxWire = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0x60a5fa }));
+    scene.add(sectionBoxWire);
+
+    let B = new THREE.Box3(new THREE.Vector3(-16, -1, -11), new THREE.Vector3(16, 14, 11));   // padded model bounds
+    let storeys = [];
+    const AX = ['x', 'y', 'z'];
+
+    function setRange(ax, lo, hi) {
+      const step = Math.max(Number(((hi - lo) / 200).toPrecision(1)), 0.001);
+      const mn = $(ax + '-min'), mx = $(ax + '-max');
+      mn.step = mx.step = step;
+      mn.min = lo; mn.max = hi - step; mx.min = lo + step; mx.max = hi;
+      mn.value = lo; mx.value = hi;
+    }
+    function configureBounds(box) {
+      const size = box.getSize(new THREE.Vector3()), pad = Math.max(size.x, size.y, size.z) * 0.01 || 0.1;
+      B = box.clone().expandByScalar(pad);
+      AX.forEach(a => setRange(a, B.min[a], B.max[a]));
+      buildGrid();
+      updateSectionBox();
+    }
+    const fm = v => { v = Math.abs(v) < 0.05 ? 0 : v; return (v >= 0 ? '+' : '') + v.toFixed(1) + 'm'; };
+    window.updateSectionBox = function () {
+      const v = id => parseFloat($(id).value);
+      let r = { x: [v('x-min'), v('x-max')], y: [v('y-min'), v('y-max')], z: [v('z-min'), v('z-max')] };
+      AX.forEach((a, i) => {
+        const gap = parseFloat($(a + '-min').step) || 0.1;
+        if (r[a][0] >= r[a][1]) r[a][0] = r[a][1] - gap;
+        $('val-' + a).textContent = `${fm(r[a][0])} / ${fm(r[a][1])}`;
+        clipPlanes[i * 2].constant = -r[a][0];
+        clipPlanes[i * 2 + 1].constant = r[a][1];
+      });
+      sectionBoxWire.scale.set(r.x[1] - r.x[0], r.y[1] - r.y[0], r.z[1] - r.z[0]);
+      sectionBoxWire.position.set((r.x[0] + r.x[1]) / 2, (r.y[0] + r.y[1]) / 2, (r.z[0] + r.z[1]) / 2);
+    };
+    window.toggleSectionBox = function () {
+      sectionBoxEnabled = !sectionBoxEnabled;
+      renderer.localClippingEnabled = sectionBoxEnabled;
+      sectionBoxWire.visible = sectionBoxEnabled && $('chk-box-wire').checked;
+      $('section-box-drawer').classList.toggle('visible', sectionBoxEnabled);
+      $('btn-section-box').classList.toggle('active', sectionBoxEnabled);
+      $('pill-sec').classList.toggle('active', sectionBoxEnabled);
+    };
+    window.toggleBoxHelper = v => { sectionBoxWire.visible = sectionBoxEnabled && v; };
+    window.resetSectionBox = function () {
+      AX.forEach(a => { $(a + '-min').value = B.min[a]; $(a + '-max').value = B.max[a]; });
+      updateSectionBox();
+    };
+    window.cropToStorey = function (i) {
+      if (!sectionBoxEnabled) toggleSectionBox();
+      resetSectionBox();
+      if (i === 'all' || !storeys[i]) return;
+      $('y-min').value = Math.max(storeys[i].range[0], B.min.y);
+      $('y-max').value = Math.min(storeys[i].range[1], B.max.y);
+      updateSectionBox();
+    };
+    window.applyPreset = function (p) {
+      if (!sectionBoxEnabled) toggleSectionBox();
+      resetSectionBox();
+      const c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3());
+      if (p === 'cutaway-x') $('x-max').value = c.x;
+      else if (p === 'cutaway-z') $('z-max').value = c.z;
+      else { $('x-max').value = c.x; $('z-max').value = c.z; $('y-max').value = B.min.y + s.y * 0.75; }
+      updateSectionBox();
+    };
+    function renderStoreys() {
+      const ul = $('storey-tree');
+      if (!storeys.length) { ul.innerHTML = '<li class="note">No storey data in this model. IFC files list their storeys here.</li>'; return; }
+      ul.innerHTML = '<li class="tree-item" data-i="all"><span>All Storeys (Full Model)</span><span class="mini-pill">Reset</span></li>' +
+        storeys.map((s, i) => `<li class="tree-item" data-i="${i}"><span>${esc(s.name)}</span><span class="mini-pill">${fm(s.range[0] - B.min.y)}</span></li>`).join('');
+    }
+    $('storey-tree').addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) cropToStorey(li.dataset.i === 'all' ? 'all' : +li.dataset.i); });
+
+    // ---------- 3. Model handling ----------
+    const modelGroup = new THREE.Group(); scene.add(modelGroup);
+    let selectable = [], selected = null;
+
+    function prep(m, mesh) {
+      let c = m.clone();
+      if (!c.isMeshStandardMaterial) { const n = new THREE.MeshStandardMaterial({ color: c.color ? c.color.clone() : 0x94a3b8, roughness: 0.65, metalness: 0.1 }); if (c.map) n.map = c.map; c = n; }
+      c.clippingPlanes = clipPlanes; c.clipShadows = true; c.side = THREE.DoubleSide;
+      c.userData = { baseTransparent: c.transparent, baseOpacity: c.opacity }; c.needsUpdate = true;
+      return c;
+    }
+    function disposeModel() {
+      selected = null; selectable = [];
+      modelGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); });
+      while (modelGroup.children.length) modelGroup.remove(modelGroup.children[0]);
+    }
+    function defaultMat() { return new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65, metalness: 0.1 }); }
+
+    function setModel(root, name, ext, storeyDefs) {
+      disposeModel();
+      modelGroup.add(root);
+      root.updateMatrixWorld(true);
+      root.traverse(o => {
+        if (!o.isMesh) return;
+        if (!o.material) o.material = defaultMat();
+        o.material = Array.isArray(o.material) ? o.material.map(m => prep(m, o)) : prep(o.material, o);
+        o.userData = Object.assign({ ifcClass: 'ImportedMesh', type: o.name || name, storey: 'Imported Model', ext: ext.toUpperCase() }, o.userData);
+        selectable.push(o);
+      });
+      if (!selectable.length) throw new Error('no 3D geometry found in this file');
+      const box = new THREE.Box3().setFromObject(root);
+      // storeys (IFC): vertical extent of the elements that belong to each storey
+      storeys = [];
+      if (storeyDefs) {
+        const byName = new Map();
+        selectable.forEach(m => { const s = m.userData.storey; if (!s || s === 'Imported Model') return; const b = new THREE.Box3().setFromObject(m); const e = byName.get(s) || { name: s, range: [Infinity, -Infinity] }; e.range[0] = Math.min(e.range[0], b.min.y); e.range[1] = Math.max(e.range[1], b.max.y); byName.set(s, e); });
+        storeys = [...byName.values()].filter(s => isFinite(s.range[0])).sort((a, b) => a.range[0] - b.range[0]);
+        storeys.forEach(s => { s.range = [s.range[0] - 0.01, s.range[1] + 0.01]; });
+      }
+      configureBounds(box);
+      renderStoreys();
+      resetView();
+      $('active-file').textContent = name;
+      const tris = selectable.reduce((t, m) => t + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
+      $('status-left').textContent = `Loaded: ${name} · ${selectable.length.toLocaleString()} objects · ${Math.round(tris).toLocaleString()} triangles · Section Box active`;
+      ['class', 'type', 'storey', 'vol', 'mat'].forEach(k => { $('prop-' + k).textContent = '—'; }); $('row-gid').hidden = true;
+    }
+
+    // Sample building (only shown when the page is opened on its own with no model)
+    function buildSample() {
+      const root = new THREE.Group(), mk = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65, metalness: 0.1, transparent: o < 1, opacity: o });
+      const add = (g, m, pos, meta) => { const me = new THREE.Mesh(g, m); me.position.set(...pos); me.userData = meta; me.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x1e242b, clippingPlanes: clipPlanes }))); root.add(me); };
+      add(new THREE.BoxGeometry(28, 0.8, 18), mk(0x64748b), [0, 0.4, 0], { ifcClass: 'IfcFooting', type: 'Raft Foundation 800mm', storey: 'Ground Floor' });
+      [['Ground Floor', 0.8], ['Level 1', 4.4], ['Level 2', 8.0]].forEach(([n, y]) => {
+        [-12, -6, 0, 6, 12].forEach(x => [-7, 0, 7].forEach(z => add(new THREE.BoxGeometry(0.55, 3.6, 0.55), mk(0x94a3b8), [x, y + 1.8, z], { ifcClass: 'IfcColumn', type: 'RC Column 550x550', storey: n })));
+        add(new THREE.BoxGeometry(25, 0.3, 15), mk(0x64748b), [0, y + 3.75, 0], { ifcClass: 'IfcSlab', type: 'Suspended RC Slab 300mm', storey: n });
+        add(new THREE.BoxGeometry(24, 3.4, 0.08), mk(0x38bdf8, 0.28), [0, y + 1.8, 7.1], { ifcClass: 'IfcCurtainWall', type: 'Glazed facade', storey: n });
+      });
+      return root;
+    }
+
+    // ---------- 4. File loaders ----------
+    let IFC = null;
+    async function loadIfc(buffer) {
+      if (!IFC) { const mod = await import(IFC_CDN + 'web-ifc-api.js'); const api = new mod.IfcAPI(); api.SetWasmPath(IFC_CDN); await api.Init(); IFC = { api, mod }; }
+      const { api, mod } = IFC, modelID = api.OpenModel(new Uint8Array(buffer), { COORDINATE_TO_ORIGIN: true });
+      const group = new THREE.Group(), mats = new Map(), meta = new Map();
+      const storeyOf = new Map();
+      try {
+        const rels = api.GetLineIDsWithType(modelID, mod.IFCRELCONTAINEDINSPATIALSTRUCTURE);
+        for (let i = 0; i < rels.size(); i++) {
+          const r = api.GetLine(modelID, rels.get(i)), sid = r.RelatingStructure && r.RelatingStructure.value;
+          if (api.GetLineType(modelID, sid) !== mod.IFCBUILDINGSTOREY) continue;
+          const nm = (api.GetLine(modelID, sid).Name || {}).value || ('Storey ' + sid);
+          (r.RelatedElements || []).forEach(ref => storeyOf.set(ref.value, nm));
+        }
+      } catch (e) {}
+      const describe = id => {
+        if (meta.has(id)) return meta.get(id);
+        let o = {};
+        try { const l = api.GetLine(modelID, id); o = { ifcClass: api.GetNameFromTypeCode(api.GetLineType(modelID, id)), type: (l.Name && l.Name.value) || '', gid: l.GlobalId && l.GlobalId.value, storey: storeyOf.get(id) || '' }; } catch (e) {}
+        meta.set(id, o); return o;
+      };
+      api.StreamAllMeshes(modelID, flat => {
+        const id = flat.expressID, geoms = flat.geometries;
+        for (let i = 0; i < geoms.size(); i++) {
+          const pg = geoms.get(i), g = api.GetGeometry(modelID, pg.geometryExpressID);
+          const verts = api.GetVertexArray(g.GetVertexData(), g.GetVertexDataSize()), idx = api.GetIndexArray(g.GetIndexData(), g.GetIndexDataSize());
+          const n = verts.length / 6, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+          for (let k = 0; k < n; k++) { pos.set(verts.subarray(k * 6, k * 6 + 3), k * 3); nor.set(verts.subarray(k * 6 + 3, k * 6 + 6), k * 3); }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+          geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+          const c = pg.color, key = [c.x, c.y, c.z, c.w].map(v => v.toFixed(2)).join();
+          if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color: new THREE.Color(c.x, c.y, c.z), opacity: c.w, transparent: c.w < 0.99, roughness: 0.8, metalness: 0.05 }));
+          const mesh = new THREE.Mesh(geo, mats.get(key)); mesh.matrixAutoUpdate = false; mesh.matrix.fromArray(pg.flatTransformation);
+          mesh.userData = Object.assign({}, describe(id), { ext: 'IFC' }); group.add(mesh);
+          g.delete();
+        }
+      });
+      api.CloseModel(modelID);
+      return group;   // web-ifc already returns Y-up geometry
+    }
+
+    function busy(t) { $('busy').hidden = !t; if (t) $('busy-text').textContent = t; }
+    async function loadBuffer(name, buffer) {
+      const ext = (name.split('.').pop() || '').toLowerCase();
+      busy('Reading ' + name + '…');
+      await new Promise(r => setTimeout(r, 30));
+      try {
+        let root, isIfc = false;
+        if (ext === 'glb' || ext === 'gltf') {
+          root = await new Promise((ok, no) => new GLTFLoader().parse(buffer, '', g => ok(g.scene), e => no(new Error((e && e.message) || 'invalid glTF (use a .glb, or a self-contained .gltf)'))));
+        } else if (ext === 'obj') {
+          root = new OBJLoader().parse(new TextDecoder().decode(buffer));
+          root.traverse(o => { if (o.isMesh) o.material = defaultMat(); });
+        } else if (ext === 'stl') {
+          const g = new STLLoader().parse(buffer); g.computeVertexNormals();
+          root = new THREE.Mesh(g, defaultMat());
+        } else if (ext === 'ifc') {
+          if (buffer.byteLength > 150 * 1048576) throw new Error('this IFC is larger than 150 MB');
+          busy('Reading IFC model… (large models can take a while)'); await new Promise(r => setTimeout(r, 30));
+          root = await loadIfc(buffer); isIfc = true;
+        } else throw new Error('unsupported file type .' + ext);
+        setModel(root, name, ext, isIfc);
+        busy('');
+      } catch (e) {
+        busy(''); $('status-left').textContent = 'Could not open ' + name + ': ' + (e && e.message ? e.message : e);
+        alert('Could not open this model.\n' + (e && e.message ? e.message : e));
+      }
+    }
+    $('model-file-input').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      await loadBuffer(f.name, await f.arrayBuffer()); e.target.value = '';
+    });
+
+    // ---------- 5. Selection ----------
+    const hl = 0x2563eb;
+    function inSectionBox(p) {
+      if (!sectionBoxEnabled) return true;
+      return clipPlanes.every(pl => pl.distanceToPoint(p) >= -1e-6);
+    }
+    function meshVolume(mesh) {
+      const g = mesh.geometry, pos = g.attributes.position, idx = g.index, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      let v = 0; const n = idx ? idx.count : pos.count;
+      for (let i = 0; i < n; i += 3) {
+        const i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i + 1) : i + 1, i2 = idx ? idx.getX(i + 2) : i + 2;
+        a.fromBufferAttribute(pos, i0).applyMatrix4(mesh.matrixWorld); b.fromBufferAttribute(pos, i1).applyMatrix4(mesh.matrixWorld); c.fromBufferAttribute(pos, i2).applyMatrix4(mesh.matrixWorld);
+        v += a.dot(b.cross(c)) / 6;
+      }
+      return Math.abs(v);
+    }
+    function setSel(mesh) {
+      if (selected) { [].concat(selected.material).forEach(m => { if (m.emissive) m.emissive.setHex(0x000000); }); }
+      selected = mesh;
+      if (!mesh) return;
+      [].concat(mesh.material).forEach(m => { if (m.emissive) m.emissive.setHex(hl); });
+      const d = mesh.userData, bb = new THREE.Box3().setFromObject(mesh), s = bb.getSize(new THREE.Vector3());
+      const col = [].concat(mesh.material)[0].color;
+      $('prop-class').textContent = d.ifcClass || 'IfcBuildingElement';
+      $('prop-type').textContent = d.type || '—';
+      $('prop-storey').textContent = d.storey || '—';
+      $('prop-vol').textContent = `${s.x.toFixed(2)} × ${s.z.toFixed(2)} × ${s.y.toFixed(2)} m · ≈ ${meshVolume(mesh).toFixed(2)} m³`;
+      $('prop-mat').textContent = col ? '#' + col.getHexString() + ' · ' + (d.ext || '') : (d.ext || '—');
+      $('row-gid').hidden = !d.gid; $('prop-gid').textContent = d.gid || '—';
+    }
+    const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+    canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+    window.addEventListener('pointerup', e => {
+      if (!down) return;
+      const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4; down = null;
+      if (moved || e.target !== canvas) return;
+      if (viewHelper.handleClick(e)) return;
+      const r = canvas.getBoundingClientRect();
+      ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ptr, activeCamera);
+      const hit = ray.intersectObjects(selectable, false).find(h => inSectionBox(h.point));
+      setSel(hit ? hit.object : null);
+    });
+
+    // ---------- 6. Camera, x-ray, theme, full screen ----------
+    window.toggleProjection = function () {
+      const pos = activeCamera.position.clone(), target = controls.target.clone(), toOrtho = activeCamera === perspCamera;
+      controls.dispose();
+      activeCamera = toOrtho ? orthoCamera : perspCamera; activeCamera.position.copy(pos);
+      controls = new OrbitControls(activeCamera, renderer.domElement); controls.enableDamping = true; controls.target.copy(target);
+      viewHelper = new ViewHelper(activeCamera, renderer.domElement); viewHelper.center = controls.target;
+      $('btn-ortho').classList.toggle('active', toOrtho);
+    };
+    window.toggleWireframe = function () {
+      xrayMode = !xrayMode;
+      selectable.forEach(m => [].concat(m.material).forEach(mat => {
+        mat.transparent = xrayMode || mat.userData.baseTransparent; mat.opacity = xrayMode ? 0.25 : mat.userData.baseOpacity; mat.needsUpdate = true;
+      }));
+      $('btn-wire').classList.toggle('active', xrayMode);
+    };
+    window.resetView = function () {
+      const s = B.getSize(new THREE.Vector3()), c = B.getCenter(new THREE.Vector3()), r = Math.max(s.x, s.y, s.z, 0.001);
+      const d = r / (2 * Math.tan(perspCamera.fov * Math.PI / 360)) * 1.6;
+      perspCamera.near = r / 1000; perspCamera.far = r * 100; perspCamera.updateProjectionMatrix();
+      frustumSize = r * 1.5; orthoCamera.near = -r * 20; orthoCamera.far = r * 100; resize();
+      activeCamera.position.set(c.x + d * 0.8, c.y + d * 0.7, c.z + d * 0.8);
+      controls.target.copy(c); controls.update();
+    };
+    window.toggleTheme = function () { isLight = !isLight; applyTheme(); };
+    window.toggleFullscreen = function () {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen().catch(() => {});
+    };
+    window.closeViewer = function () { window.parent.postMessage({ type: 'cde-viewer-close' }, '*'); };
+
+    function resize() {
+      const w = wrap.clientWidth, h = Math.max(1, wrap.clientHeight), asp = w / h;
+      perspCamera.aspect = asp; perspCamera.updateProjectionMatrix();
+      orthoCamera.left = -frustumSize * asp / 2; orthoCamera.right = frustumSize * asp / 2; orthoCamera.top = frustumSize / 2; orthoCamera.bottom = -frustumSize / 2; orthoCamera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', resize);
+    new ResizeObserver(resize).observe(wrap);
+
+    // ---------- 7. Embedded mode (opened from the file manager) ----------
+    window.addEventListener('message', async e => {
+      if (!EMBED || e.source !== window.parent) return;
+      const d = e.data; if (!d || d.type !== 'cde-load-model' || !d.buffer) return;
+      if (d.theme) { isLight = d.theme === 'light'; applyTheme(); }
+      await loadBuffer(d.name || 'model', d.buffer);
+    });
+    document.addEventListener('keydown', e => { if (EMBED && e.key === 'Escape' && !document.fullscreenElement) closeViewer(); });
+
+    // ---------- start ----------
+    applyTheme();
+    configureBounds(B);
+    renderStoreys();
+    if (EMBED) {
+      $('btn-fs').hidden = true; $('btn-close').hidden = false; $('open-label').hidden = true;
+      busy('Waiting for the model…');
+      window.parent.postMessage({ type: 'cde-viewer-ready' }, '*');
+    } else {
+      // standalone: show a small sample building so the page is not empty
+      const sample = buildSample();
+      storeys = [];
+      setModel(sample, 'Sample building (open your own model with the button above)', 'sample', false);
+      storeys = [{ name: 'Ground Floor', range: [-1, 4.4] }, { name: 'Level 1', range: [4.3, 8] }, { name: 'Level 2', range: [7.9, 11.7] }];
+      renderStoreys();
+    }
+
+    const clock = new THREE.Clock();
+    (function animate() {
+      requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+      controls.update();
+      if (viewHelper.animating) viewHelper.update(delta);
+      renderer.clear();
+      renderer.render(scene, activeCamera);
+      viewHelper.render(renderer);
+    })();
+  </script>
+</body>
+</html>

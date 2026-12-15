@@ -1554,6 +1554,11 @@ td.bad { color: var(--err); font-weight: 700; }
 .v3d-info { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.45; z-index: 3; }
 .v3d-info:empty { display: none; }
 .v3d-hint { position: absolute; right: 10px; bottom: 10px; font-size: 11px; color: var(--text-soft); z-index: 3; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; }
+
+.v3dx-overlay { position: fixed; inset: 0; z-index: 500; background: #0d0f12; }
+.v3dx-overlay iframe { width: 100%; height: 100%; border: 0; display: block; }
+.v3dx-fail { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; color: #e2e8f0; text-align: center; }
+.v3dx-fail > div { background: #1b1e23; border: 1px solid #2a2e35; border-radius: 10px; padding: 18px 22px; max-width: 460px; line-height: 1.55; font-size: 14px; }
 </style>
 </head>
 <body class="locked">
@@ -3962,7 +3967,7 @@ $("#historyBody").addEventListener("click", async e => {
 // ================= 3D MODEL VIEWER (IFC, glTF/GLB, OBJ, STL) =================
 // Libraries (three.js, web-ifc) are only downloaded the first time a 3D file is opened.
 const IFC_CDN = "https://cdn.jsdelivr.net/npm/web-ifc@0.0.57/";
-const V3D = { libs: null, st: null, ifc: null };
+const V3D = { libs: null, st: null, ifc: null, file: null };
 
 function load3dLibs() {
   if (V3D.libs) return V3D.libs;
@@ -3990,13 +3995,15 @@ function v3dShell(file) {
   $("#view").innerHTML = `<div class="v3d">
     <div class="v3d-bar"><div><span class="v3d-title">3D Model · ${esc(file.name)}</span></div>
       <div><button type="button" class="btn btn-sm" id="v3dReset">Reset view</button><button type="button" class="btn btn-sm" id="v3dWire">Wireframe</button><button type="button" class="btn btn-sm on" id="v3dGrid">Grid</button>
-      <a class="btn btn-sm" href="https://openconstructiondesign.com/demo/" target="_blank" rel="noopener" title="Free CAD-BIM editor (online demo needs a short registration)">Edit in OpenConstructionDesign ↗</a></div></div>
+      <button type="button" class="btn btn-sm btn-primary" id="v3dFull" title="Open the full 3D viewer with section box and element inspector">⛶ Full screen</button></div></div>
     <div class="v3d-stage" id="v3dStage"><div class="v3d-msg" id="v3dMsg"><div>Loading 3D engine…</div></div><div class="v3d-info" id="v3dInfo"></div><div class="v3d-hint">Drag: orbit · Right-drag: pan · Scroll: zoom · Click: select</div></div></div>`;
 }
 const v3dSay = t => { const m = $("#v3dMsg"); if (m) { m.style.display = t ? "flex" : "none"; if (t) m.firstElementChild.textContent = t; } };
 
 async function open3dModel(file, ext) {
+  V3D.file = file;
   v3dShell(file);
+  $("#v3dFull").onclick = open3dFullscreen;
   let L;
   try { L = await load3dLibs(); }
   catch (e) { v3dSay("Couldn't load the 3D engine. Check your internet connection and try again."); $("#status").textContent = "3D engine unavailable"; return; }
@@ -4118,8 +4125,44 @@ async function loadIfc(file, THREE) {
   return group;   // web-ifc already returns Y-up geometry
 }
 
+
+// Full-screen 3D mode: the separate page "3D-viewer.html" (same folder as index.html) gets the open model by postMessage.
+function open3dFullscreen() {
+  const file = V3D.file;
+  if (!file || document.getElementById("v3dxOverlay")) return;
+  const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const ov = document.createElement("div"); ov.id = "v3dxOverlay"; ov.className = "v3dx-overlay";
+  const fr = document.createElement("iframe"); fr.title = "3D viewer"; fr.setAttribute("allow", "fullscreen");
+  fr.src = "3D-viewer.html?embed=1&theme=" + theme;
+  ov.appendChild(fr); document.body.appendChild(ov);
+  const to = location.origin === "null" ? "*" : location.origin;
+  let ready = false;
+  const close = () => {
+    window.removeEventListener("message", onMsg); document.removeEventListener("fullscreenchange", onFs); clearTimeout(timer);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    ov.remove();
+  };
+  const onFs = () => { if (!document.fullscreenElement) close(); };
+  const onMsg = async e => {
+    if (e.source !== fr.contentWindow || !e.data) return;
+    if (e.data.type === "cde-viewer-ready") {
+      ready = true;
+      const buf = await file.arrayBuffer();
+      fr.contentWindow.postMessage({ type: "cde-load-model", name: file.name, buffer: buf, theme }, to, [buf]);
+    } else if (e.data.type === "cde-viewer-close") close();
+  };
+  window.addEventListener("message", onMsg);
+  const timer = setTimeout(() => {
+    if (ready) return;
+    ov.insertAdjacentHTML("beforeend", `<div class="v3dx-fail"><div><b>Couldn't open the 3D viewer.</b><br>Make sure <b>3D-viewer.html</b> is uploaded in the same folder as index.html (the name is case-sensitive).<br><br><button type="button" class="btn btn-primary" id="v3dxFailClose">Close</button></div></div>`);
+    ov.querySelector("#v3dxFailClose").onclick = close;
+  }, 8000);
+  if (ov.requestFullscreen) ov.requestFullscreen().then(() => document.addEventListener("fullscreenchange", onFs)).catch(() => {});
+}
+
 // ================= CLOSE DOCUMENT =================
 function closeDocument(force) {
+  const ovx = document.getElementById("v3dxOverlay"); if (ovx) ovx.remove();
   if (!ACTIVE_FILE.name && $("#out").hidden) return;
   const hasMarks = (typeof INK !== "undefined" && INK.length) || document.querySelector("#view .pg .man");
   if (!force && hasMarks && !confirm("Close this document? Markups that haven't been saved will be lost.")) return;
@@ -4153,6 +4196,7 @@ $("#fsb").onclick = fs; $("#fsExitFloat").onclick = fs;
 (() => {
   const v = $("#view"); let p = null;
   v.addEventListener("pointerdown", e => {
+    if (e.target.closest(".v3d")) return;   // 3D viewer buttons/orbit must receive their own clicks
     if (!((e.button === 1) || (e.button === 0 && TOOL === "hand" && !e.target.closest(".mk")))) return;
     e.preventDefault();
     p = { x: e.clientX, y: e.clientY, l: v.scrollLeft, t: v.scrollTop };
