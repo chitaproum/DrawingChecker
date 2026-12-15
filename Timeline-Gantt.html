@@ -73,6 +73,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}i
 .mo{display:flex;border-bottom:1px solid var(--line);font-size:11px;font-weight:600;color:var(--text)}.mo span{padding:3px 5px;border-left:1px solid var(--line2);overflow:hidden;white-space:nowrap;min-width:0}
 .wk{display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr))}.wk span{border-left:1px solid var(--line);text-align:center;font:600 10.5px/1.25 var(--mono);color:var(--text);padding:5px 0;overflow:hidden;white-space:nowrap}.wk small{display:block;font-weight:400;font-size:9.5px;color:var(--mute)}
 .bar{position:absolute;top:50%;height:21px;margin-top:-10.5px;border-radius:3px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;font:500 10.5px var(--mono);z-index:2;user-select:none}
+.card{font-family:var(--tfont,var(--sans))}.bar{font-family:var(--bfont,var(--mono))}.out{font-family:var(--bfont,inherit)}.cp{display:flex;gap:7px;align-items:center;margin-top:3px}.cp input[type=color]{width:38px;height:28px;padding:1px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);cursor:pointer}.cp input:disabled,.cp button:disabled{opacity:.4;cursor:default}
 .bar:active{cursor:grabbing}.bar>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 7px;position:relative}
 .bar u{position:absolute;left:0;bottom:0;height:4px;background:#5eead4;border-radius:0 0 0 3px}
 .bar.mn{height:14px;margin-top:-7px;border-top:3px solid var(--ink);border-radius:1px;background:color-mix(in srgb,var(--ink) 14%,transparent);color:var(--ink);justify-content:flex-end;font-size:10px}
@@ -132,6 +133,14 @@ dialog[open]{display:grid;grid-template-columns:232px minmax(0,1fr)}dialog::back
       <div><h2>Bars</h2>
         <label class="f">Text on bars<select data-o="label"><option value="dur">Number of weeks</option><option value="name">Task name</option><option value="who">Responsible person</option><option value="pct">Progress %</option><option value="">None</option></select></label>
         <label class="f">Colour set<select id="pal"></select></label></div>
+      <div><h2>Fonts</h2>
+        <label class="f">Text font<select data-o="font" id="fontSel"></select></label>
+        <label class="f">Bar text font<select data-o="bfont" id="bfontSel"></select></label>
+        <p class="hint">Fonts are ones already on your computer, so the PDF and PNG match the screen.</p></div>
+      <div><h2>Bar colours</h2>
+        <label class="f">Main Task bar<span class="cp"><input type="color" id="mainc" aria-label="Main Task bar colour"><button class="b" id="maincReset">Reset</button></span></label>
+        <label class="f">Selected task bar<span class="cp"><input type="color" id="selc" aria-label="Colour of the selected bar"><button class="b" id="selcReset">Reset</button></span></label>
+        <p class="hint" id="selH">Click a Sub-Task row first, then pick its colour here.</p></div>
       <div><h2>Sheet</h2>
         <label class="ck"><input type="checkbox" data-o="sign">Signature boxes</label>
         <div style="display:flex;gap:7px;margin:8px 0"><button class="b" id="logoAdd">Add logo</button><button class="b" id="logoDel">Remove logo</button></div>
@@ -195,9 +204,17 @@ const dow = n => (((n + 3) % 7) + 7) % 7; // 0 = Monday
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const todayN = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 
-const FF = 'Arial, Helvetica, "Noto Sans Khmer", "Khmer UI", "Khmer OS", "Leelawadee UI", Thonburi, sans-serif', FA = FF.replace(/"/g, "'");
+const KH = ', "Noto Sans Khmer", "Khmer UI", "Khmer OS", "Leelawadee UI", Thonburi';
+/* fonts are system fonts on purpose: the PDF and PNG are drawn from them, and they work offline */
+const FONTS = { '': ['Arial (default)', 'Arial, Helvetica' + KH + ', sans-serif'], verdana: ['Verdana', 'Verdana, Geneva' + KH + ', sans-serif'], tahoma: ['Tahoma', 'Tahoma, "Segoe UI"' + KH + ', sans-serif'], trebuchet: ['Trebuchet MS', '"Trebuchet MS", Helvetica' + KH + ', sans-serif'], segoe: ['Segoe UI', '"Segoe UI", Roboto, Arial' + KH + ', sans-serif'], georgia: ['Georgia (serif)', 'Georgia, "Times New Roman"' + KH + ', serif'], times: ['Times New Roman (serif)', '"Times New Roman", Times' + KH + ', serif'], courier: ['Courier New (mono)', '"Courier New", Courier, monospace'] };
+let FF = FONTS[''][1], FA = FF.replace(/"/g, "'"), BF = FF, BFA = FA;
+function setFonts() {
+  const o = doc && doc.o || {}, f = FONTS[o.font] || FONTS[''], b = o.bfont && FONTS[o.bfont];
+  FF = f[1]; FA = FF.replace(/"/g, "'"); BF = b ? b[1] : FF; BFA = BF.replace(/"/g, "'");
+  const r = document.documentElement.style; if (o.font && FONTS[o.font]) r.setProperty('--tfont', FF); else r.removeProperty('--tfont'); if (b) r.setProperty('--bfont', BF); else r.removeProperty('--bfont');
+}
 const mctx = document.createElement('canvas').getContext('2d');
-const tw = (s, fs, w) => { mctx.font = (w || 400) + ' 100px ' + FF; return mctx.measureText(s).width * fs / 100; };
+const tw = (s, fs, w, ff) => { mctx.font = (w || 400) + ' 100px ' + (ff || FF); return mctx.measureText(s).width * fs / 100; };
 function fit(s, w, fs, wt) { s = String(s == null ? '' : s); if (tw(s, fs, wt) <= w) return s; const c = Array.from(s); let a = 0, b = c.length; while (a < b) { const m = (a + b + 1) >> 1; if (tw(c.slice(0, m).join('').trimEnd() + '…', fs, wt) <= w) a = m; else b = m - 1; } return a ? c.slice(0, a).join('').trimEnd() + '…' : ''; }
 const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
 function wrap(s, w, fs, first, wt) {
@@ -212,7 +229,8 @@ function wrap(s, w, fs, first, wt) {
   if (line || !out.length) out.push(line.trimEnd());
   return out;
 }
-const T = (x, y, s, fs, o) => { o = o || {}; return '<text x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" font-size="' + fs.toFixed(2) + '"' + (o.w ? ' font-weight="' + o.w + '"' : '') + (o.a ? ' text-anchor="' + o.a + '"' : '') + ' fill="' + (o.c || '#334155') + '">' + esc(s) + '</text>'; };
+const TB = (x, y, s, fs, o) => T(x, y, s, fs, Object.assign({ f: BFA }, o));
+const T = (x, y, s, fs, o) => { o = o || {}; return '<text x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" font-size="' + fs.toFixed(2) + '"' + (o.w ? ' font-weight="' + o.w + '"' : '') + (o.a ? ' text-anchor="' + o.a + '"' : '') + (o.f ? ' font-family="' + o.f + '"' : '') + ' fill="' + (o.c || '#334155') + '">' + esc(s) + '</text>'; };
 const R = (x, y, w, h, f, ex) => '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + Math.max(0, w).toFixed(2) + '" height="' + Math.max(0, h).toFixed(2) + '" fill="' + f + '" ' + (ex || '') + '/>';
 const L = (x1, y1, x2, y2, c, sw, ex) => '<line x1="' + x1.toFixed(2) + '" y1="' + y1.toFixed(2) + '" x2="' + x2.toFixed(2) + '" y2="' + y2.toFixed(2) + '" stroke="' + c + '" stroke-width="' + (sw || 1) + '" ' + (ex || '') + '/>';
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -223,7 +241,7 @@ const lum = h => { const [r, g, b] = rgb(h); return (r * .3 + g * .59 + b * .11)
 /* ---------- bar types ---------- */
 const KINDS = ['work', 'review', 'permit', 'site', 'other', 'ms'], HATCH = { review: 1, permit: 1 };
 const TYPE0 = { work: ['Primary Work', '#1e293b'], review: ['Review / Approval', '#cbd5e1'], permit: ['Authority / Permit', '#f2d08a'], site: ['Survey / Site Work', '#5b8fa8'], other: ['Support / Other', '#94a3b8'], ms: ['Milestone / Sign-Off', '#0f766e'] };
-const PALS = { 'Slate and teal': ['#1e293b', '#cbd5e1', '#f2d08a', '#5b8fa8', '#94a3b8', '#0f766e'], 'Blueprint blue': ['#1d4ed8', '#cfdcf5', '#f3cf8e', '#3b9aa8', '#93b4ea', '#c2410c'], 'Forest': ['#2f5d46', '#d3e0d6', '#ecd08a', '#7d8f3a', '#93b09f', '#8a3b12'], 'Terracotta': ['#8c3b22', '#ead6cb', '#f0cf7d', '#6d7f86', '#c79a86', '#1f4e5f'], 'Black and white': ['#262626', '#e0e0e0', '#bdbdbd', '#5f5f5f', '#8c8c8c', '#000000'] };
+const PALS = { 'Slate and teal': ['#1e293b', '#cbd5e1', '#f2d08a', '#5b8fa8', '#94a3b8', '#0f766e'], 'Blueprint blue': ['#1d4ed8', '#cfdcf5', '#f3cf8e', '#3b9aa8', '#93b4ea', '#c2410c'], 'Forest': ['#2f5d46', '#d3e0d6', '#ecd08a', '#7d8f3a', '#93b09f', '#8a3b12'], 'Terracotta': ['#8c3b22', '#ead6cb', '#f0cf7d', '#6d7f86', '#c79a86', '#1f4e5f'], 'Black and white': ['#262626', '#e0e0e0', '#bdbdbd', '#5f5f5f', '#8c8c8c', '#000000'], 'Navy and orange': ['#1e3a5f', '#d6e0ee', '#f5c28b', '#e07a1f', '#8aa4c4', '#c2410c'], 'Ocean': ['#0e7490', '#cdeaf0', '#f6dc9b', '#2563eb', '#7fb8c8', '#134e4a'], 'Purple': ['#6d28d9', '#e4dcf6', '#f4d58d', '#db2777', '#a99bd6', '#0f766e'], 'Rose and grey': ['#be185d', '#f6d5e3', '#f3d28a', '#64748b', '#d4a0b8', '#334155'], 'Earth': ['#78512d', '#eadccb', '#e6c36a', '#6b8e5a', '#b59a7c', '#7c2d12'], 'High contrast': ['#000000', '#ffffff', '#ffd400', '#0057ff', '#6b6b6b', '#d60000'], 'Soft pastel': ['#7c9cbf', '#e3edf7', '#f9e2a8', '#9ccfb3', '#cbbbe0', '#e58f8f'] };
 
 /* ---------- project types: [task, responsible, weeks in concept, schematic, detailed, construction drawings] ---------- */
 const TP = {
@@ -244,7 +262,7 @@ const TP = {
   shop: { n: 'Shop drawings', flow: [['M', 'Preparation'], ['work', 'Receive construction drawings', 1, 1, 'Document controller'], ['site', 'Site measurement and verification', 1, 1, 'Site engineer'], ['M', 'Shop Drawing Production'], ['work', 'Shop drawings and bar schedules', 2, 3, 'Draftsman'], ['other', 'Internal check', 5, 1, 'Senior engineer'], ['M', 'Submission and Approval'], ['review', 'Consultant review (first submission)', 6, 2, 'Consultant'], ['work', 'Revise to comments', 8, 1, 'Draftsman'], ['review', 'Consultant review (resubmission)', 9, 1, 'Consultant'], ['ms', 'Approved for construction', 9, 0, 'Consultant']] },
   db: { n: 'Design and build', flow: [['M', 'Design'], ['site', 'Site survey and soil investigation', 1, 3, 'Civil engineer'], ['work', 'Concept and detailed design', 2, 8, 'Design team'], ['review', 'Client review and approval', 10, 2, 'Client'], ['permit', 'Building permit', 10, 4, 'Design manager'], ['M', 'Procurement'], ['work', 'Tender and subcontract award', 10, 4, 'Quantity surveyor'], ['work', 'Long-lead material orders', 12, 6, 'Procurement'], ['M', 'Construction'], ['ms', 'Construction start', 14, 0, 'Project manager'], ['site', 'Site preparation and foundations', 14, 6, 'Site engineer'], ['site', 'Structure', 19, 10, 'Site engineer'], ['site', 'Envelope and MEP installation', 26, 10, 'Site engineer'], ['site', 'Finishes', 32, 8, 'Site engineer'], ['M', 'Completion'], ['work', 'Testing and commissioning', 39, 2, 'MEP engineer'], ['review', 'Inspection and defect correction', 40, 2, 'Client'], ['ms', 'Project handover', 41, 0, 'Project manager']] }
 };
-const mk = o => Object.assign({ id: nid(), type: 'sub', name: '', s: 1, d: 2, k: 'work', who: '', pct: 0, auto: true }, o);
+const mk = o => Object.assign({ id: nid(), type: 'sub', name: '', s: 1, d: 2, k: 'work', who: '', pct: 0, auto: true, c: '' }, o);
 function build(key) {
   const X = TP[key], out = [], M = n => out.push(mk({ type: 'main', name: n })), A = (k, n, s, d, w) => out.push(mk(k === 'ms' ? { type: 'ms', k: 'ms', name: n, s, d: 1, who: w || '' } : { k, name: n, s, d, who: w || '' }));
   if (X.flow) { X.flow.forEach(f => f[0] === 'M' ? M(f[1]) : A(f[0], f[1], f[2], f[3], f[4])); return out; }
@@ -262,7 +280,7 @@ function build(key) {
 const DESIGN_NOTES = [['Scope Note:', 'This timeline covers scheduled planning, documentation, and deliverable phases only; external or downstream execution activities are excluded unless explicitly listed.'], ['Assumptions:', 'Target week durations assume timely stakeholder review and sign-off within allocated review windows.']];
 const notes0 = () => DESIGN_NOTES.map(n => ({ id: nid(), label: n[0], text: n[1] }));
 const blank = () => ({ v: 2, ref: 'SCH-001', rev: '0', date: n2iso(todayN()), title: 'Project Master Timeline & Deliverable Schedule', sub: 'Client / Organization Name • General Project Scope & Milestone Plan', prepared: '', checked: '', approved: '', logo: '', start: n2iso(todayN()), weeks: 16, tpl: 'sample', tasks: [], notes: notes0(), types: JSON.parse(JSON.stringify(TYPE0)),
-  o: { end: false, dates: false, who: false, pct: false, wdates: true, months: true, today: false, push: false, label: 'dur', sign: false, paper: 'A3', orient: 'l', text: '1', dpi: '200' } });
+  o: { end: false, dates: false, who: false, pct: false, wdates: true, months: true, today: false, push: false, label: 'dur', font: '', bfont: '', mainc: '#0f172a', sign: false, paper: 'A3', orient: 'l', text: '1', dpi: '200' } });
 const PAPER = { A4: [595.28, 841.89], A3: [841.89, 1190.55], A2: [1190.55, 1683.78], A1: [1683.78, 2383.94], Letter: [612, 792], Tabloid: [792, 1224] }, SC = { A4: .78, Letter: .78, A3: 1, Tabloid: 1, A2: 1.3, A1: 1.75 };
 function normal(d) {
   if (!d || !Array.isArray(d.tasks)) throw new Error('not a schedule');
@@ -272,8 +290,8 @@ function normal(d) {
   if (iso2n(d.start) != null) o.start = d.start; o.weeks = int(d.weeks, 1, MAXW); o.tpl = TP[d.tpl] ? d.tpl : 'sample';
   KINDS.forEach(k => { const t = d.types && d.types[k]; if (Array.isArray(t)) { o.types[k][0] = str(t[0]); if (/^#[0-9a-f]{6}$/i.test(t[1])) o.types[k][1] = t[1]; } });
   Object.keys(o.o).forEach(k => { const v = d.o && d.o[k]; if (v !== undefined) o.o[k] = typeof o.o[k] === 'boolean' ? !!v : str(v); });
-  if (!PAPER[o.o.paper]) o.o.paper = 'A3'; if (!(+o.o.text >= .5 && +o.o.text <= 2)) o.o.text = '1'; if (!(+o.o.dpi >= 72 && +o.o.dpi <= 300)) o.o.dpi = '200';
-  o.tasks = d.tasks.slice(0, 1000).map(t => { const id = /^[\w-]+$/.test(str(t.id)) && !seen[t.id] ? str(t.id) : nid(); seen[id] = 1; const type = ['main', 'sub', 'ms'].includes(t.type) ? t.type : 'sub'; return mk({ id, type, name: str(t.name), s: int(t.s, 1, MAXW), d: int(t.d, 1, MAXW), k: type === 'ms' ? 'ms' : KINDS.includes(t.k) && t.k !== 'ms' ? t.k : 'work', who: str(t.who), pct: clamp(Math.round(+t.pct) || 0, 0, 100), auto: t.auto !== false }); });
+  if (!FONTS[o.o.font]) o.o.font = ''; if (!FONTS[o.o.bfont]) o.o.bfont = ''; if (!/^#[0-9a-f]{6}$/i.test(o.o.mainc)) o.o.mainc = '#0f172a'; if (!PAPER[o.o.paper]) o.o.paper = 'A3'; if (!(+o.o.text >= .5 && +o.o.text <= 2)) o.o.text = '1'; if (!(+o.o.dpi >= 72 && +o.o.dpi <= 300)) o.o.dpi = '200';
+  o.tasks = d.tasks.slice(0, 1000).map(t => { const id = /^[\w-]+$/.test(str(t.id)) && !seen[t.id] ? str(t.id) : nid(); seen[id] = 1; const type = ['main', 'sub', 'ms'].includes(t.type) ? t.type : 'sub'; return mk({ id, type, name: str(t.name), s: int(t.s, 1, MAXW), d: int(t.d, 1, MAXW), k: type === 'ms' ? 'ms' : KINDS.includes(t.k) && t.k !== 'ms' ? t.k : 'work', who: str(t.who), pct: clamp(Math.round(+t.pct) || 0, 0, 100), auto: t.auto !== false, c: type === 'sub' && /^#[0-9a-f]{6}$/i.test(str(t.c)) ? str(t.c) : '' }); });
   o.notes = (Array.isArray(d.notes) ? d.notes : []).slice(0, 100).map(n => ({ id: nid(), label: str(n.label), text: str(n.text) })); return o;
 }
 let doc, V, sel = null, undoS = [], redoS = [], last = ''; const KEY = 'gantt-week-builder-v2';
@@ -303,8 +321,9 @@ const setDur = v => t => { t.d = Math.max(1, v); if (t.type === 'main') t.auto =
 const els = {};
 const setV = (e, v) => { v = v == null ? '' : String(v); if (document.activeElement === e && e.dataset.dirty) return; if (e.value !== v) e.value = v; };
 const dark = () => document.documentElement.classList.contains('dark');
-const shown = k => { const c = doc.types[k][1]; return dark() && lum(c) < .42 ? mix(c, '#e2e8f0', k === 'work' ? .85 : .5) : c; };
-const fillCss = k => { const c = shown(k); return HATCH[k] ? 'repeating-linear-gradient(-45deg,' + c + ' 0 4px,' + mix(c, lum(c) > .5 ? '#334155' : '#ffffff', .24) + ' 4px 6px)' : c; };
+const shown = (k, c0) => { const c = c0 || doc.types[k][1]; return dark() && lum(c) < .42 ? mix(c, '#e2e8f0', k === 'work' ? .85 : .5) : c; };
+const fillCss = (k, c0) => { const c = shown(k, c0); return HATCH[k] ? 'repeating-linear-gradient(-45deg,' + c + ' 0 4px,' + mix(c, lum(c) > .5 ? '#334155' : '#ffffff', .24) + ' 4px 6px)' : c; };
+const mainCss = () => { const m = (doc.o.mainc || '').toLowerCase(); return m && m !== '#0f172a' ? ';border-top-color:' + m + ';background:color-mix(in srgb,' + m + ' 16%,transparent)' : ''; };
 const barText = r => { const t = r.t, l = doc.o.label; return l === 'dur' ? t.d + 'w' : l === 'name' ? t.name : l === 'who' ? t.who : l === 'pct' ? r.pct + '%' : ''; };
 const kindOpts = () => KINDS.map(k => '<option value="' + k + '">' + esc(doc.types[k][0] || TYPE0[k][0]) + '</option>').join('');
 let optKey = '';
@@ -335,8 +354,8 @@ function renderRows() {
     if (main) { const b = q('.span'); b.textContent = t.auto ? 'Auto span' : 'Manual span'; b.title = t.auto ? 'Covers its Sub-Tasks. Click to set the weeks yourself.' : 'You set the weeks. Click to cover its Sub-Tasks again.'; } else setV(q('[data-f=k]'), t.k);
     const L0 = (t.s - 1) / W * 100, WD = t.d / W * 100, tx = barText(r); let h = '';
     if (ms) { h = '<div class="ms" data-bar style="left:' + (t.s - .5) / W * 100 + '%" title="' + esc(t.name + ', W' + t.s) + '"><i style="background:' + shown('ms') + '"></i></div>'; if (o.label === 'name' || o.label === 'who') { const right = t.s / W < .72; h += '<span class="out" style="' + (right ? 'left:calc(' + (t.s - .5) / W * 100 + '% + 14px)' : 'right:calc(' + (100 - (t.s - .5) / W * 100) + '% + 14px)') + '">' + esc(o.label === 'name' ? t.name : t.who) + '</span>'; } }
-    else if (main) h = '<div class="bar mn" data-bar style="left:calc(' + L0 + '% + 2px);width:calc(' + WD + '% - 3px)"><span>' + esc(o.label === 'name' ? t.d + 'w' : tx) + '</span><em class="e" data-g="e"></em></div>';
-    else { const c = shown(t.k); h = '<div class="bar" data-bar style="left:calc(' + L0 + '% + 2px);width:calc(' + WD + '% - 3px);background:' + fillCss(t.k) + ';color:' + (lum(c) > .5 ? '#0f172a' : '#fff') + (HATCH[t.k] ? ';box-shadow:inset 0 0 0 1px ' + mix(c, '#334155', .35) : '') + '" title="' + esc(t.name + ', W' + t.s + ' to W' + endOf(t)) + '">' + (t.pct ? '<u style="width:' + t.pct + '%;background:' + (lum(c) > .5 ? shown('ms') : '#5eead4') + '"></u>' : '') + '<span' + (HATCH[t.k] && tx ? ' style="background:' + c + ';border-radius:3px;padding:0 4px"' : '') + '>' + esc(tx) + '</span><em class="s" data-g="s"></em><em class="e" data-g="e"></em></div>'; }
+    else if (main) h = '<div class="bar mn" data-bar style="left:calc(' + L0 + '% + 2px);width:calc(' + WD + '% - 3px)' + mainCss() + '"><span>' + esc(o.label === 'name' ? t.d + 'w' : tx) + '</span><em class="e" data-g="e"></em></div>';
+    else { const c = shown(t.k, t.c); h = '<div class="bar" data-bar style="left:calc(' + L0 + '% + 2px);width:calc(' + WD + '% - 3px);background:' + fillCss(t.k, t.c) + ';color:' + (lum(c) > .5 ? '#0f172a' : '#fff') + (HATCH[t.k] ? ';box-shadow:inset 0 0 0 1px ' + mix(c, '#334155', .35) : '') + '" title="' + esc(t.name + ', W' + t.s + ' to W' + endOf(t)) + '">' + (t.pct ? '<u style="width:' + t.pct + '%;background:' + (lum(c) > .5 ? shown('ms') : '#5eead4') + '"></u>' : '') + '<span' + (HATCH[t.k] && tx ? ' style="background:' + c + ';border-radius:3px;padding:0 4px"' : '') + '>' + esc(tx) + '</span><em class="s" data-g="s"></em><em class="e" data-g="e"></em></div>'; }
     const td = (todayN() - iso2n(doc.start) + .5) / 7; if (o.today && td >= 0 && td <= W) h += '<div class="td" style="left:' + td / W * 100 + '%"></div>';
     q('.c').innerHTML = h;
   });
@@ -355,10 +374,11 @@ function renderRest() {
   const u = usedKinds(); $$('#leg label').forEach(l => { const k = l.dataset.k; l.style.opacity = u.includes(k) ? 1 : .45; setV(l.children[0], doc.types[k][1]); setV(l.children[1], doc.types[k][0]); }); $('legH').textContent = u.length < KINDS.length ? 'Faded types are not used, so they are left out of the export.' : '';
   const nk = doc.notes.map(n => n.id).join(); if (nk !== noteKey) { noteKey = nk; $('notes').innerHTML = doc.notes.map(n => '<div class="note" data-n="' + n.id + '"><input class="in" aria-label="Note heading"><textarea class="in" rows="1" aria-label="Note text"></textarea><button title="Remove note" aria-label="Remove note">×</button></div>').join(''); }
   $$('#notes .note').forEach((e, i) => { setV(e.children[0], doc.notes[i].label); setV(e.children[1], doc.notes[i].text); grow(e.children[1]); });
+  const st = selTask(); $('mainc').value = doc.o.mainc; $('selc').disabled = !st; $('selcReset').disabled = !st || !st.c; if (st) $('selc').value = st.c || doc.types[st.k][1]; $('selH').textContent = st ? 'Colour of "' + (st.name || 'this task') + '" only. Reset returns it to its type colour.' : 'Click a Sub-Task row first, then pick its colour here.';
   $('undo').disabled = !undoS.length; $('redo').disabled = !redoS.length;
 }
 let raf = 0;
-function render() { cancelAnimationFrame(raf); raf = 0; compute(); if (sel && !row(sel)) sel = null; renderHead(); renderRows(); renderRest(); if ($('dlg').open) preview(); }
+function render() { cancelAnimationFrame(raf); raf = 0; setFonts(); compute(); if (sel && !row(sel)) sel = null; renderHead(); renderRows(); renderRest(); if ($('dlg').open) preview(); }
 const soon = () => { if (!raf) raf = requestAnimationFrame(render); };
 const store = () => { try { localStorage.setItem(KEY, last); } catch (e) { /* not available: Save still works */ } };
 function commit() { compute(); const j = JSON.stringify(doc); if (j !== last) { undoS.push(last); if (undoS.length > 60) undoS.shift(); redoS = []; last = j; store(); } render(); }
@@ -397,7 +417,7 @@ $('rows').addEventListener('click', e => {
 });
 $('rows').addEventListener('input', e => { e.target.dataset.dirty = 1; });
 $('rows').addEventListener('focusout', e => { delete e.target.dataset.dirty; });
-$('rows').addEventListener('focusin', e => { const r = e.target.closest('.r'); if (r && sel !== r.dataset.id) { sel = r.dataset.id; $$('.r.sel').forEach(x => x.classList.remove('sel')); r.classList.add('sel'); const q = row(sel), m = q && (q.t.type === 'main' ? q : q.main); if (m) $('parent').value = m.t.id; } });
+$('rows').addEventListener('focusin', e => { const r = e.target.closest('.r'); if (r && sel !== r.dataset.id) { sel = r.dataset.id; $$('.r.sel').forEach(x => x.classList.remove('sel')); r.classList.add('sel'); const q = row(sel), m = q && (q.t.type === 'main' ? q : q.main); if (m) $('parent').value = m.t.id; renderRest(); } });
 $('rows').addEventListener('change', e => {
   const f = e.target.dataset.f; if (!f) return; delete e.target.dataset.dirty; const id = e.target.closest('.r').dataset.id, v = e.target.value, t = row(id).t, n = Math.round(+v) || 0;
   if (f === 's') change(id, moveTo(clamp(n, 1, MAXW))); else if (f === 'd') change(id, setDur(clamp(n, 1, MAXW))); else if (f === 'pct') t.pct = clamp(n, 0, 100);
@@ -419,6 +439,7 @@ $('rows').addEventListener('pointerdown', e => {
 
 /* ---------- toolbar ---------- */
 $('tpl').innerHTML = Object.keys(TP).map(k => '<option value="' + k + '">' + esc(TP[k].n) + '</option>').join(''); $('pal').innerHTML = '<option value="">Choose a set</option>' + Object.keys(PALS).map(k => '<option>' + k + '</option>').join('');
+$('fontSel').innerHTML = Object.keys(FONTS).map(k => '<option value="' + k + '">' + FONTS[k][0] + '</option>').join(''); $('bfontSel').innerHTML = '<option value="">Same as text</option>' + Object.keys(FONTS).filter(k => k).map(k => '<option value="' + k + '">' + FONTS[k][0] + '</option>').join('');
 $$('[data-add]').forEach(b => { b.onclick = () => add(b.dataset.add); }); $('addSub').onclick = () => add('sub');
 $('tpl').onchange = e => { doc.tpl = e.target.value; doc.tasks = build(doc.tpl); compute(); doc.weeks = Math.max(V.max + 1, doc.tpl === 'sample' ? 16 : 1); sel = null; commit(); toast('Loaded ' + TP[doc.tpl].n + '.', true); };
 $('clear').onclick = () => { doc.tasks = []; doc.weeks = 16; sel = null; commit(); toast('All tasks cleared.', true); };
@@ -428,6 +449,9 @@ $('weeks').onchange = e => setWeeks(+e.target.value); $('wDec').onclick = () => 
 $('optBtn').onclick = () => { const h = $('opts').hidden = !$('opts').hidden; $('optBtn').classList.toggle('on', !h); $('optBtn').setAttribute('aria-expanded', !h); };
 $$('[data-o]').forEach(e => { e.onchange = () => { doc.o[e.dataset.o] = e.type === 'checkbox' ? e.checked : e.value; commit(); }; });
 $$('[data-d]').forEach(e => { e.oninput = () => { if (e.type !== 'date') { e.dataset.dirty = 1; doc[e.dataset.d] = e.value; } }; e.onchange = () => { delete e.dataset.dirty; doc[e.dataset.d] = e.value; commit(); }; });
+$('mainc').oninput = e => { doc.o.mainc = e.target.value; soon(); }; $('mainc').onchange = e => { doc.o.mainc = e.target.value; commit(); }; $('maincReset').onclick = () => { doc.o.mainc = '#0f172a'; commit(); };
+const selTask = () => { const r = sel && row(sel); return r && r.t.type === 'sub' ? r.t : null; };
+$('selc').oninput = e => { const t = selTask(); if (t) { t.c = e.target.value; soon(); } }; $('selc').onchange = e => { const t = selTask(); if (t) { t.c = e.target.value; commit(); } }; $('selcReset').onclick = () => { const t = selTask(); if (t) { t.c = ''; commit(); } };
 $('pal').onchange = e => { const p = PALS[e.target.value]; e.target.value = ''; if (p) { KINDS.forEach((k, i) => { doc.types[k][1] = p[i]; }); commit(); } };
 $('leg').addEventListener('input', e => { const l = e.target.closest('label'); e.target.dataset.dirty = 1; doc.types[l.dataset.k][e.target.type === 'color' ? 1 : 0] = e.target.value; if (e.target.type === 'color') soon(); });
 $('leg').addEventListener('change', e => { delete e.target.dataset.dirty; commit(); });
@@ -441,11 +465,13 @@ window.addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey)) return;
 
 /* ---------- the exported sheet ---------- */
 function sheet() {
+  setFonts();
   const o = doc.o, pp = PAPER[o.paper], land = o.orient !== 'p', W = land ? pp[1] : pp[0], H = land ? pp[0] : pp[1], k = SC[o.paper], M = 24 * k, iw = W - 2 * M, fs0 = 8.4 * k * +o.text, nW = doc.weeks;
-  const C = { ink: '#0f172a', text: '#334155', mute: '#64748b', g: '#e2e8f0', g2: '#cbd5e1', soft: '#f1f5f9', head: '#f8fafc' }, col = q => doc.types[q][1];
-  const defs = id => '<defs>' + ['review', 'permit'].map(t => { const c = col(t), d = mix(c, lum(c) > .5 ? '#334155' : '#ffffff', .34); return '<pattern id="' + id + t + '" patternUnits="userSpaceOnUse" width="' + 5 * k + '" height="' + 5 * k + '" patternTransform="rotate(45)"><rect width="' + 5 * k + '" height="' + 5 * k + '" fill="' + c + '"/><rect width="' + 1.5 * k + '" height="' + 5 * k + '" fill="' + d + '"/></pattern>'; }).join('') + '</defs>';
-  const fill = (q, id) => HATCH[q] ? 'url(#' + id + q + ')' : col(q), dia = (x, y, r, c) => '<path d="M' + x.toFixed(2) + ' ' + (y - r).toFixed(2) + 'l' + r + ' ' + r + ' ' + -r + ' ' + r + ' ' + -r + ' ' + -r + 'z" fill="' + c + '" stroke="#fff" stroke-width="' + r * .2 + '"/>';
-  const edge = q => lum(col(q)) > .6 ? ' stroke="' + mix(col(q), '#334155', .35) + '" stroke-width="' + .6 * k + '"' : '';
+  const C = { ink: '#0f172a', text: '#334155', mute: '#64748b', g: '#e2e8f0', g2: '#cbd5e1', soft: '#f1f5f9', head: '#f8fafc' }, col = q => doc.types[q][1], MC = o.mainc || C.ink;
+  const hatchSet = () => ['review', 'permit'].map(t => [t, col(t)]).concat([...new Set(V.filter(r => r.t.type === 'sub' && r.t.c && HATCH[r.t.k]).map(r => r.t.c.toLowerCase()))].map(c => ['c' + c.slice(1), c]));
+  const defs = id => '<defs>' + hatchSet().map(([t, c]) => { const d = mix(c, lum(c) > .5 ? '#334155' : '#ffffff', .34); return '<pattern id="' + id + t + '" patternUnits="userSpaceOnUse" width="' + 5 * k + '" height="' + 5 * k + '" patternTransform="rotate(45)"><rect width="' + 5 * k + '" height="' + 5 * k + '" fill="' + c + '"/><rect width="' + 1.5 * k + '" height="' + 5 * k + '" fill="' + d + '"/></pattern>'; }).join('') + '</defs>';
+  const fill = (q, id, c0) => c0 ? (HATCH[q] ? 'url(#' + id + 'c' + c0.slice(1).toLowerCase() + ')' : c0) : HATCH[q] ? 'url(#' + id + q + ')' : col(q), dia = (x, y, r, c) => '<path d="M' + x.toFixed(2) + ' ' + (y - r).toFixed(2) + 'l' + r + ' ' + r + ' ' + -r + ' ' + r + ' ' + -r + ' ' + -r + 'z" fill="' + c + '" stroke="#fff" stroke-width="' + r * .2 + '"/>';
+  const edge = (q, c0) => lum(c0 || col(q)) > .6 ? ' stroke="' + mix(c0 || col(q), '#334155', .35) + '" stroke-width="' + .6 * k + '"' : '';
   const headH = 56 * k, head = (p, n) => {
     let s = '', x = M; const bw = Math.min(264 * k, iw * .44), bx = W - M - bw;
     if (doc.logo) { s += '<image x="' + x + '" y="' + (M + 2 * k) + '" width="' + 84 * k + '" height="' + 42 * k + '" preserveAspectRatio="xMinYMid meet" href="' + esc(doc.logo) + '"/>'; x += 96 * k; }
@@ -455,7 +481,7 @@ function sheet() {
   };
   /* footer */
   const items = (V.some(r => r.t.type === 'main') ? [['main', 'Main Task']] : []).concat(usedKinds().map(q => [q, doc.types[q][0]])), lh = fs0 * 1.5; let lx = 0, ly = 0; items.forEach(l => { const w = (19 + 15) * k + tw(l[1], fs0); if (lx && lx + w > iw) { lx = 0; ly++; } l[2] = lx; l[3] = ly; lx += w; });
-  const legH = items.length ? (ly + 1) * lh + 5 * k : 0, legend = (y, id) => items.map(l => { const x = M + l[2], cy = y + (l[3] + .5) * lh; return (l[0] === 'ms' ? dia(x + 7 * k, cy, 4.6 * k, col('ms')) : l[0] === 'main' ? R(x, cy - 3 * k, 14 * k, 6 * k, '#dfe3e9') + R(x, cy - 3 * k, 14 * k, 1.8 * k, C.ink) : R(x, cy - 4 * k, 14 * k, 8 * k, fill(l[0], id), 'rx="' + 1.3 * k + '"' + edge(l[0]))) + T(x + 19 * k, cy + fs0 * .35, l[1], fs0, { c: C.text }); }).join('');
+  const legH = items.length ? (ly + 1) * lh + 5 * k : 0, legend = (y, id) => items.map(l => { const x = M + l[2], cy = y + (l[3] + .5) * lh; return (l[0] === 'ms' ? dia(x + 7 * k, cy, 4.6 * k, col('ms')) : l[0] === 'main' ? R(x, cy - 3 * k, 14 * k, 6 * k, mix(MC, '#ffffff', .86)) + R(x, cy - 3 * k, 14 * k, 1.8 * k, MC) : R(x, cy - 4 * k, 14 * k, 8 * k, fill(l[0], id), 'rx="' + 1.3 * k + '"' + edge(l[0]))) + T(x + 19 * k, cy + fs0 * .35, l[1], fs0, { c: C.text }); }).join('');
   const side = o.sign && land, sw = o.sign ? (side ? Math.min(330 * k, iw * .36) : iw) : 0, nw = side ? iw - sw - 22 * k : iw, nl = fs0 * 1.4; let nh = 0; const paras = doc.notes.filter(n => n.text.trim() || n.label.trim()).map(n => { const lw = n.label ? tw(n.label, fs0, 700) + 4 * k : 0, w = n.text.split('\n').flatMap((p, i) => wrap(p, nw, fs0, i ? 0 : lw)), q = { n, lw, w, y: nh }; nh += w.length * nl + 3.5 * k; return q; });
   const sh = 46 * k, body = side ? Math.max(nh, sh) : nh + (o.sign ? sh + 6 * k : 0), footH = legH + (body ? body + 9 * k : 0);
   const foot = (y, id) => { let s = legend(y, id); if (!body) return s; const y0 = y + legH; s += L(M, y0, W - M, y0, C.g2, .7 * k); paras.forEach(q => { const yy = y0 + 6 * k + q.y + fs0; if (q.n.label) s += T(M, yy, q.n.label, fs0, { w: 700, c: C.ink }); q.w.forEach((t, i) => { s += T(M + (i ? 0 : q.lw), yy + i * nl, t, fs0, { c: C.text }); }); });
@@ -483,9 +509,9 @@ function sheet() {
       cs.forEach(c => { s += T(c[3] ? cx + c[1] - px : cx + px, by, fit(c[2](r), c[1] - 2 * px + .5, fs), fs, { a: c[3] ? 'end' : '' }); cx += c[1]; }); s += L(M, ry + rh, W - M, ry + rh, C.g, .6 * k);
       const x1 = X(t.s) + .8 * k, w = Math.max(1.5 * k, t.d * cw - 1.6 * k), h = Math.min(rh * .56, 13 * k); let lab = main && o.label === 'name' ? t.d + 'w' : barText(r), xe = x1 + w, xs = x1, lc = C.ink;
       if (t.type === 'ms') { const dr = Math.min(rh * .29, 6 * k), mxx = X(t.s) + cw / 2; bars += dia(mxx, cy, dr, col('ms')); xe = mxx + dr; xs = mxx - dr; if (o.label !== 'name' && o.label !== 'who') lab = ''; }
-      else if (main) { const q = Math.min(rh * .56, 10 * k); bars += R(x1, cy - q / 2, w, q, '#d5dae2') + R(x1, cy - q / 2, w, 2 * k, C.ink); }
-      else { const c = col(t.k); bars += R(x1, cy - h / 2, w, h, fill(t.k, id), 'rx="' + 1.8 * k + '"' + edge(t.k)); if (t.pct) bars += R(x1, cy + h / 2 - h * .22, w * t.pct / 100, h * .22, lum(c) > .5 ? col('ms') : '#5eead4'); lc = lum(c) > .5 ? C.ink : '#ffffff'; }
-      if (lab) { const lf = Math.min(fs * .84, main ? 6.6 * k : 99), lw = tw(lab, lf, 600); if (t.type !== 'ms' && lw + 5 * k <= w) { if (HATCH[t.k] && !main) bars += R(x1 + w / 2 - lw / 2 - 2 * k, cy - lf * .62, lw + 4 * k, lf * 1.24, col(t.k), 'rx="' + k + '"'); bars += main ? T(xe - 3 * k, cy + Math.min(rh * .56, 10 * k) / 2 - 1.5 * k, lab, lf, { w: 600, a: 'end', c: C.ink }) : T(x1 + w / 2, cy + lf * .35, lab, lf, { w: 600, a: 'middle', c: lc }); } else if (xe + lw + 4 * k < W - M) bars += T(xe + 3 * k, cy + lf * .35, lab, lf, {}); else if (xs - lw - 4 * k > gx) bars += T(xs - 3 * k, cy + lf * .35, lab, lf, { a: 'end' }); }
+      else if (main) { const q = Math.min(rh * .56, 10 * k); bars += R(x1, cy - q / 2, w, q, mix(MC, '#ffffff', .86)) + R(x1, cy - q / 2, w, 2 * k, MC); }
+      else { const c = t.c || col(t.k); bars += R(x1, cy - h / 2, w, h, fill(t.k, id, t.c), 'rx="' + 1.8 * k + '"' + edge(t.k, t.c)); if (t.pct) bars += R(x1, cy + h / 2 - h * .22, w * t.pct / 100, h * .22, lum(c) > .5 ? col('ms') : '#5eead4'); lc = lum(c) > .5 ? C.ink : '#ffffff'; }
+      if (lab) { const lf = Math.min(fs * .84, main ? 6.6 * k : 99), lw = tw(lab, lf, 600, BF); if (t.type !== 'ms' && lw + 5 * k <= w) { if (HATCH[t.k] && !main) bars += R(x1 + w / 2 - lw / 2 - 2 * k, cy - lf * .62, lw + 4 * k, lf * 1.24, t.c || col(t.k), 'rx="' + k + '"'); bars += main ? TB(xe - 3 * k, cy + Math.min(rh * .56, 10 * k) / 2 - 1.5 * k, lab, lf, { w: 600, a: 'end', c: C.ink }) : TB(x1 + w / 2, cy + lf * .35, lab, lf, { w: 600, a: 'middle', c: lc }); } else if (xe + lw + 4 * k < W - M) bars += TB(xe + 3 * k, cy + lf * .35, lab, lf, {}); else if (xs - lw - 4 * k > gx) bars += TB(xs - 3 * k, cy + lf * .35, lab, lf, { a: 'end' }); }
     });
     const td = (todayN() - iso2n(doc.start) + .5) / 7; if (o.today && td >= 0 && td <= nW) bars += L(gx + td * cw, yb, gx + td * cw, yb + bh, '#c2410c', 1.2 * k);
     s += bars + L(M, yb, W - M, yb, C.g2, .8 * k) + L(gx, top, gx, yb + bh, C.g2, .8 * k) + R(M, top, iw, hh + bh, 'none', 'stroke="' + C.g2 + '" stroke-width="' + .9 * k + '"'); const last1 = pi === pages.length - 1, fh = last1 ? footH : legH, fy = Math.min(bottom - fh, yb + bh + 9 * k); if (pages.length === 1) crop = Math.min(H, fy + fh + M); return s + (last1 ? foot(fy, id) : legend(fy, id));
