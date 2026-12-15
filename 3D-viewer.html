@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BIM Review Dashboard — Parallel Member Select, Section Box & Color View</title>
+  <title>3D Model Viewer · Section Box & Inspector</title>
 
+  <!-- Three.js & Loaders for Real-Time 6-Plane Section Box + ViewCube -->
   <script type="importmap">
     {
       "imports": {
@@ -123,7 +124,7 @@
       position: relative;
     }
 
-    /* Left Sidebar */
+    /* Left Sidebar: File Explorer & Storey Model Tree */
     .sidebar-left {
       width: 245px;
       background: #171a1f;
@@ -181,6 +182,12 @@
       color: #1e40af;
     }
 
+    .tree-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .mini-pill {
       font-size: 10px;
       padding: 1px 5px;
@@ -217,15 +224,6 @@
       width: 100%;
       height: 100%;
       display: block;
-    }
-
-    #selection-marquee {
-      position: absolute;
-      border: 1px solid #60a5fa;
-      background: rgba(59, 130, 246, 0.16);
-      pointer-events: none;
-      display: none;
-      z-index: 20;
     }
 
     /* Floating Section Box Control Drawer */
@@ -301,7 +299,7 @@
       font-size: 11px;
     }
 
-    /* Floating Viewport Navigation Pill */
+    /* Floating Viewport Navigation Pill (Middle-Right) */
     .nav-pill {
       position: absolute;
       top: 118px;
@@ -341,16 +339,15 @@
     body.light-theme .pill-btn { color: #334155; }
     body.light-theme .pill-btn:hover { background: #e2e8f0; }
 
-    /* Right Sidebar */
+    /* Right Sidebar: Element Inspector */
     .sidebar-right {
-      width: 274px;
+      width: 240px;
       background: #171a1f;
       border-left: 1px solid #2a2e35;
       padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      overflow-y: auto;
     }
 
     body.light-theme .sidebar-right {
@@ -360,7 +357,7 @@
 
     .prop-row {
       border-bottom: 1px solid #242830;
-      padding-bottom: 5px;
+      padding-bottom: 6px;
     }
 
     body.light-theme .prop-row {
@@ -378,72 +375,7 @@
       margin-top: 2px;
     }
 
-    .color-card {
-      background: #1d2127;
-      border: 1px solid #2a2e35;
-      border-radius: 6px;
-      padding: 9px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    body.light-theme .color-card {
-      background: #ffffff;
-      border-color: #cbd5e1;
-    }
-
-    .btn-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
-    }
-
-    .swatch-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-    }
-
-    .swatch-btn {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      border-radius: 4px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      cursor: pointer;
-      transition: transform 0.1s ease;
-    }
-
-    body.light-theme .swatch-btn {
-      border-color: rgba(15, 23, 42, 0.25);
-    }
-
-    .swatch-btn:hover { transform: scale(1.08); }
-
-    .legend-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 11px;
-    }
-
-    .legend-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 2px 4px;
-      border-radius: 3px;
-    }
-
-    .legend-dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-      margin-right: 6px;
-      vertical-align: middle;
-    }
-
+    /* Status Footer */
     .status-bar {
       padding: 5px 14px;
       font-size: 11px;
@@ -458,6 +390,34 @@
       background: #ffffff;
       border-top-color: #cbd5e1;
     }
+
+    #selection-marquee { position: absolute; border: 1px solid #60a5fa; background: rgba(59,130,246,.16); pointer-events: none; display: none; z-index: 20; }
+    .sidebar-right { width: 274px; overflow-y: auto; }
+    .color-card { background: #1d2127; border: 1px solid #2a2e35; border-radius: 6px; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
+    body.light-theme .color-card { background: #ffffff; border-color: #cbd5e1; }
+    .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .btn-sm { justify-content: center; font-size: 11px; width: 100%; }
+    .swatch-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .swatch-btn { width: 100%; aspect-ratio: 1 / 1; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); cursor: pointer; transition: transform .1s ease; }
+    body.light-theme .swatch-btn { border-color: rgba(15,23,42,.25); }
+    .swatch-btn:hover { transform: scale(1.08); }
+    .legend-list { display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+    .legend-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; border-radius: 3px; }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+    /* ---- additions ---- */
+    [hidden] { display: none !important; }
+    .tree-item { cursor: pointer; }
+    .note { font-size: 12px; color: #94a3b8; line-height: 1.5; padding: 6px 4px; }
+    .busy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20; background: rgba(13,15,18,.6); pointer-events: none; }
+    .busy > div { background: #1b1e23; border: 1px solid #2a2e35; border-radius: 8px; padding: 12px 18px; font-size: 13px; max-width: 420px; text-align: center; line-height: 1.5; }
+    body.light-theme .busy { background: rgba(241,245,249,.7); }
+    body.light-theme .busy > div { background: #fff; border-color: #cbd5e1; }
+    .prop-val { word-break: break-word; }
+    body.light-theme .pill-btn.active { background: #1d4ed8; color: #ffffff; }
+    @media (max-width: 900px) {
+      .sidebar-left, .sidebar-right { display: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -465,47 +425,25 @@
   <!-- Top Toolbar -->
   <div class="top-bar">
     <div class="bar-group">
-      <span class="brand-title">BIM Review Dashboard</span>
+      <span class="brand-title">3D Model Viewer</span>
+      <span class="badge">Section Box · Inspector</span>
       <span class="badge" id="selection-badge">0 Selected</span>
     </div>
 
     <div class="bar-group">
-      <label class="btn" for="model-file-input">
-        Open GLB / OBJ / STL
-        <input type="file" id="model-file-input" accept=".glb,.gltf,.obj,.stl" hidden />
+      <label class="btn" for="model-file-input" id="open-label">
+        Open GLB / IFC / OBJ / STL
+        <input type="file" id="model-file-input" accept=".ifc,.glb,.gltf,.obj,.stl" hidden />
       </label>
-
-      <button type="button" class="btn" id="btn-multi-select" onclick="toggleMultiSelectMode()" title="Click multiple members without holding Ctrl">
-        Multi-Select
-      </button>
-
-      <button type="button" class="btn" id="btn-box-select" onclick="toggleBoxSelectMode()" title="Drag a rectangle to select multiple members">
-        Box Select
-      </button>
-
-      <button type="button" class="btn" onclick="selectParallelMembers('all')" title="Select all visible members running parallel to the selected member">
-        Select Parallel
-      </button>
-
-      <button type="button" class="btn active" id="btn-section-box" onclick="toggleSectionBox()">
-        Section Box
-      </button>
-
-      <button type="button" class="btn" id="btn-color-by-type" onclick="toggleColorByType()">
-        Color by Type
-      </button>
-
-      <button type="button" class="btn" onclick="resetView()">
-        Reset View
-      </button>
-
-      <button type="button" class="btn" onclick="toggleTheme()">
-        Theme
-      </button>
-
-      <button type="button" class="btn" onclick="toggleFullscreen()">
-        Full Screen
-      </button>
+      <button type="button" class="btn" id="btn-multi-select" onclick="toggleMultiSelectMode()" title="Click several members without holding Ctrl">Multi-Select</button>
+      <button type="button" class="btn" id="btn-box-select" onclick="toggleBoxSelectMode()" title="Drag a rectangle to select several members">Box Select</button>
+      <button type="button" class="btn" onclick="selectParallelMembers('all')" title="Select every visible member running parallel to the selected one">Select Parallel</button>
+      <button type="button" class="btn active" id="btn-section-box" onclick="toggleSectionBox()">Section Box</button>
+      <button type="button" class="btn" id="btn-color-by-type" onclick="toggleColorByType()">Color by Type</button>
+      <button type="button" class="btn" onclick="resetView()">Reset View</button>
+      <button type="button" class="btn" onclick="toggleTheme()">Theme</button>
+      <button type="button" class="btn" id="btn-fs" onclick="toggleFullscreen()">Full Screen</button>
+      <button type="button" class="btn" id="btn-close" onclick="closeViewer()" hidden>✕ Close</button>
     </div>
   </div>
 
@@ -516,49 +454,20 @@
     <aside class="sidebar-left">
       <div>
         <div class="panel-heading">Active File</div>
-        <div class="tree-item selected">
-          <span>CASA-STR-Frame.bim</span>
-        </div>
+        <div class="tree-item selected"><span id="active-file">No model loaded</span></div>
       </div>
 
       <div>
         <div class="panel-heading">Model Storeys (Click to Crop)</div>
-        <ul class="tree-list" id="storey-tree">
-          <li class="tree-item" onclick="cropToStorey('all')">
-            <span>All Storeys (Full Model)</span>
-            <span class="mini-pill">Reset</span>
-          </li>
-          <li class="tree-item" onclick="cropToStorey('roof')">
-            <span>Roof Structure</span>
-            <span class="mini-pill">Z: +10.8m</span>
-          </li>
-          <li class="tree-item" onclick="cropToStorey('level2')">
-            <span>Level 2</span>
-            <span class="mini-pill">Z: +7.2m</span>
-          </li>
-          <li class="tree-item" onclick="cropToStorey('level1')">
-            <span>Level 1</span>
-            <span class="mini-pill">Z: +3.6m</span>
-          </li>
-          <li class="tree-item" onclick="cropToStorey('ground')">
-            <span>Ground Floor & Plinth</span>
-            <span class="mini-pill">Z: 0.0m</span>
-          </li>
-        </ul>
+        <ul class="tree-list" id="storey-tree"></ul>
       </div>
 
       <div>
         <div class="panel-heading">Section Presets</div>
         <ul class="tree-list">
-          <li class="tree-item" onclick="applyPreset('cutaway-x')">
-            <span>Longitudinal Section (X-Cut)</span>
-          </li>
-          <li class="tree-item" onclick="applyPreset('cutaway-z')">
-            <span>Transverse Section (Z-Cut)</span>
-          </li>
-          <li class="tree-item" onclick="applyPreset('corner-core')">
-            <span>Stair & Core Cutaway</span>
-          </li>
+          <li class="tree-item" onclick="applyPreset('cutaway-x')"><span>Longitudinal Section (X-Cut)</span></li>
+          <li class="tree-item" onclick="applyPreset('cutaway-z')"><span>Transverse Section (Z-Cut)</span></li>
+          <li class="tree-item" onclick="applyPreset('corner-core')"><span>Corner Cutaway</span></li>
         </ul>
       </div>
     </aside>
@@ -567,8 +476,8 @@
     <main class="viewport-wrap" id="viewport-wrap">
       <canvas id="three-canvas"></canvas>
       <div id="selection-marquee"></div>
+      <div class="busy" id="busy" hidden><div id="busy-text">Loading…</div></div>
 
-      <!-- Section Box Floating Controls -->
       <div class="section-box-drawer visible" id="section-box-drawer">
         <div class="drawer-header">
           <span>3D Section Box (6 Planes)</span>
@@ -576,35 +485,26 @@
         </div>
 
         <div class="axis-group">
-          <div class="axis-label">
-            <span>X-Axis (Length Min / Max)</span>
-            <span id="val-x">-16.0m / +16.0m</span>
-          </div>
+          <div class="axis-label"><span>X-Axis (Length Min / Max)</span><span id="val-x"></span></div>
           <div class="dual-slider">
-            <input type="range" id="x-min" min="-16" max="15" step="0.5" value="-16" oninput="updateSectionBox()" />
-            <input type="range" id="x-max" min="-15" max="16" step="0.5" value="16" oninput="updateSectionBox()" />
+            <input type="range" id="x-min" oninput="updateSectionBox()" />
+            <input type="range" id="x-max" oninput="updateSectionBox()" />
           </div>
         </div>
 
         <div class="axis-group">
-          <div class="axis-label">
-            <span>Y-Axis Elevation (Bottom / Top)</span>
-            <span id="val-y">-1.0m / +14.0m</span>
-          </div>
+          <div class="axis-label"><span>Y-Axis Elevation (Bottom / Top)</span><span id="val-y"></span></div>
           <div class="dual-slider">
-            <input type="range" id="y-min" min="-1" max="13" step="0.2" value="-1" oninput="updateSectionBox()" />
-            <input type="range" id="y-max" min="0" max="14" step="0.2" value="14" oninput="updateSectionBox()" />
+            <input type="range" id="y-min" oninput="updateSectionBox()" />
+            <input type="range" id="y-max" oninput="updateSectionBox()" />
           </div>
         </div>
 
         <div class="axis-group">
-          <div class="axis-label">
-            <span>Z-Axis (Width Min / Max)</span>
-            <span id="val-z">-11.0m / +11.0m</span>
-          </div>
+          <div class="axis-label"><span>Z-Axis (Width Min / Max)</span><span id="val-z"></span></div>
           <div class="dual-slider">
-            <input type="range" id="z-min" min="-11" max="10" step="0.5" value="-11" oninput="updateSectionBox()" />
-            <input type="range" id="z-max" min="-10" max="11" step="0.5" value="11" oninput="updateSectionBox()" />
+            <input type="range" id="z-min" oninput="updateSectionBox()" />
+            <input type="range" id="z-max" oninput="updateSectionBox()" />
           </div>
         </div>
 
@@ -617,7 +517,6 @@
         </div>
       </div>
 
-      <!-- Floating Viewport Navigation Pill -->
       <div class="nav-pill">
         <button type="button" class="pill-btn" id="btn-ortho" onclick="toggleProjection()" title="Perspective / Orthographic">Ortho</button>
         <button type="button" class="pill-btn active" id="pill-sec" onclick="toggleSectionBox()" title="Toggle Section Box">Section</button>
@@ -626,130 +525,58 @@
       </div>
     </main>
 
-    <!-- Right Panel: Element Inspector + Multi-Select + Parallel Select + Color -->
+    <!-- Right Panel: Element Inspector -->
     <aside class="sidebar-right">
       <div class="panel-heading">Element Inspector</div>
+      <div class="prop-row"><div class="prop-key">Selection Summary</div><div class="prop-val" id="prop-class">None selected</div></div>
+      <div class="prop-row"><div class="prop-key">Name / Mark &amp; Axis</div><div class="prop-val" id="prop-type">—</div></div>
+      <div class="prop-row"><div class="prop-key">Storey Level</div><div class="prop-val" id="prop-storey">—</div></div>
+      <div class="prop-row"><div class="prop-key">Size / Approx. Volume</div><div class="prop-val" id="prop-vol">—</div></div>
+      <div class="prop-row"><div class="prop-key">Colour / Material</div><div class="prop-val" id="prop-mat">—</div></div>
+      <div class="prop-row" id="row-gid" hidden><div class="prop-key">Global ID</div><div class="prop-val" id="prop-gid">—</div></div>
 
-      <div class="prop-row">
-        <div class="prop-key">Selection Summary</div>
-        <div class="prop-val" id="prop-class">None selected</div>
-      </div>
-
-      <div class="prop-row">
-        <div class="prop-key">Type / Mark & Axis</div>
-        <div class="prop-val" id="prop-type">—</div>
-      </div>
-
-      <div class="prop-row">
-        <div class="prop-key">Storey Level</div>
-        <div class="prop-val" id="prop-storey">—</div>
-      </div>
-
-      <div class="prop-row">
-        <div class="prop-key">Dimensions / Total Volume</div>
-        <div class="prop-val" id="prop-vol">—</div>
-      </div>
-
-      <div class="prop-row">
-        <div class="prop-key">Material</div>
-        <div class="prop-val" id="prop-mat">—</div>
-      </div>
-
-      <!-- Multi-Member & Parallel Selection Card -->
       <div class="color-card">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span class="panel-heading" style="margin:0;">Multi & Parallel Select</span>
+          <span class="panel-heading" style="margin:0;">Multi &amp; Parallel Select</span>
           <button type="button" class="mini-pill" style="cursor:pointer;" onclick="clearSelection()">Clear (Esc)</button>
         </div>
-
         <div class="prop-key">Parallel Orientation Filters</div>
         <div class="btn-grid-2">
-          <button type="button" class="btn" style="justify-content:center; font-size:11px;" onclick="selectParallelMembers('all')" title="Select all members with same orientation across all storeys">
-            Parallel (All)
-          </button>
-          <button type="button" class="btn" style="justify-content:center; font-size:11px;" onclick="selectParallelMembers('storey')" title="Select parallel members on the same floor only">
-            Parallel (Storey)
-          </button>
+          <button type="button" class="btn btn-sm" onclick="selectParallelMembers('all')" title="Same orientation, all storeys">Parallel (All)</button>
+          <button type="button" class="btn btn-sm" onclick="selectParallelMembers('storey')" title="Same orientation, same storey only">Parallel (Storey)</button>
         </div>
-
-        <button type="button" class="btn" style="justify-content:center; font-size:11px; width:100%;" onclick="selectParallelMembers('gridline')" title="Select parallel members aligned on the same grid line">
-          Parallel & Gridline-Aligned
-        </button>
-
-        <div class="prop-key" style="margin-top:2px;">Group & Visibility Actions</div>
+        <button type="button" class="btn btn-sm" onclick="selectParallelMembers('gridline')" title="Same orientation and on the same grid line">Parallel &amp; Gridline-Aligned</button>
+        <div class="prop-key" style="margin-top:2px;">Group &amp; Visibility Actions</div>
         <div class="btn-grid-2">
-          <button type="button" class="btn" style="justify-content:center; font-size:11px;" onclick="selectSameType()">
-            Same Type
-          </button>
-          <button type="button" class="btn" style="justify-content:center; font-size:11px;" onclick="selectSameStorey()">
-            Same Storey
-          </button>
-          <button type="button" class="btn" style="justify-content:center; font-size:11px;" onclick="hideSelectedMembers()">
-            Hide Selected
-          </button>
-          <button type="button" class="btn" style="justify-content:center; font-size:11px;" onclick="isolateSelectedMembers()">
-            Isolate Selected
-          </button>
+          <button type="button" class="btn btn-sm" onclick="selectSameType()">Same Type</button>
+          <button type="button" class="btn btn-sm" onclick="selectSameStorey()">Same Storey</button>
+          <button type="button" class="btn btn-sm" onclick="hideSelectedMembers()">Hide Selected</button>
+          <button type="button" class="btn btn-sm" onclick="isolateSelectedMembers()">Isolate Selected</button>
         </div>
-
-        <button type="button" class="btn" style="justify-content:center; font-size:11px; width:100%;" onclick="showAllMembers()">
-          Show All Hidden Members
-        </button>
+        <button type="button" class="btn btn-sm" onclick="showAllMembers()">Show All Hidden Members</button>
       </div>
 
-      <!-- Member Color View Controls -->
       <div class="color-card">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <span class="panel-heading" style="margin:0;">Member Color View</span>
           <button type="button" class="mini-pill" style="cursor:pointer;" onclick="resetAllColors()">Reset Colors</button>
         </div>
-
         <div class="prop-key">Apply Color to Selected Set</div>
-        <div class="swatch-grid">
-          <button type="button" class="swatch-btn" style="background:#eab308;" title="Yellow (Review / Hold)" onclick="applyMemberColor(0xeab308, 'Yellow')"></button>
-          <button type="button" class="swatch-btn" style="background:#ef4444;" title="Red (Clash / Critical)" onclick="applyMemberColor(0xef4444, 'Red')"></button>
-          <button type="button" class="swatch-btn" style="background:#f97316;" title="Orange (Revision)" onclick="applyMemberColor(0xf97316, 'Orange')"></button>
-          <button type="button" class="swatch-btn" style="background:#22c55e;" title="Green (Approved)" onclick="applyMemberColor(0x22c55e, 'Green')"></button>
-          <button type="button" class="swatch-btn" style="background:#3b82f6;" title="Blue (Primary STR)" onclick="applyMemberColor(0x3b82f6, 'Blue')"></button>
-          <button type="button" class="swatch-btn" style="background:#92400e;" title="Brown (Substructure)" onclick="applyMemberColor(0x92400e, 'Brown')"></button>
-          <button type="button" class="swatch-btn" style="background:#a855f7;" title="Purple (MEP / Special)" onclick="applyMemberColor(0xa855f7, 'Purple')"></button>
-          <button type="button" class="swatch-btn" style="background:#1e293b;" title="Black / Charcoal" onclick="applyMemberColor(0x1e293b, 'Black')"></button>
-          <button type="button" class="swatch-btn" style="background:#f8fafc;" title="White (Arch Finish)" onclick="applyMemberColor(0xf8fafc, 'White')"></button>
-          <button type="button" class="swatch-btn" style="background:#94a3b8;" title="Gray (Default Concrete)" onclick="applyMemberColor(0x94a3b8, 'Gray')"></button>
-        </div>
-
-        <button type="button" class="btn" style="justify-content:center; font-size:11px; width:100%;" onclick="clearSelectedColor()">
-          Clear Color on Selected
-        </button>
-
-        <div class="prop-key" style="margin-top:2px;">Discipline Color Legend</div>
-        <div class="legend-list">
-          <div class="legend-row">
-            <span><i class="legend-dot" style="background:#3b82f6;"></i>Columns (IfcColumn)</span>
-            <span style="color:#94a3b8;">Blue</span>
-          </div>
-          <div class="legend-row">
-            <span><i class="legend-dot" style="background:#22c55e;"></i>Slabs & Plinth (IfcSlab)</span>
-            <span style="color:#94a3b8;">Green</span>
-          </div>
-          <div class="legend-row">
-            <span><i class="legend-dot" style="background:#f97316;"></i>Shear & Core Walls</span>
-            <span style="color:#94a3b8;">Orange</span>
-          </div>
-          <div class="legend-row">
-            <span><i class="legend-dot" style="background:#a855f7;"></i>Roof & Steel Overrun</span>
-            <span style="color:#94a3b8;">Purple</span>
-          </div>
-        </div>
+        <div class="swatch-grid" id="swatches"></div>
+        <label class="btn btn-sm" style="position:relative;" title="Pick any colour">Custom colour…
+          <input type="color" id="custom-color" value="#ec4899" style="position:absolute; inset:0; opacity:0; cursor:pointer;" />
+        </label>
+        <button type="button" class="btn btn-sm" onclick="clearSelectedColor()">Clear Color on Selected</button>
+        <div class="prop-key" style="margin-top:2px;">Colour-by-Type Legend</div>
+        <div class="legend-list" id="legend"></div>
       </div>
     </aside>
-
   </div>
 
   <!-- Bottom Status Bar -->
   <div class="status-bar">
-    <span id="status-left">Tip: Select a wall, beam, or column and click "Select Parallel" to grab all members sharing its axis</span>
-    <span id="status-right">ViewCube: Top-Right (Drag to Orbit, Click Face to Snap)</span>
+    <span id="status-left">Open a model, or wait for it to arrive from the file manager</span>
+    <span id="status-right">ViewCube: bottom-right (drag to orbit, click a face to snap)</span>
   </div>
 
   <script type="module">
@@ -760,10 +587,14 @@
     import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
     import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 
-    const canvas = document.getElementById('three-canvas');
-    const wrap = document.getElementById('viewport-wrap');
-    const marqueeEl = document.getElementById('selection-marquee');
+    const IFC_CDN = 'https://cdn.jsdelivr.net/npm/web-ifc@0.0.57/';
+    const qs = new URLSearchParams(location.search);
+    const EMBED = qs.get('embed') === '1';
+    const $ = id => document.getElementById(id);
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+    // ---------- 1. Renderer, scene, cameras ----------
+    const canvas = $('three-canvas'), wrap = $('viewport-wrap');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(wrap.clientWidth, wrap.clientHeight);
@@ -771,21 +602,11 @@
     renderer.autoClear = false;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0d0f12);
-
-    const aspect = wrap.clientWidth / wrap.clientHeight;
-    const perspCamera = new THREE.PerspectiveCamera(45, aspect, 0.1, 500);
+    const aspect0 = wrap.clientWidth / Math.max(1, wrap.clientHeight);
+    const perspCamera = new THREE.PerspectiveCamera(45, aspect0, 0.1, 500);
     perspCamera.position.set(24, 18, 26);
-
-    const frustumSize = 28;
-    const orthoCamera = new THREE.OrthographicCamera(
-      (-frustumSize * aspect) / 2,
-      (frustumSize * aspect) / 2,
-      frustumSize / 2,
-      -frustumSize / 2,
-      -100,
-      500
-    );
+    let frustumSize = 28;
+    const orthoCamera = new THREE.OrthographicCamera(-frustumSize * aspect0 / 2, frustumSize * aspect0 / 2, frustumSize / 2, -frustumSize / 2, -100, 500);
     orthoCamera.position.copy(perspCamera.position);
 
     let activeCamera = perspCamera;
@@ -793,909 +614,504 @@
     controls.enableDamping = true;
     controls.target.set(0, 5, 0);
 
-    const viewHelper = new ViewHelper(activeCamera, renderer.domElement);
-    viewHelper.controls = controls;
+    let viewHelper = new ViewHelper(activeCamera, renderer.domElement);
     viewHelper.center = controls.target;
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
     dirLight.position.set(25, 40, 20);
     scene.add(dirLight);
+    const backLight = new THREE.DirectionalLight(0xffffff, 0.45);
+    backLight.position.set(-25, -10, -20);
+    scene.add(backLight);
 
-    const grid = new THREE.GridHelper(44, 44, 0x2d333b, 0x1c2026);
-    scene.add(grid);
+    let grid = null;
+    let isLight = qs.get('theme') === 'light';
+    function applyTheme() {
+      document.body.classList.toggle('light-theme', isLight);
+      scene.background = new THREE.Color(isLight ? 0xe2e8f0 : 0x0d0f12);
+      buildGrid();
+    }
+    function buildGrid() {
+      if (grid) { scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
+      const size = Math.max(10, Math.ceil(Math.max(...B.getSize(new THREE.Vector3()).toArray()) * 2.5));
+      grid = new THREE.GridHelper(size, 40, isLight ? 0x94a3b8 : 0x2d333b, isLight ? 0xcbd5e1 : 0x1c2026);
+      const c = B.getCenter(new THREE.Vector3());
+      grid.position.set(c.x, B.min.y - 0.01, c.z);
+      scene.add(grid);
+    }
 
+    // ---------- 2. Section box (six clipping planes) ----------
     const clipPlanes = [
-      new THREE.Plane(new THREE.Vector3(1, 0, 0), 16),
-      new THREE.Plane(new THREE.Vector3(-1, 0, 0), 16),
-      new THREE.Plane(new THREE.Vector3(0, 1, 0), 1),
-      new THREE.Plane(new THREE.Vector3(0, -1, 0), 14),
-      new THREE.Plane(new THREE.Vector3(0, 0, 1), 11),
-      new THREE.Plane(new THREE.Vector3(0, 0, -1), 11)
+      new THREE.Plane(new THREE.Vector3(1, 0, 0), 0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0),
+      new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Plane(new THREE.Vector3(0, -1, 0), 0),
+      new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)
     ];
-
-    let sectionBoxEnabled = true;
-    let xrayMode = false;
-    let colorByTypeActive = false;
-
-    const selectedSet = new Set();
-    let multiSelectMode = false;
-    let boxSelectMode = false;
-    let isDraggingBox = false;
-    let boxStart = { x: 0, y: 0 };
-
-    const sectionBoxWire = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
-      new THREE.LineBasicMaterial({ color: 0x60a5fa })
-    );
+    let sectionBoxEnabled = true, xrayMode = false;
+    const sectionBoxWire = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0x60a5fa }));
     scene.add(sectionBoxWire);
 
-    const modelGroup = new THREE.Group();
-    scene.add(modelGroup);
+    let B = new THREE.Box3(new THREE.Vector3(-16, -1, -11), new THREE.Vector3(16, 14, 11));   // padded model bounds
+    let storeys = [];
+    const AX = ['x', 'y', 'z'];
 
-    const selectableMeshes = [];
-
-    function createBimMaterial(colorHex, opacity = 1.0) {
-      return new THREE.MeshStandardMaterial({
-        color: colorHex,
-        roughness: 0.65,
-        metalness: 0.1,
-        transparent: opacity < 1.0,
-        opacity: opacity,
-        side: THREE.DoubleSide,
-        clippingPlanes: clipPlanes,
-        clipShadows: true
-      });
+    function setRange(ax, lo, hi) {
+      const step = Math.max(Number(((hi - lo) / 200).toPrecision(1)), 0.001);
+      const mn = $(ax + '-min'), mx = $(ax + '-max');
+      mn.step = mx.step = step;
+      mn.min = lo; mn.max = hi - step; mx.min = lo + step; mx.max = hi;
+      mn.value = lo; mx.value = hi;
     }
-
-    function addBimElement(geom, colorHex, opacity, pos, meta) {
-      const mat = createBimMaterial(colorHex, opacity);
-      const mesh = new THREE.Mesh(geom, mat);
-      mesh.position.set(...pos);
-      mesh.userData = {
-        ...meta,
-        baseColor: colorHex,
-        baseOpacity: opacity,
-        customColor: null
-      };
-
-      const edges = new THREE.LineSegments(
-        new THREE.EdgesGeometry(geom),
-        new THREE.LineBasicMaterial({
-          color: 0x1e242b,
-          clippingPlanes: clipPlanes
-        })
-      );
-      mesh.add(edges);
-
-      modelGroup.add(mesh);
-      selectableMeshes.push(mesh);
-      return mesh;
+    function configureBounds(box) {
+      const size = box.getSize(new THREE.Vector3()), pad = Math.max(size.x, size.y, size.z) * 0.01 || 0.1;
+      B = box.clone().expandByScalar(pad);
+      AX.forEach(a => setRange(a, B.min[a], B.max[a]));
+      buildGrid();
+      updateSectionBox();
     }
-
-    function buildSampleBimBuilding() {
-      // Foundation Plinth
-      addBimElement(
-        new THREE.BoxGeometry(28, 0.8, 18),
-        0x64748b,
-        1.0,
-        [0, 0.4, 0],
-        {
-          ifcClass: 'IfcSlab',
-          type: 'Raft Foundation Plinth 800mm',
-          storey: 'Ground Floor (0.00 m)',
-          volText: '28.0m × 18.0m · 403.20 m³',
-          volNum: 403.20,
-          mat: 'Reinforced Concrete C35/45'
-        }
-      );
-
-      const storeys = [
-        { name: 'Ground Floor (+0.80 m)', y: 0.8, h: 3.6 },
-        { name: 'Level 1 (+4.40 m)', y: 4.4, h: 3.6 },
-        { name: 'Level 2 (+8.00 m)', y: 8.0, h: 3.6 }
-      ];
-
-      const colX = [-12, -6, 0, 6, 12];
-      const colZ = [-7, 0, 7];
-
-      storeys.forEach((st, idx) => {
-        colX.forEach(x => {
-          colZ.forEach(z => {
-            addBimElement(
-              new THREE.BoxGeometry(0.55, st.h, 0.55),
-              0x94a3b8,
-              1.0,
-              [x, st.y + st.h / 2, z],
-              {
-                ifcClass: 'IfcColumn',
-                type: 'RC Column 550×550',
-                storey: st.name,
-                volText: 'H: 3,600 mm · 1.09 m³',
-                volNum: 1.09,
-                mat: 'Reinforced Concrete C30/37'
-              }
-            );
-          });
-        });
-
-        addBimElement(
-          new THREE.BoxGeometry(25, 0.3, 15),
-          0x64748b,
-          1.0,
-          [0, st.y + st.h + 0.15, 0],
-          {
-            ifcClass: 'IfcSlab',
-            type: idx === 2 ? 'Roof Structural Slab 300mm' : 'Suspended RC Slab 300mm',
-            storey: st.name,
-            volText: '25.0m × 15.0m · 112.50 m³',
-            volNum: 112.50,
-            mat: 'Reinforced Concrete C30/37'
-          }
-        );
-
-        // Z-Oriented Exterior Shear Walls (West & East Bays)
-        addBimElement(
-          new THREE.BoxGeometry(0.3, st.h, 7),
-          0xcbd5e1,
-          1.0,
-          [-12, st.y + st.h / 2, -3.5],
-          {
-            ifcClass: 'IfcWallStandardCase',
-            type: 'Exterior RC Wall MW 300',
-            storey: st.name,
-            volText: 'H: 3,600 mm · 13.43 m³',
-            volNum: 13.43,
-            mat: 'Reinforced Concrete C30/37'
-          }
-        );
-
-        addBimElement(
-          new THREE.BoxGeometry(0.3, st.h, 7),
-          0xcbd5e1,
-          1.0,
-          [12, st.y + st.h / 2, -3.5],
-          {
-            ifcClass: 'IfcWallStandardCase',
-            type: 'Exterior RC Wall MW 300',
-            storey: st.name,
-            volText: 'H: 3,600 mm · 13.43 m³',
-            volNum: 13.43,
-            mat: 'Reinforced Concrete C30/37'
-          }
-        );
-
-        // X-Oriented Interior Core & Corridor Shear Walls
-        addBimElement(
-          new THREE.BoxGeometry(5.5, st.h, 0.25),
-          0xcbd5e1,
-          1.0,
-          [-3, st.y + st.h / 2, 0],
-          {
-            ifcClass: 'IfcWall',
-            type: 'Core Shear Wall 250mm',
-            storey: st.name,
-            volText: 'H: 3,600 mm · 4.95 m³',
-            volNum: 4.95,
-            mat: 'Reinforced Concrete C30/37'
-          }
-        );
-
-        addBimElement(
-          new THREE.BoxGeometry(5.5, st.h, 0.25),
-          0xcbd5e1,
-          1.0,
-          [3, st.y + st.h / 2, -7],
-          {
-            ifcClass: 'IfcWall',
-            type: 'Core Shear Wall 250mm',
-            storey: st.name,
-            volText: 'H: 3,600 mm · 4.95 m³',
-            volNum: 4.95,
-            mat: 'Reinforced Concrete C30/37'
-          }
-        );
-
-        // X-Oriented Curtain Wall Glazing Facade
-        addBimElement(
-          new THREE.BoxGeometry(24, st.h - 0.2, 0.08),
-          0x38bdf8,
-          0.28,
-          [0, st.y + st.h / 2, 7.1],
-          {
-            ifcClass: 'IfcCurtainWall',
-            type: 'Double-Glazed Aluminum Facade',
-            storey: st.name,
-            volText: 'Area: 81.60 m²',
-            volNum: 0,
-            mat: 'Low-E Tempered Glass + Anodized Al'
-          }
-        );
-      });
-
-      addBimElement(
-        new THREE.BoxGeometry(10, 1.4, 6),
-        0x94a3b8,
-        1.0,
-        [-4, 12.6, -2],
-        {
-          ifcClass: 'IfcRoof',
-          type: 'Roof Stair Overrun & Plant Room',
-          storey: 'Roof Structure (+11.90 m)',
-          volText: '10.0m × 6.0m · 84.00 m³',
-          volNum: 84.00,
-          mat: 'RC & Structural Steel S275'
-        }
-      );
-    }
-
-    buildSampleBimBuilding();
-
-    // =========================================================
-    // PARALLEL MEMBER ORIENTATION ENGINE
-    // =========================================================
-    // Determines a member's structural orientation vector & axis label
-    function getMemberOrientation(mesh) {
-      const box = new THREE.Box3().setFromObject(mesh);
-      const size = box.getSize(new THREE.Vector3());
-      const center = box.getCenter(new THREE.Vector3());
-
-      // Vertical elements (Columns: height dominant over plan dimensions)
-      if (size.y > size.x * 1.8 && size.y > size.z * 1.8) {
-        return {
-          axis: 'Y-Vertical',
-          dir: new THREE.Vector3(0, 1, 0),
-          center
-        };
-      }
-
-      // Horizontal planar elements (Slabs / Roof plates: both X & Z much larger than thickness Y)
-      if (size.x > size.y * 4 && size.z > size.y * 4) {
-        return {
-          axis: 'XZ-Horizontal',
-          dir: new THREE.Vector3(0, 1, 0),
-          center
-        };
-      }
-
-      // Linear / Wall members along X-axis vs Z-axis (or rotated angle in XZ plane)
-      const q = new THREE.Quaternion();
-      mesh.getWorldQuaternion(q);
-
-      if (size.x >= size.z) {
-        const dir = new THREE.Vector3(1, 0, 0).applyQuaternion(q).normalize();
-        return { axis: 'X-Axis', dir, center };
-      } else {
-        const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(q).normalize();
-        return { axis: 'Z-Axis', dir, center };
-      }
-    }
-
-    // Select Parallel Members:
-    // scope = 'all'      -> All visible parallel members of same IFC class across building
-    // scope = 'storey'   -> Parallel members on the same floor only
-    // scope = 'gridline' -> Parallel members aligned along the same gridline coordinate
-    window.selectParallelMembers = function (scope = 'all') {
-      if (selectedSet.size === 0) {
-        document.getElementById('status-left').textContent =
-          'Select at least one member (wall, beam, column, or slab) first, then click Select Parallel.';
-        return;
-      }
-
-      const referenceMeshes = Array.from(selectedSet);
-      const refSignatures = referenceMeshes.map(m => ({
-        mesh: m,
-        ifcClass: m.userData.ifcClass,
-        storey: m.userData.storey,
-        orient: getMemberOrientation(m)
-      }));
-
-      let addedCount = 0;
-
-      selectableMeshes.forEach(candidate => {
-        if (!candidate.visible || selectedSet.has(candidate)) return;
-
-        const candOrient = getMemberOrientation(candidate);
-
-        const isParallelToAnyRef = refSignatures.some(ref => {
-          // Match structural category (e.g. walls with walls, columns with columns)
-          const sameCategory =
-            candidate.userData.ifcClass === ref.ifcClass ||
-            (candidate.userData.ifcClass.startsWith('IfcWall') && ref.ifcClass.startsWith('IfcWall'));
-          if (!sameCategory) return false;
-
-          // Check directional parallelism (dot product near 1.0 or -1.0, within ~5 degrees)
-          const dot = Math.abs(candOrient.dir.dot(ref.orient.dir));
-          const sameAxisType = candOrient.axis === ref.orient.axis && dot > 0.995;
-          if (!sameAxisType) return false;
-
-          if (scope === 'storey') {
-            return candidate.userData.storey === ref.storey;
-          }
-
-          if (scope === 'gridline') {
-            // Must align perpendicular to its run direction (within 0.30m grid tolerance)
-            if (ref.orient.axis === 'X-Axis') {
-              return Math.abs(candOrient.center.z - ref.orient.center.z) < 0.30;
-            }
-            if (ref.orient.axis === 'Z-Axis') {
-              return Math.abs(candOrient.center.x - ref.orient.center.x) < 0.30;
-            }
-            if (ref.orient.axis === 'Y-Vertical') {
-              return (
-                Math.abs(candOrient.center.x - ref.orient.center.x) < 0.30 ||
-                Math.abs(candOrient.center.z - ref.orient.center.z) < 0.30
-              );
-            }
-          }
-
-          return true;
-        });
-
-        if (isParallelToAnyRef) {
-          selectedSet.add(candidate);
-          refreshMeshAppearance(candidate);
-          addedCount++;
-        }
-      });
-
-      updateInspectorSummary();
-      const labelMap = {
-        all: 'all storeys',
-        storey: 'same storey',
-        gridline: 'aligned gridline'
-      };
-      document.getElementById('status-left').textContent =
-        `Selected ${selectedSet.size} parallel member(s) (${labelMap[scope]}).`;
-    };
-
-    // =========================================================
-    // APPEARANCE, MULTI-SELECTION & INSPECTOR UPDATES
-    // =========================================================
-    const DISCIPLINE_COLORS = {
-      IfcColumn: 0x3b82f6,
-      IfcSlab: 0x22c55e,
-      IfcWallStandardCase: 0xf97316,
-      IfcWall: 0xf97316,
-      IfcRoof: 0xa855f7,
-      IfcCurtainWall: 0x38bdf8
-    };
-
-    function refreshMeshAppearance(mesh) {
-      const d = mesh.userData;
-      let targetHex = d.baseColor;
-
-      if (d.customColor !== null) {
-        targetHex = d.customColor;
-      } else if (colorByTypeActive && DISCIPLINE_COLORS[d.ifcClass]) {
-        targetHex = DISCIPLINE_COLORS[d.ifcClass];
-      }
-
-      mesh.material.color.setHex(targetHex);
-
-      if (selectedSet.has(mesh)) {
-        mesh.material.emissive.setHex(0x2563eb);
-        mesh.material.emissiveIntensity = 0.42;
-      } else {
-        mesh.material.emissive.setHex(0x000000);
-        mesh.material.emissiveIntensity = 0;
-      }
-    }
-
-    function updateInspectorSummary() {
-      const count = selectedSet.size;
-      document.getElementById('selection-badge').textContent = `${count} Selected`;
-
-      if (count === 0) {
-        document.getElementById('prop-class').textContent = 'None selected';
-        document.getElementById('prop-type').textContent = '—';
-        document.getElementById('prop-storey').textContent = '—';
-        document.getElementById('prop-vol').textContent = '—';
-        document.getElementById('prop-mat').textContent = '—';
-        return;
-      }
-
-      if (count === 1) {
-        const only = Array.from(selectedSet)[0];
-        const d = only.userData;
-        const orient = getMemberOrientation(only);
-        document.getElementById('prop-class').textContent = d.ifcClass || 'IfcBuildingElement';
-        document.getElementById('prop-type').textContent = `${d.type || 'Element'} [${orient.axis}]`;
-        document.getElementById('prop-storey').textContent = d.storey || 'Model Root';
-        document.getElementById('prop-vol').textContent = d.volText || '—';
-        document.getElementById('prop-mat').textContent = d.mat || '—';
-        return;
-      }
-
-      const items = Array.from(selectedSet);
-      const classes = new Set(items.map(m => m.userData.ifcClass));
-      const types = new Set(items.map(m => m.userData.type));
-      const storeys = new Set(items.map(m => m.userData.storey));
-      const materials = new Set(items.map(m => m.userData.mat));
-      const totalVol = items.reduce((sum, m) => sum + (m.userData.volNum || 0), 0);
-
-      document.getElementById('prop-class').textContent =
-        `${count} Members (${classes.size === 1 ? [...classes][0] : 'Mixed Classes'})`;
-      document.getElementById('prop-type').textContent =
-        types.size === 1 ? [...types][0] : `${types.size} Distinct Types`;
-      document.getElementById('prop-storey').textContent =
-        storeys.size === 1 ? [...storeys][0] : `${storeys.size} Storeys`;
-      document.getElementById('prop-vol').textContent =
-        totalVol > 0 ? `Total Volume: ${totalVol.toFixed(2)} m³` : `${count} elements`;
-      document.getElementById('prop-mat').textContent =
-        materials.size === 1 ? [...materials][0] : 'Multiple Materials';
-    }
-
-    window.clearSelection = function () {
-      const prev = Array.from(selectedSet);
-      selectedSet.clear();
-      prev.forEach(refreshMeshAppearance);
-      updateInspectorSummary();
-    };
-
-    window.toggleMultiSelectMode = function () {
-      multiSelectMode = !multiSelectMode;
-      document.getElementById('btn-multi-select').classList.toggle('active', multiSelectMode);
-      document.getElementById('status-left').textContent = multiSelectMode
-        ? 'Multi-Select Mode ON: Click members to add/remove them from your selection set.'
-        : 'Multi-Select Mode OFF: Hold Ctrl/Shift + Click to multi-select.';
-    };
-
-    window.toggleBoxSelectMode = function () {
-      boxSelectMode = !boxSelectMode;
-      controls.enabled = !boxSelectMode;
-      canvas.style.cursor = boxSelectMode ? 'crosshair' : 'default';
-      document.getElementById('btn-box-select').classList.toggle('active', boxSelectMode);
-      document.getElementById('status-left').textContent = boxSelectMode
-        ? 'Box Select Mode ON: Drag a rectangle across the model to select multiple members.'
-        : 'Box Select Mode OFF: Orbit controls restored.';
-    };
-
-    window.selectSameType = function () {
-      if (selectedSet.size === 0) return;
-      const targetTypes = new Set(Array.from(selectedSet).map(m => m.userData.type));
-      selectableMeshes.forEach(m => {
-        if (m.visible && targetTypes.has(m.userData.type)) {
-          selectedSet.add(m);
-          refreshMeshAppearance(m);
-        }
-      });
-      updateInspectorSummary();
-    };
-
-    window.selectSameStorey = function () {
-      if (selectedSet.size === 0) return;
-      const targetStoreys = new Set(Array.from(selectedSet).map(m => m.userData.storey));
-      selectableMeshes.forEach(m => {
-        if (m.visible && targetStoreys.has(m.userData.storey)) {
-          selectedSet.add(m);
-          refreshMeshAppearance(m);
-        }
-      });
-      updateInspectorSummary();
-    };
-
-    window.hideSelectedMembers = function () {
-      if (selectedSet.size === 0) return;
-      selectedSet.forEach(m => {
-        m.visible = false;
-      });
-      clearSelection();
-      document.getElementById('status-left').textContent = 'Selected members hidden. Click "Show All Hidden Members" to restore.';
-    };
-
-    window.isolateSelectedMembers = function () {
-      if (selectedSet.size === 0) return;
-      selectableMeshes.forEach(m => {
-        m.visible = selectedSet.has(m);
-      });
-      document.getElementById('status-left').textContent = `Isolated ${selectedSet.size} selected member(s).`;
-    };
-
-    window.showAllMembers = function () {
-      selectableMeshes.forEach(m => {
-        m.visible = true;
-      });
-      document.getElementById('status-left').textContent = 'All members visible.';
-    };
-
-    // =========================================================
-    // MEMBER COLOR VIEW FUNCTIONS
-    // =========================================================
-    window.applyMemberColor = function (hexColor, colorName) {
-      if (selectedSet.size === 0) {
-        document.getElementById('status-left').textContent =
-          'Select one or more members first to apply a color.';
-        return;
-      }
-      selectedSet.forEach(m => {
-        m.userData.customColor = hexColor;
-        refreshMeshAppearance(m);
-      });
-      document.getElementById('status-left').textContent =
-        `Assigned ${colorName} to ${selectedSet.size} selected member(s).`;
-    };
-
-    window.clearSelectedColor = function () {
-      if (selectedSet.size === 0) return;
-      selectedSet.forEach(m => {
-        m.userData.customColor = null;
-        refreshMeshAppearance(m);
-      });
-      document.getElementById('status-left').textContent =
-        `Cleared custom color on ${selectedSet.size} member(s).`;
-    };
-
-    window.toggleColorByType = function () {
-      colorByTypeActive = !colorByTypeActive;
-      document.getElementById('btn-color-by-type').classList.toggle('active', colorByTypeActive);
-      selectableMeshes.forEach(refreshMeshAppearance);
-      document.getElementById('status-left').textContent = colorByTypeActive
-        ? 'Color by Member Type: ON (Columns=Blue, Slabs=Green, Walls=Orange, Roof=Purple)'
-        : 'Color by Member Type: OFF';
-    };
-
-    window.resetAllColors = function () {
-      colorByTypeActive = false;
-      document.getElementById('btn-color-by-type').classList.remove('active');
-      selectableMeshes.forEach(m => {
-        m.userData.customColor = null;
-        refreshMeshAppearance(m);
-      });
-      document.getElementById('status-left').textContent = 'All member colors reset to default.';
-    };
-
-    // =========================================================
-    // POINTER CLICK & MARQUEE BOX SELECTION HANDLERS
-    // =========================================================
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let downPos = { x: 0, y: 0 };
-
-    function isPointInsideSectionBox(vec3) {
-      if (!sectionBoxEnabled) return true;
-      return clipPlanes.every(p => p.distanceToPoint(vec3) >= 0);
-    }
-
-    canvas.addEventListener('pointerdown', (e) => {
-      if (viewHelper.handleClick(e)) return;
-      downPos = { x: e.clientX, y: e.clientY };
-
-      if (boxSelectMode && e.button === 0) {
-        const rect = wrap.getBoundingClientRect();
-        isDraggingBox = true;
-        boxStart = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-        marqueeEl.style.left = `${boxStart.x}px`;
-        marqueeEl.style.top = `${boxStart.y}px`;
-        marqueeEl.style.width = '0px';
-        marqueeEl.style.height = '0px';
-        marqueeEl.style.display = 'block';
-      }
-    });
-
-    canvas.addEventListener('pointermove', (e) => {
-      if (!isDraggingBox) return;
-      const rect = wrap.getBoundingClientRect();
-      const curX = e.clientX - rect.left;
-      const curY = e.clientY - rect.top;
-
-      marqueeEl.style.left = `${Math.min(boxStart.x, curX)}px`;
-      marqueeEl.style.top = `${Math.min(boxStart.y, curY)}px`;
-      marqueeEl.style.width = `${Math.abs(curX - boxStart.x)}px`;
-      marqueeEl.style.height = `${Math.abs(curY - boxStart.y)}px`;
-    });
-
-    canvas.addEventListener('pointerup', (e) => {
-      if (isDraggingBox) {
-        isDraggingBox = false;
-        marqueeEl.style.display = 'none';
-
-        const rect = wrap.getBoundingClientRect();
-        const curX = e.clientX - rect.left;
-        const curY = e.clientY - rect.top;
-
-        const minX = Math.min(boxStart.x, curX);
-        const maxX = Math.max(boxStart.x, curX);
-        const minY = Math.min(boxStart.y, curY);
-        const maxY = Math.max(boxStart.y, curY);
-
-        if (maxX - minX > 4 && maxY - minY > 4) {
-          if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !multiSelectMode) {
-            clearSelection();
-          }
-
-          const worldPos = new THREE.Vector3();
-          selectableMeshes.forEach(mesh => {
-            if (!mesh.visible) return;
-            mesh.getWorldPosition(worldPos);
-            if (!isPointInsideSectionBox(worldPos)) return;
-
-            const projected = worldPos.clone().project(activeCamera);
-            const sx = ((projected.x + 1) / 2) * rect.width;
-            const sy = ((-projected.y + 1) / 2) * rect.height;
-
-            if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) {
-              selectedSet.add(mesh);
-              refreshMeshAppearance(mesh);
-            }
-          });
-          updateInspectorSummary();
-          return;
-        }
-      }
-
-      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-      if (dist > 5) return;
-
-      const rect = canvas.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-      raycaster.setFromCamera(pointer, activeCamera);
-      const visibleMeshes = selectableMeshes.filter(m => m.visible);
-      const hits = raycaster.intersectObjects(visibleMeshes, false);
-
-      const validHit = hits.find(h => isPointInsideSectionBox(h.point));
-      const additive = e.ctrlKey || e.metaKey || e.shiftKey || multiSelectMode;
-
-      if (validHit) {
-        const hitMesh = validHit.object;
-        if (additive) {
-          if (selectedSet.has(hitMesh)) {
-            selectedSet.delete(hitMesh);
-          } else {
-            selectedSet.add(hitMesh);
-          }
-          refreshMeshAppearance(hitMesh);
-        } else {
-          clearSelection();
-          selectedSet.add(hitMesh);
-          refreshMeshAppearance(hitMesh);
-        }
-        updateInspectorSummary();
-      } else if (!additive) {
-        clearSelection();
-      }
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        if (boxSelectMode) toggleBoxSelectMode();
-        clearSelection();
-      }
-    });
-
-    // =========================================================
-    // SECTION BOX & CAMERA CONTROLS
-    // =========================================================
+    const fm = v => { v = Math.abs(v) < 0.05 ? 0 : v; return (v >= 0 ? '+' : '') + v.toFixed(1) + 'm'; };
     window.updateSectionBox = function () {
-      let xMin = parseFloat(document.getElementById('x-min').value);
-      let xMax = parseFloat(document.getElementById('x-max').value);
-      let yMin = parseFloat(document.getElementById('y-min').value);
-      let yMax = parseFloat(document.getElementById('y-max').value);
-      let zMin = parseFloat(document.getElementById('z-min').value);
-      let zMax = parseFloat(document.getElementById('z-max').value);
-
-      if (xMin >= xMax) xMin = xMax - 0.5;
-      if (yMin >= yMax) yMin = yMax - 0.2;
-      if (zMin >= zMax) zMin = zMax - 0.5;
-
-      document.getElementById('val-x').textContent = `${xMin.toFixed(1)}m / +${xMax.toFixed(1)}m`;
-      document.getElementById('val-y').textContent = `${yMin.toFixed(1)}m / +${yMax.toFixed(1)}m`;
-      document.getElementById('val-z').textContent = `${zMin.toFixed(1)}m / +${zMax.toFixed(1)}m`;
-
-      clipPlanes[0].constant = -xMin;
-      clipPlanes[1].constant = xMax;
-      clipPlanes[2].constant = -yMin;
-      clipPlanes[3].constant = yMax;
-      clipPlanes[4].constant = -zMin;
-      clipPlanes[5].constant = zMax;
-
-      sectionBoxWire.scale.set(xMax - xMin, yMax - yMin, zMax - zMin);
-      sectionBoxWire.position.set((xMin + xMax) / 2, (yMin + yMax) / 2, (zMin + zMax) / 2);
+      const v = id => parseFloat($(id).value);
+      let r = { x: [v('x-min'), v('x-max')], y: [v('y-min'), v('y-max')], z: [v('z-min'), v('z-max')] };
+      AX.forEach((a, i) => {
+        const gap = parseFloat($(a + '-min').step) || 0.1;
+        if (r[a][0] >= r[a][1]) r[a][0] = r[a][1] - gap;
+        $('val-' + a).textContent = `${fm(r[a][0])} / ${fm(r[a][1])}`;
+        clipPlanes[i * 2].constant = -r[a][0];
+        clipPlanes[i * 2 + 1].constant = r[a][1];
+      });
+      sectionBoxWire.scale.set(r.x[1] - r.x[0], r.y[1] - r.y[0], r.z[1] - r.z[0]);
+      sectionBoxWire.position.set((r.x[0] + r.x[1]) / 2, (r.y[0] + r.y[1]) / 2, (r.z[0] + r.z[1]) / 2);
     };
-
     window.toggleSectionBox = function () {
       sectionBoxEnabled = !sectionBoxEnabled;
       renderer.localClippingEnabled = sectionBoxEnabled;
-      sectionBoxWire.visible = sectionBoxEnabled && document.getElementById('chk-box-wire').checked;
-
-      document.getElementById('section-box-drawer').classList.toggle('visible', sectionBoxEnabled);
-      document.getElementById('btn-section-box').classList.toggle('active', sectionBoxEnabled);
-      document.getElementById('pill-sec').classList.toggle('active', sectionBoxEnabled);
+      sectionBoxWire.visible = sectionBoxEnabled && $('chk-box-wire').checked;
+      $('section-box-drawer').classList.toggle('visible', sectionBoxEnabled);
+      $('btn-section-box').classList.toggle('active', sectionBoxEnabled);
+      $('pill-sec').classList.toggle('active', sectionBoxEnabled);
     };
-
-    window.toggleBoxHelper = function (visible) {
-      sectionBoxWire.visible = sectionBoxEnabled && visible;
-    };
-
+    window.toggleBoxHelper = v => { sectionBoxWire.visible = sectionBoxEnabled && v; };
     window.resetSectionBox = function () {
-      document.getElementById('x-min').value = -16;
-      document.getElementById('x-max').value = 16;
-      document.getElementById('y-min').value = -1;
-      document.getElementById('y-max').value = 14;
-      document.getElementById('z-min').value = -11;
-      document.getElementById('z-max').value = 11;
+      AX.forEach(a => { $(a + '-min').value = B.min[a]; $(a + '-max').value = B.max[a]; });
       updateSectionBox();
     };
-
-    window.cropToStorey = function (level) {
+    window.cropToStorey = function (i) {
       if (!sectionBoxEnabled) toggleSectionBox();
       resetSectionBox();
-
-      const ranges = {
-        all: [-1, 14],
-        ground: [-1, 4.4],
-        level1: [4.3, 8.0],
-        level2: [7.9, 11.7],
-        roof: [11.5, 14.0]
-      };
-      const [minY, maxY] = ranges[level] || [-1, 14];
-      document.getElementById('y-min').value = minY;
-      document.getElementById('y-max').value = maxY;
+      if (i === 'all' || !storeys[i]) return;
+      $('y-min').value = Math.max(storeys[i].range[0], B.min.y);
+      $('y-max').value = Math.min(storeys[i].range[1], B.max.y);
       updateSectionBox();
     };
-
-    window.applyPreset = function (preset) {
+    window.applyPreset = function (p) {
       if (!sectionBoxEnabled) toggleSectionBox();
       resetSectionBox();
-
-      if (preset === 'cutaway-x') {
-        document.getElementById('x-max').value = 2.5;
-      } else if (preset === 'cutaway-z') {
-        document.getElementById('z-max').value = 1.5;
-      } else if (preset === 'corner-core') {
-        document.getElementById('x-min').value = -9.0;
-        document.getElementById('x-max').value = 3.0;
-        document.getElementById('y-max').value = 8.2;
-        document.getElementById('z-max').value = 3.5;
-      }
+      const c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3());
+      if (p === 'cutaway-x') $('x-max').value = c.x;
+      else if (p === 'cutaway-z') $('z-max').value = c.z;
+      else { $('x-max').value = c.x; $('z-max').value = c.z; $('y-max').value = B.min.y + s.y * 0.75; }
       updateSectionBox();
     };
+    function renderStoreys() {
+      const ul = $('storey-tree');
+      if (!storeys.length) { ul.innerHTML = '<li class="note">No storey data in this model. IFC files list their storeys here.</li>'; return; }
+      ul.innerHTML = '<li class="tree-item" data-i="all"><span>All Storeys (Full Model)</span><span class="mini-pill">Reset</span></li>' +
+        storeys.map((s, i) => `<li class="tree-item" data-i="${i}"><span>${esc(s.name)}</span><span class="mini-pill">${fm(s.range[0] - B.min.y)}</span></li>`).join('');
+    }
+    $('storey-tree').addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) cropToStorey(li.dataset.i === 'all' ? 'all' : +li.dataset.i); });
 
-    // Local Model Loader (.GLB / .GLTF / .OBJ / .STL)
-    document.getElementById('model-file-input').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+    // ---------- 3. Model handling ----------
+    const modelGroup = new THREE.Group(); scene.add(modelGroup);
+    let selectable = []; const selectedSet = new Set();
 
-      const ext = file.name.split('.').pop().toLowerCase();
-      const url = URL.createObjectURL(file);
+    function prep(m, mesh) {
+      let c = m.clone();
+      if (!c.isMeshStandardMaterial) { const n = new THREE.MeshStandardMaterial({ color: c.color ? c.color.clone() : 0x94a3b8, roughness: 0.65, metalness: 0.1 }); if (c.map) n.map = c.map; c = n; }
+      c.clippingPlanes = clipPlanes; c.clipShadows = true; c.side = THREE.DoubleSide;
+      c.userData = { baseTransparent: c.transparent, baseOpacity: c.opacity, baseHex: c.color ? c.color.getHex() : 0x94a3b8 }; c.needsUpdate = true;
+      return c;
+    }
+    function disposeModel() {
+      selectedSet.clear(); selectable = [];
+      modelGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); });
+      while (modelGroup.children.length) modelGroup.remove(modelGroup.children[0]);
+    }
+    function defaultMat() { return new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65, metalness: 0.1 }); }
 
-      const applyClippingToLoaded = (rootObj) => {
-        while (modelGroup.children.length) modelGroup.remove(modelGroup.children[0]);
-        selectableMeshes.length = 0;
-        clearSelection();
-
-        const box = new THREE.Box3().setFromObject(rootObj);
-        const size = box.getSize(new THREE.Vector3());
-        const maxDim = Math.max(size.x, size.y, size.z) || 1;
-        const scale = 22 / maxDim;
-        rootObj.scale.multiplyScalar(scale);
-
-        const scaledBox = new THREE.Box3().setFromObject(rootObj);
-        const center = scaledBox.getCenter(new THREE.Vector3());
-        rootObj.position.sub(center);
-        rootObj.position.y += (scaledBox.max.y - scaledBox.min.y) / 2;
-
-        rootObj.traverse((child) => {
-          if (child.isMesh) {
-            const baseHex = child.material?.color ? child.material.color.getHex() : 0x94a3b8;
-            child.material = createBimMaterial(baseHex, 1.0);
-            child.userData = {
-              ifcClass: 'ImportedMesh',
-              type: child.name || file.name,
-              storey: 'Imported Model',
-              volText: `Scale: ${scale.toFixed(2)}x`,
-              volNum: 0,
-              mat: ext.toUpperCase(),
-              baseColor: baseHex,
-              baseOpacity: 1.0,
-              customColor: null
-            };
-            selectableMeshes.push(child);
-          }
-        });
-
-        modelGroup.add(rootObj);
-        resetSectionBox();
-        document.getElementById('status-left').textContent = `Loaded: ${file.name} · Select Parallel and color tools ready`;
-      };
-
-      if (ext === 'glb' || ext === 'gltf') {
-        new GLTFLoader().load(url, (gltf) => applyClippingToLoaded(gltf.scene));
-      } else if (ext === 'obj') {
-        new OBJLoader().load(url, (obj) => applyClippingToLoaded(obj));
-      } else if (ext === 'stl') {
-        new STLLoader().load(url, (geom) => {
-          const mesh = new THREE.Mesh(geom);
-          applyClippingToLoaded(mesh);
-        });
+    function setModel(root, name, ext, storeyDefs) {
+      disposeModel();
+      modelGroup.add(root);
+      root.updateMatrixWorld(true);
+      root.traverse(o => {
+        if (!o.isMesh) return;
+        if (!o.material) o.material = defaultMat();
+        o.material = Array.isArray(o.material) ? o.material.map(m => prep(m, o)) : prep(o.material, o);
+        o.userData = Object.assign({ ifcClass: 'ImportedMesh', type: o.name || name, storey: 'Imported Model', ext: ext.toUpperCase() }, o.userData);
+        selectable.push(o);
+      });
+      if (!selectable.length) throw new Error('no 3D geometry found in this file');
+      const box = new THREE.Box3().setFromObject(root);
+      // storeys (IFC): vertical extent of the elements that belong to each storey
+      storeys = [];
+      if (storeyDefs) {
+        const byName = new Map();
+        selectable.forEach(m => { const s = m.userData.storey; if (!s || s === 'Imported Model') return; const b = new THREE.Box3().setFromObject(m); const e = byName.get(s) || { name: s, range: [Infinity, -Infinity] }; e.range[0] = Math.min(e.range[0], b.min.y); e.range[1] = Math.max(e.range[1], b.max.y); byName.set(s, e); });
+        storeys = [...byName.values()].filter(s => isFinite(s.range[0])).sort((a, b) => a.range[0] - b.range[0]);
+        storeys.forEach(s => { s.range = [s.range[0] - 0.01, s.range[1] + 0.01]; });
       }
+      configureBounds(box);
+      renderStoreys();
+      resetView();
+      $('active-file').textContent = name;
+      const tris = selectable.reduce((t, m) => t + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
+      $('status-left').textContent = `Loaded: ${name} · ${selectable.length.toLocaleString()} objects · ${Math.round(tris).toLocaleString()} triangles · Section Box active`;
+      selectable.forEach(refreshAppearance); updateInspector(); renderLegend();
+    }
+
+    // Sample building (only shown when the page is opened on its own with no model)
+    function buildSample() {
+      const root = new THREE.Group(), mk = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65, metalness: 0.1, transparent: o < 1, opacity: o });
+      const add = (g, m, pos, meta) => { const me = new THREE.Mesh(g, m); me.position.set(...pos); me.userData = meta; me.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x1e242b, clippingPlanes: clipPlanes }))); root.add(me); };
+      add(new THREE.BoxGeometry(28, 0.8, 18), mk(0x64748b), [0, 0.4, 0], { ifcClass: 'IfcFooting', type: 'Raft Foundation 800mm', storey: 'Ground Floor' });
+      [['Ground Floor', 0.8], ['Level 1', 4.4], ['Level 2', 8.0]].forEach(([n, y]) => {
+        [-12, -6, 0, 6, 12].forEach(x => [-7, 0, 7].forEach(z => add(new THREE.BoxGeometry(0.55, 3.6, 0.55), mk(0x94a3b8), [x, y + 1.8, z], { ifcClass: 'IfcColumn', type: 'RC Column 550x550', storey: n })));
+        add(new THREE.BoxGeometry(25, 0.3, 15), mk(0x64748b), [0, y + 3.75, 0], { ifcClass: 'IfcSlab', type: 'Suspended RC Slab 300mm', storey: n });
+        add(new THREE.BoxGeometry(24, 3.4, 0.08), mk(0x38bdf8, 0.28), [0, y + 1.8, 7.1], { ifcClass: 'IfcCurtainWall', type: 'Glazed facade', storey: n });
+      });
+      return root;
+    }
+
+    // ---------- 4. File loaders ----------
+    let IFC = null;
+    async function loadIfc(buffer) {
+      if (!IFC) { const mod = await import(IFC_CDN + 'web-ifc-api.js'); const api = new mod.IfcAPI(); api.SetWasmPath(IFC_CDN); await api.Init(); IFC = { api, mod }; }
+      const { api, mod } = IFC, modelID = api.OpenModel(new Uint8Array(buffer), { COORDINATE_TO_ORIGIN: true });
+      const group = new THREE.Group(), mats = new Map(), meta = new Map();
+      const storeyOf = new Map();
+      try {
+        const rels = api.GetLineIDsWithType(modelID, mod.IFCRELCONTAINEDINSPATIALSTRUCTURE);
+        for (let i = 0; i < rels.size(); i++) {
+          const r = api.GetLine(modelID, rels.get(i)), sid = r.RelatingStructure && r.RelatingStructure.value;
+          if (api.GetLineType(modelID, sid) !== mod.IFCBUILDINGSTOREY) continue;
+          const nm = (api.GetLine(modelID, sid).Name || {}).value || ('Storey ' + sid);
+          (r.RelatedElements || []).forEach(ref => storeyOf.set(ref.value, nm));
+        }
+      } catch (e) {}
+      const describe = id => {
+        if (meta.has(id)) return meta.get(id);
+        let o = {};
+        try { const l = api.GetLine(modelID, id); o = { ifcClass: api.GetNameFromTypeCode(api.GetLineType(modelID, id)), type: (l.Name && l.Name.value) || '', gid: l.GlobalId && l.GlobalId.value, storey: storeyOf.get(id) || '' }; } catch (e) {}
+        meta.set(id, o); return o;
+      };
+      api.StreamAllMeshes(modelID, flat => {
+        const id = flat.expressID, geoms = flat.geometries;
+        for (let i = 0; i < geoms.size(); i++) {
+          const pg = geoms.get(i), g = api.GetGeometry(modelID, pg.geometryExpressID);
+          const verts = api.GetVertexArray(g.GetVertexData(), g.GetVertexDataSize()), idx = api.GetIndexArray(g.GetIndexData(), g.GetIndexDataSize());
+          const n = verts.length / 6, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+          for (let k = 0; k < n; k++) { pos.set(verts.subarray(k * 6, k * 6 + 3), k * 3); nor.set(verts.subarray(k * 6 + 3, k * 6 + 6), k * 3); }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+          geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+          const c = pg.color, key = [c.x, c.y, c.z, c.w].map(v => v.toFixed(2)).join();
+          if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color: new THREE.Color(c.x, c.y, c.z), opacity: c.w, transparent: c.w < 0.99, roughness: 0.8, metalness: 0.05 }));
+          const mesh = new THREE.Mesh(geo, mats.get(key)); mesh.matrixAutoUpdate = false; mesh.matrix.fromArray(pg.flatTransformation);
+          mesh.userData = Object.assign({}, describe(id), { ext: 'IFC' }); group.add(mesh);
+          g.delete();
+        }
+      });
+      api.CloseModel(modelID);
+      return group;   // web-ifc already returns Y-up geometry
+    }
+
+    function busy(t) { $('busy').hidden = !t; if (t) $('busy-text').textContent = t; }
+    async function loadBuffer(name, buffer) {
+      const ext = (name.split('.').pop() || '').toLowerCase();
+      busy('Reading ' + name + '…');
+      await new Promise(r => setTimeout(r, 30));
+      try {
+        let root, isIfc = false;
+        if (ext === 'glb' || ext === 'gltf') {
+          root = await new Promise((ok, no) => new GLTFLoader().parse(buffer, '', g => ok(g.scene), e => no(new Error((e && e.message) || 'invalid glTF (use a .glb, or a self-contained .gltf)'))));
+        } else if (ext === 'obj') {
+          root = new OBJLoader().parse(new TextDecoder().decode(buffer));
+          root.traverse(o => { if (o.isMesh) o.material = defaultMat(); });
+        } else if (ext === 'stl') {
+          const g = new STLLoader().parse(buffer); g.computeVertexNormals();
+          root = new THREE.Mesh(g, defaultMat());
+        } else if (ext === 'ifc') {
+          if (buffer.byteLength > 150 * 1048576) throw new Error('this IFC is larger than 150 MB');
+          busy('Reading IFC model… (large models can take a while)'); await new Promise(r => setTimeout(r, 30));
+          root = await loadIfc(buffer); isIfc = true;
+        } else throw new Error('unsupported file type .' + ext);
+        setModel(root, name, ext, isIfc);
+        busy('');
+      } catch (e) {
+        busy(''); $('status-left').textContent = 'Could not open ' + name + ': ' + (e && e.message ? e.message : e);
+        alert('Could not open this model.\n' + (e && e.message ? e.message : e));
+      }
+    }
+    $('model-file-input').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      await loadBuffer(f.name, await f.arrayBuffer()); e.target.value = '';
     });
 
-    window.toggleProjection = function () {
-      const pos = activeCamera.position.clone();
-      const target = controls.target.clone();
-      controls.dispose();
-
-      const isOrtho = activeCamera === perspCamera;
-      activeCamera = isOrtho ? orthoCamera : perspCamera;
-      activeCamera.position.copy(pos);
-
-      controls = new OrbitControls(activeCamera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.enabled = !boxSelectMode;
-      controls.target.copy(target);
-      viewHelper.controls = controls;
-      document.getElementById('btn-ortho').classList.toggle('active', isOrtho);
+    // ---------- 5. Selection, parallel members, visibility, colours ----------
+    const hl = 0x2563eb, V3 = () => new THREE.Vector3();
+    let multiMode = false, boxMode = false, colorByType = false, dragging = false, bStart = { x: 0, y: 0 };
+    const marquee = $('selection-marquee');
+    function inSectionBox(p) {
+      if (!sectionBoxEnabled) return true;
+      return clipPlanes.every(pl => pl.distanceToPoint(p) >= -1e-6);
+    }
+    function meshVolume(mesh) {
+      if (mesh.userData._vol != null) return mesh.userData._vol;
+      const g = mesh.geometry, pos = g.attributes.position, idx = g.index, a = V3(), b = V3(), c = V3();
+      mesh.updateWorldMatrix(true, false);
+      let v = 0; const n = idx ? idx.count : pos.count;
+      for (let i = 0; i < n; i += 3) {
+        const i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i + 1) : i + 1, i2 = idx ? idx.getX(i + 2) : i + 2;
+        a.fromBufferAttribute(pos, i0).applyMatrix4(mesh.matrixWorld); b.fromBufferAttribute(pos, i1).applyMatrix4(mesh.matrixWorld); c.fromBufferAttribute(pos, i2).applyMatrix4(mesh.matrixWorld);
+        v += a.dot(b.cross(c)) / 6;
+      }
+      return (mesh.userData._vol = Math.abs(v));
+    }
+    // colour by member type
+    const cat = c => { c = String(c || '').toLowerCase().replace(/^ifc/, '').replace(/standardcase$|elementedcase$/, ''); return c.startsWith('wall') ? 'wall' : c.startsWith('slab') ? 'slab' : c.startsWith('beam') ? 'beam' : c.startsWith('column') ? 'column' : c; };
+    const LEGEND = [
+      { name: 'Columns', hex: 0x3b82f6, cats: ['column'] }, { name: 'Beams & Members', hex: 0x14b8a6, cats: ['beam', 'member'] },
+      { name: 'Slabs & Footings', hex: 0x22c55e, cats: ['slab', 'footing', 'plate'] }, { name: 'Walls & Core Walls', hex: 0xf97316, cats: ['wall'] },
+      { name: 'Roof', hex: 0xa855f7, cats: ['roof'] }, { name: 'Curtain Wall & Glazing', hex: 0x38bdf8, cats: ['curtainwall', 'window'] }
+    ];
+    const DISC = {}; LEGEND.forEach(l => l.cats.forEach(c => { DISC[c] = l.hex; }));
+    const hex6 = n => '#' + n.toString(16).padStart(6, '0');
+    function renderLegend() {
+      const cnt = LEGEND.map(l => selectable.filter(m => l.cats.includes(cat(m.userData.ifcClass))).length);
+      $('legend').innerHTML = LEGEND.map((l, i) => `<div class="legend-row"><span><i class="legend-dot" style="background:${hex6(l.hex)}"></i>${l.name}</span><span style="color:#94a3b8;">${cnt[i] || '–'}</span></div>`).join('');
+    }
+    function refreshAppearance(mesh) {
+      const d = mesh.userData, disc = colorByType ? DISC[cat(d.ifcClass)] : undefined, on = selectedSet.has(mesh);
+      [].concat(mesh.material).forEach(m => {
+        let h = m.userData.baseHex; if (d.customColor != null) h = d.customColor; else if (disc != null) h = disc;
+        m.color.setHex(h); m.emissive.setHex(on ? hl : 0x000000); m.emissiveIntensity = on ? 0.45 : 0;
+      });
+    }
+    const say = t => { $('status-left').textContent = t; };
+    // member orientation: vertical / plate / linear (direction found from the real vertices, so rotated members work)
+    function orient(mesh) {
+      const d = mesh.userData; if (d._or) return d._or;
+      mesh.updateWorldMatrix(true, false);
+      const bb = new THREE.Box3().setFromObject(mesh), size = bb.getSize(V3()), center = bb.getCenter(V3());
+      let o;
+      if (size.y > size.x * 1.8 && size.y > size.z * 1.8) o = { kind: 'v', axis: 'Vertical', dir: new THREE.Vector3(0, 1, 0) };
+      else if (size.x > size.y * 4 && size.z > size.y * 4) o = { kind: 'p', axis: 'Horizontal plate', dir: new THREE.Vector3(0, 1, 0) };
+      else {
+        const pos = mesh.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 400)), p = V3();
+        let n = 0, mx = 0, mz = 0; const pts = [];
+        for (let i = 0; i < pos.count; i += step) { p.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld); pts.push(p.x, p.z); mx += p.x; mz += p.z; n++; }
+        mx /= n; mz /= n; let sxx = 0, szz = 0, sxz = 0;
+        for (let i = 0; i < pts.length; i += 2) { const dx = pts[i] - mx, dz = pts[i + 1] - mz; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; }
+        let th = (sxx + szz) > 1e-12 ? 0.5 * Math.atan2(2 * sxz, sxx - szz) : (size.x >= size.z ? 0 : Math.PI / 2);
+        const deg = ((th * 180 / Math.PI) % 180 + 180) % 180;
+        o = { kind: 'l', axis: (deg < 3 || deg > 177) ? 'X-Axis' : Math.abs(deg - 90) < 3 ? 'Z-Axis' : 'Angle ' + deg.toFixed(0) + '°', dir: new THREE.Vector3(Math.cos(th), 0, Math.sin(th)) };
+      }
+      o.center = center; return (d._or = o);
+    }
+    function updateInspector() {
+      const n = selectedSet.size; $('selection-badge').textContent = n + ' Selected'; $('row-gid').hidden = true;
+      if (!n) { $('prop-class').textContent = 'None selected'; ['type', 'storey', 'vol', 'mat'].forEach(k => { $('prop-' + k).textContent = '—'; }); return; }
+      const items = [...selectedSet];
+      if (n === 1) {
+        const mesh = items[0], d = mesh.userData, s = new THREE.Box3().setFromObject(mesh).getSize(V3()), col = [].concat(mesh.material)[0].color;
+        $('prop-class').textContent = d.ifcClass || 'IfcBuildingElement';
+        $('prop-type').textContent = (d.type || '—') + ' [' + orient(mesh).axis + ']';
+        $('prop-storey').textContent = d.storey || '—';
+        $('prop-vol').textContent = `${s.x.toFixed(2)} × ${s.z.toFixed(2)} × ${s.y.toFixed(2)} m · ≈ ${meshVolume(mesh).toFixed(2)} m³`;
+        $('prop-mat').textContent = col ? '#' + col.getHexString() + ' · ' + (d.ext || '') : (d.ext || '—');
+        $('row-gid').hidden = !d.gid; $('prop-gid').textContent = d.gid || '—'; return;
+      }
+      const set = f => new Set(items.map(f)), classes = set(m => m.userData.ifcClass), types = set(m => m.userData.type), storeys = set(m => m.userData.storey);
+      $('prop-class').textContent = `${n} Members (${classes.size === 1 ? [...classes][0] : 'Mixed Classes'})`;
+      $('prop-type').textContent = types.size === 1 ? [...types][0] : types.size + ' Distinct Types';
+      $('prop-storey').textContent = storeys.size === 1 ? ([...storeys][0] || '—') : storeys.size + ' Storeys';
+      $('prop-vol').textContent = n <= 400 ? 'Total ≈ ' + items.reduce((t, m) => t + meshVolume(m), 0).toFixed(2) + ' m³' : n + ' elements';
+      $('prop-mat').textContent = 'Multiple';
+    }
+    const addSel = m => { selectedSet.add(m); refreshAppearance(m); };
+    window.clearSelection = function () { const prev = [...selectedSet]; selectedSet.clear(); prev.forEach(refreshAppearance); updateInspector(); };
+    window.toggleMultiSelectMode = function () {
+      multiMode = !multiMode; $('btn-multi-select').classList.toggle('active', multiMode);
+      say(multiMode ? 'Multi-Select ON: click members to add or remove them.' : 'Multi-Select OFF: hold Ctrl or Shift and click to select several.');
     };
+    window.toggleBoxSelectMode = function () {
+      boxMode = !boxMode; controls.enabled = !boxMode; canvas.style.cursor = boxMode ? 'crosshair' : 'default';
+      $('btn-box-select').classList.toggle('active', boxMode);
+      say(boxMode ? 'Box Select ON: drag a rectangle across the model (orbit is paused).' : 'Box Select OFF: orbit restored.');
+    };
+    window.selectParallelMembers = function (scope = 'all') {
+      if (!selectedSet.size) { say('Select a wall, beam, column or slab first, then click Select Parallel.'); return; }
+      const refs = [...selectedSet].map(m => ({ cat: cat(m.userData.ifcClass), storey: m.userData.storey, o: orient(m) }));
+      const tol = Math.max(0.3, Math.max(...B.getSize(V3()).toArray()) * 0.003); let added = 0;
+      selectable.forEach(c => {
+        if (!c.visible || selectedSet.has(c)) return;
+        const cc = cat(c.userData.ifcClass), cand = refs.some(r => r.cat === cc); if (!cand) return;
+        const co = orient(c);
+        const ok = refs.some(r => {
+          if (r.cat !== cc || r.o.kind !== co.kind) return false;
+          if (co.kind === 'l' && Math.abs(co.dir.dot(r.o.dir)) < 0.995) return false;
+          if (scope === 'storey') return c.userData.storey === r.storey;
+          if (scope === 'gridline') {
+            if (co.kind === 'l') return Math.abs((co.center.x - r.o.center.x) * r.o.dir.z - (co.center.z - r.o.center.z) * r.o.dir.x) < tol;
+            if (co.kind === 'v') return Math.abs(co.center.x - r.o.center.x) < tol || Math.abs(co.center.z - r.o.center.z) < tol;
+          }
+          return true;
+        });
+        if (ok) { addSel(c); added++; }
+      });
+      updateInspector(); say(`Selected ${selectedSet.size} parallel member(s) (${{ all: 'all storeys', storey: 'same storey', gridline: 'same grid line' }[scope]}); ${added} added.`);
+    };
+    window.selectSameType = function () { if (!selectedSet.size) return; const t = new Set([...selectedSet].map(m => m.userData.type)); selectable.forEach(m => { if (m.visible && t.has(m.userData.type)) addSel(m); }); updateInspector(); say(`Selected ${selectedSet.size} member(s) of the same type.`); };
+    window.selectSameStorey = function () { if (!selectedSet.size) return; const t = new Set([...selectedSet].map(m => m.userData.storey)); selectable.forEach(m => { if (m.visible && t.has(m.userData.storey)) addSel(m); }); updateInspector(); say(`Selected ${selectedSet.size} member(s) on the same storey.`); };
+    window.hideSelectedMembers = function () { if (!selectedSet.size) return; const n = selectedSet.size; selectedSet.forEach(m => { m.visible = false; }); clearSelection(); say(`${n} member(s) hidden. Use "Show All Hidden Members" to bring them back.`); };
+    window.isolateSelectedMembers = function () { if (!selectedSet.size) return; selectable.forEach(m => { m.visible = selectedSet.has(m); }); say(`Isolated ${selectedSet.size} member(s).`); };
+    window.showAllMembers = function () { selectable.forEach(m => { m.visible = true; }); say('All members visible.'); };
+    // colours
+    window.applyMemberColor = function (hex, name) {
+      if (!selectedSet.size) { say('Select one or more members first, then pick a colour.'); return; }
+      selectedSet.forEach(m => { m.userData.customColor = hex; refreshAppearance(m); }); say(`Assigned ${name} to ${selectedSet.size} member(s).`);
+    };
+    window.clearSelectedColor = function () { selectedSet.forEach(m => { m.userData.customColor = null; refreshAppearance(m); }); if (selectedSet.size) say(`Cleared colour on ${selectedSet.size} member(s).`); };
+    window.toggleColorByType = function () {
+      colorByType = !colorByType; $('btn-color-by-type').classList.toggle('active', colorByType); selectable.forEach(refreshAppearance);
+      say(colorByType ? 'Color by Type ON (see the legend on the right).' : 'Color by Type OFF.');
+    };
+    window.resetAllColors = function () { colorByType = false; $('btn-color-by-type').classList.remove('active'); selectable.forEach(m => { m.userData.customColor = null; refreshAppearance(m); }); say('All colours reset.'); };
+    const SW = [[0xeab308, 'Yellow', 'Review / Hold'], [0xef4444, 'Red', 'Clash / Critical'], [0xf97316, 'Orange', 'Revision'], [0x22c55e, 'Green', 'Approved'], [0x3b82f6, 'Blue', 'Primary structure'], [0x92400e, 'Brown', 'Substructure'], [0xa855f7, 'Purple', 'MEP / Special'], [0x1e293b, 'Charcoal', 'Black'], [0xf8fafc, 'White', 'Architectural finish'], [0x94a3b8, 'Grey', 'Concrete']];
+    $('swatches').innerHTML = SW.map(([h, n, t], i) => `<button type="button" class="swatch-btn" data-i="${i}" style="background:${hex6(h)}" title="${n} (${t})"></button>`).join('');
+    $('swatches').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) applyMemberColor(SW[b.dataset.i][0], SW[b.dataset.i][1]); });
+    $('custom-color').addEventListener('input', e => applyMemberColor(parseInt(e.target.value.slice(1), 16), e.target.value));
 
+    // pointer: click, Ctrl/Shift/Multi additive, marquee
+    const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+    canvas.addEventListener('pointerdown', e => {
+      down = [e.clientX, e.clientY];
+      if (boxMode && e.button === 0) { const r = wrap.getBoundingClientRect(); dragging = true; bStart = { x: e.clientX - r.left, y: e.clientY - r.top }; Object.assign(marquee.style, { left: bStart.x + 'px', top: bStart.y + 'px', width: '0px', height: '0px', display: 'block' }); }
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return; const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      Object.assign(marquee.style, { left: Math.min(bStart.x, x) + 'px', top: Math.min(bStart.y, y) + 'px', width: Math.abs(x - bStart.x) + 'px', height: Math.abs(y - bStart.y) + 'px' });
+    });
+    window.addEventListener('pointerup', e => {
+      if (!down) return;
+      const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4; down = null;
+      if (dragging) {
+        dragging = false; marquee.style.display = 'none';
+        if (moved) {
+          const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, x0 = Math.min(bStart.x, x), x1 = Math.max(bStart.x, x), y0 = Math.min(bStart.y, y), y1 = Math.max(bStart.y, y);
+          if (!(e.ctrlKey || e.metaKey || e.shiftKey || multiMode)) clearSelection();
+          const c = V3(); selectable.forEach(m => {
+            if (!m.visible) return;
+            new THREE.Box3().setFromObject(m).getCenter(c); if (!inSectionBox(c)) return;
+            const p = c.clone().project(activeCamera); if (p.z > 1) return;
+            const sx = (p.x + 1) / 2 * r.width, sy = (1 - p.y) / 2 * r.height;
+            if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) addSel(m);
+          });
+          updateInspector(); say(`Box select: ${selectedSet.size} member(s).`); return;
+        }
+      }
+      if (moved || e.target !== canvas) return;
+      if (viewHelper.handleClick(e)) return;
+      const r = canvas.getBoundingClientRect();
+      ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ptr, activeCamera);
+      const hit = ray.intersectObjects(selectable.filter(m => m.visible), false).find(h => inSectionBox(h.point)), add = e.ctrlKey || e.metaKey || e.shiftKey || multiMode;
+      if (hit) {
+        const m = hit.object;
+        if (add) { if (selectedSet.has(m)) selectedSet.delete(m); else selectedSet.add(m); refreshAppearance(m); }
+        else { const prev = [...selectedSet]; selectedSet.clear(); prev.forEach(refreshAppearance); addSel(m); }
+        updateInspector();
+      } else if (!add) clearSelection();
+    });
+
+    // ---------- 6. Camera, x-ray, theme, full screen ----------
+    window.toggleProjection = function () {
+      const pos = activeCamera.position.clone(), target = controls.target.clone(), toOrtho = activeCamera === perspCamera;
+      controls.dispose();
+      activeCamera = toOrtho ? orthoCamera : perspCamera; activeCamera.position.copy(pos);
+      controls = new OrbitControls(activeCamera, renderer.domElement); controls.enableDamping = true; controls.enabled = !boxMode; controls.target.copy(target);
+      viewHelper = new ViewHelper(activeCamera, renderer.domElement); viewHelper.center = controls.target;
+      $('btn-ortho').classList.toggle('active', toOrtho);
+    };
     window.toggleWireframe = function () {
       xrayMode = !xrayMode;
-      selectableMeshes.forEach(m => {
-        m.material.transparent = xrayMode || m.userData.baseOpacity < 1.0;
-        m.material.opacity = xrayMode ? 0.25 : m.userData.baseOpacity;
-        m.material.needsUpdate = true;
-      });
-      document.getElementById('btn-wire').classList.toggle('active', xrayMode);
+      selectable.forEach(m => [].concat(m.material).forEach(mat => {
+        mat.transparent = xrayMode || mat.userData.baseTransparent; mat.opacity = xrayMode ? 0.25 : mat.userData.baseOpacity; mat.needsUpdate = true;
+      }));
+      $('btn-wire').classList.toggle('active', xrayMode);
     };
-
     window.resetView = function () {
-      activeCamera.position.set(24, 18, 26);
-      controls.target.set(0, 5, 0);
-      controls.update();
+      const s = B.getSize(new THREE.Vector3()), c = B.getCenter(new THREE.Vector3()), r = Math.max(s.x, s.y, s.z, 0.001);
+      const d = r / (2 * Math.tan(perspCamera.fov * Math.PI / 360)) * 1.6;
+      perspCamera.near = r / 1000; perspCamera.far = r * 100; perspCamera.updateProjectionMatrix();
+      frustumSize = r * 1.5; orthoCamera.near = -r * 20; orthoCamera.far = r * 100; resize();
+      activeCamera.position.set(c.x + d * 0.8, c.y + d * 0.7, c.z + d * 0.8);
+      controls.target.copy(c); controls.update();
     };
-
-    window.toggleTheme = function () {
-      const isLight = document.body.classList.toggle('light-theme');
-      scene.background = new THREE.Color(isLight ? 0xe2e8f0 : 0x0d0f12);
-    };
-
+    window.toggleTheme = function () { isLight = !isLight; applyTheme(); };
     window.toggleFullscreen = function () {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().then(() => {
-          scene.background = new THREE.Color(0x000000);
-        }).catch(() => {});
-      } else {
-        document.exitFullscreen().catch(() => {});
-      }
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen().catch(() => {});
     };
+    window.closeViewer = function () { window.parent.postMessage({ type: 'cde-viewer-close' }, '*'); };
 
-    document.addEventListener('fullscreenchange', () => {
-      if (!document.fullscreenElement) {
-        const isLight = document.body.classList.contains('light-theme');
-        scene.background = new THREE.Color(isLight ? 0xe2e8f0 : 0x0d0f12);
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      const w = wrap.clientWidth;
-      const h = wrap.clientHeight;
-      const asp = w / h;
-      perspCamera.aspect = asp;
-      perspCamera.updateProjectionMatrix();
-
-      orthoCamera.left = (-frustumSize * asp) / 2;
-      orthoCamera.right = (frustumSize * asp) / 2;
-      orthoCamera.updateProjectionMatrix();
-
+    function resize() {
+      const w = wrap.clientWidth, h = Math.max(1, wrap.clientHeight), asp = w / h;
+      perspCamera.aspect = asp; perspCamera.updateProjectionMatrix();
+      orthoCamera.left = -frustumSize * asp / 2; orthoCamera.right = frustumSize * asp / 2; orthoCamera.top = frustumSize / 2; orthoCamera.bottom = -frustumSize / 2; orthoCamera.updateProjectionMatrix();
       renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', resize);
+    new ResizeObserver(resize).observe(wrap);
+
+    // ---------- 7. Embedded mode (opened from the file manager) ----------
+    window.addEventListener('message', async e => {
+      if (!EMBED || e.source !== window.parent) return;
+      const d = e.data; if (!d || d.type !== 'cde-load-model' || !d.buffer) return;
+      if (d.theme) { isLight = d.theme === 'light'; applyTheme(); }
+      await loadBuffer(d.name || 'model', d.buffer);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (boxMode) toggleBoxSelectMode(); else if (selectedSet.size) clearSelection(); else if (EMBED && !document.fullscreenElement) closeViewer();
     });
 
-    updateSectionBox();
-    const clock = new THREE.Clock();
+    // ---------- start ----------
+    applyTheme();
+    configureBounds(B);
+    renderStoreys();
+    if (EMBED) {
+      $('btn-fs').hidden = true; $('btn-close').hidden = false; $('open-label').hidden = true;
+      busy('Waiting for the model…');
+      window.parent.postMessage({ type: 'cde-viewer-ready' }, '*');
+    } else {
+      // standalone: show a small sample building so the page is not empty
+      const sample = buildSample();
+      storeys = [];
+      setModel(sample, 'Sample building (open your own model with the button above)', 'sample', false);
+      storeys = [{ name: 'Ground Floor', range: [-1, 4.4] }, { name: 'Level 1', range: [4.3, 8] }, { name: 'Level 2', range: [7.9, 11.7] }];
+      renderStoreys();
+    }
 
-    function animate() {
+    const clock = new THREE.Clock();
+    (function animate() {
       requestAnimationFrame(animate);
       const delta = clock.getDelta();
       controls.update();
       if (viewHelper.animating) viewHelper.update(delta);
-
       renderer.clear();
       renderer.render(scene, activeCamera);
       viewHelper.render(renderer);
-    }
-    animate();
+    })();
   </script>
 </body>
 </html>
