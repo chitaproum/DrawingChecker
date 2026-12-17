@@ -1648,6 +1648,7 @@ td.bad { color: var(--err); font-weight: 700; }
     </div>
 
     <div class="topbar-actions">
+      <a class="btn" id="calcLink" href="CalcPrime.html" target="_blank" rel="noopener" title="Open CalcPrime, the engineering worksheet notebook, in a new tab" style="text-decoration:none;background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700;"><svg class="tb-ic" viewBox="0 0 24 24" style="stroke:#fff"><path d="M18 5H6l6 7-6 7h12"/></svg>CalcPrime</a>
       <button class="btn btn-icon" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"></button>
       <button class="btn" id="dashBtn" title="Back to the dashboard (closes the open document)"><svg class="tb-ic" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Dashboard</button>
       <button class="btn" id="newFolderTopBtn" title="Create folder inside current Drive directory"><svg class="tb-ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>+ New Folder</button>
@@ -1714,6 +1715,11 @@ td.bad { color: var(--err); font-weight: 700; }
         <div class="row" id="cidrow" hidden>
           <input id="cid" placeholder="Google OAuth client ID">
           <button class="btn btn-primary btn-sm" id="cidsave">Save</button>
+        </div>
+        <div class="row" id="gemrow" hidden>
+          <input id="gemkey" type="password" autocomplete="off" spellcheck="false" placeholder="Gemini API key (for CalcPrime)">
+          <button class="btn btn-primary btn-sm" id="gemsave">Save</button>
+          <button class="btn btn-sm" id="gemdel" title="Remove the saved Gemini key from this browser">Remove</button>
         </div>
         <div class="row">
           <button class="btn btn-sm" id="gconn" style="flex:1; justify-content:center;">Connect Drive</button>
@@ -4616,6 +4622,7 @@ $("#fsb").onclick = fs; $("#fsExitFloat").onclick = fs;
 })();
 
 // Always fetch the newest Timeline-Gantt.html (a cached older copy would miss new buttons such as Save As)
+$("#calcLink").addEventListener("click", e => { e.currentTarget.href = "CalcPrime.html?v=" + Date.now(); });
 $("#timelineLink").addEventListener("click", e => { e.currentTarget.href = "Timeline-Gantt.html?v=" + Date.now(); });
 
 // ================= GOOGLE AUTH & USERNAME/PASSWORD LOGIN =================
@@ -4697,7 +4704,17 @@ if (!CRED) lmsg("Password sign-in isn't set up yet. Create a password with make-
 
 // ---- Google sign-in / Drive ----
 $("#gconn").onclick = () => gconnect(false);   // (was passing the click event as "silent", which hid all errors)
-$("#gset").onclick = () => { $("#cidrow").hidden = !$("#cidrow").hidden; $("#cid").value = gid(); };
+$("#gset").onclick = () => {
+  $("#cidrow").hidden = !$("#cidrow").hidden; $("#gemrow").hidden = $("#cidrow").hidden; $("#cid").value = gid();
+  let has = false; try { has = !!localStorage.getItem("calcprime.gemini.key"); } catch (e) {}
+  $("#gemkey").value = ""; $("#gemkey").placeholder = has ? "Gemini key saved (paste to replace)" : "Gemini API key (for CalcPrime)";
+};
+// Gemini key for CalcPrime: kept only in this browser (same storage key CalcPrime reads), never written into the page or Drive
+$("#gemsave").onclick = () => {
+  const k = $("#gemkey").value.trim(); if (!k) { gmsg("Paste the Gemini API key first."); return; }
+  try { localStorage.setItem("calcprime.gemini.key", k); $("#gemkey").value = ""; $("#gemrow").hidden = true; $("#cidrow").hidden = true; gmsg("Gemini key saved in this browser. CalcPrime will use it."); } catch (e) { gmsg("Could not save the key in this browser."); }
+};
+$("#gemdel").onclick = () => { try { localStorage.removeItem("calcprime.gemini.key"); sessionStorage.removeItem("calcprime.gemini.key"); } catch (e) {} $("#gemkey").value = ""; gmsg("Gemini key removed from this browser."); };
 $("#cidsave").onclick = () => { LS("dc_cid", $("#cid").value.trim()); $("#cidrow").hidden = true; gmsg("Client ID saved."); };
 
 function gload() {
