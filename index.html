@@ -1187,6 +1187,7 @@ body.layout-book .slide-nav-float { display: flex; }
   flex-direction: column;
 }
 .drive-embed-card iframe { flex: 1; width: 100%; border: none; }
+.drive-embed-card.cardfs { position: fixed; inset: 0; z-index: 9999; width: 100vw; height: 100vh; max-width: none; margin: 0; border-radius: 0; }
 
 /* Markup Overlays */
 .mk {
@@ -2977,6 +2978,20 @@ function renderNoteEditor(name, text) {
   };
 }
 
+// Full screen for the Drive preview card: a fixed overlay (always works) plus real browser full screen where allowed
+function toggleCardFs(btn) {
+  const c = btn.closest(".drive-embed-card"), on = !c.classList.contains("cardfs");
+  c.classList.toggle("cardfs", on); btn.textContent = on ? "✕ Exit full screen" : "⛶ Full screen";
+  document.body.style.overflow = on ? "hidden" : "";
+  if (on && c.requestFullscreen) c.requestFullscreen().catch(() => {});
+  else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener("fullscreenchange", () => {
+  const fe = document.fullscreenElement;
+  if (fe && fe.classList.contains("drive-embed-card")) { fe._nat = true; return; }
+  document.querySelectorAll(".drive-embed-card.cardfs").forEach(c => { if (!c._nat) return; c._nat = false; c.classList.remove("cardfs"); document.body.style.overflow = ""; const b = c.querySelector("button"); if (b) b.textContent = "⛶ Full screen"; });
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".drive-embed-card.cardfs").forEach(c => { const b = c.querySelector("button"); if (b && !document.fullscreenElement) toggleCardFs(b); }); });
 const VIDEO_MAX = 500 * 1048576;
 const VID_MIME = { mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", ogv: "video/ogg", mkv: "video/x-matroska", avi: "video/x-msvideo", "3gp": "video/3gpp" };
 function renderVideo(file) {
@@ -3015,7 +3030,7 @@ function renderDriveEmbed(name, webViewLink) {
       <div class="drive-embed-card">
         <div class="note-editor-head">
           <strong>${fileIcon(name)} ${esc(name)}</strong>
-          <span style="display:flex;gap:8px;"><button type="button" class="btn btn-sm" onclick="const c=this.closest('.drive-embed-card'); c.requestFullscreen ? c.requestFullscreen() : 0">⛶ Full screen</button>
+          <span style="display:flex;gap:8px;"><button type="button" class="btn btn-sm" onclick="toggleCardFs(this)">⛶ Full screen</button>
           <a href="${esc(webViewLink)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open in Google Drive ↗</a></span>
         </div>
         <iframe src="${esc(prev)}"></iframe>
