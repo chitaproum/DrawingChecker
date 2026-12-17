@@ -1717,9 +1717,9 @@ td.bad { color: var(--err); font-weight: 700; }
           <button class="btn btn-primary btn-sm" id="cidsave">Save</button>
         </div>
         <div class="row" id="gemrow" hidden>
-          <input id="gemkey" type="password" autocomplete="off" spellcheck="false" placeholder="Gemini API key (for CalcPrime)">
+          <input id="gemkey" type="password" autocomplete="off" spellcheck="false" placeholder="Anthropic (Claude) API key (for CalcPrime)">
           <button class="btn btn-primary btn-sm" id="gemsave">Save</button>
-          <button class="btn btn-sm" id="gemdel" title="Remove the saved Gemini key from this browser">Remove</button>
+          <button class="btn btn-sm" id="gemdel" title="Remove the saved Claude key from this browser">Remove</button>
         </div>
         <div class="row">
           <button class="btn btn-sm" id="gconn" style="flex:1; justify-content:center;">Connect Drive</button>
@@ -4706,15 +4706,15 @@ if (!CRED) lmsg("Password sign-in isn't set up yet. Create a password with make-
 $("#gconn").onclick = () => gconnect(false);   // (was passing the click event as "silent", which hid all errors)
 $("#gset").onclick = () => {
   $("#cidrow").hidden = !$("#cidrow").hidden; $("#gemrow").hidden = $("#cidrow").hidden; $("#cid").value = gid();
-  let has = false; try { has = !!localStorage.getItem("calcprime.gemini.key"); } catch (e) {}
-  $("#gemkey").value = ""; $("#gemkey").placeholder = has ? "Gemini key saved (paste to replace)" : "Gemini API key (for CalcPrime)";
+  let has = false; try { has = !!localStorage.getItem("calcprime.claude.key"); } catch (e) {}
+  $("#gemkey").value = ""; $("#gemkey").placeholder = has ? "Claude key saved (paste to replace)" : "Anthropic (Claude) API key (for CalcPrime)";
 };
-// Gemini key for CalcPrime: kept only in this browser (same storage key CalcPrime reads), never written into the page or Drive
+// Claude key for CalcPrime: kept only in this browser (same storage key CalcPrime reads), never written into the page or Drive
 $("#gemsave").onclick = () => {
-  const k = $("#gemkey").value.trim(); if (!k) { gmsg("Paste the Gemini API key first."); return; }
-  try { localStorage.setItem("calcprime.gemini.key", k); $("#gemkey").value = ""; $("#gemrow").hidden = true; $("#cidrow").hidden = true; gmsg("Gemini key saved in this browser. CalcPrime will use it."); } catch (e) { gmsg("Could not save the key in this browser."); }
+  const k = $("#gemkey").value.trim(); if (!k) { gmsg("Paste the Anthropic API key first."); return; }
+  try { localStorage.setItem("calcprime.claude.key", k); $("#gemkey").value = ""; $("#gemrow").hidden = true; $("#cidrow").hidden = true; gmsg("Claude (Anthropic) key saved in this browser. CalcPrime will use it."); } catch (e) { gmsg("Could not save the key in this browser."); }
 };
-$("#gemdel").onclick = () => { try { localStorage.removeItem("calcprime.gemini.key"); sessionStorage.removeItem("calcprime.gemini.key"); } catch (e) {} $("#gemkey").value = ""; gmsg("Gemini key removed from this browser."); };
+$("#gemdel").onclick = () => { try { localStorage.removeItem("calcprime.claude.key"); sessionStorage.removeItem("calcprime.claude.key"); } catch (e) {} $("#gemkey").value = ""; gmsg("Claude key removed from this browser."); };
 $("#cidsave").onclick = () => { LS("dc_cid", $("#cid").value.trim()); $("#cidrow").hidden = true; gmsg("Client ID saved."); };
 
 function gload() {
