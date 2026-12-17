@@ -359,6 +359,11 @@ body.locked #lock {
   overflow: hidden;
 }
 
+@media (min-width: 1141px) {
+  .workspace.nofile { grid-template-columns: 280px minmax(0, 1fr); }
+}
+.workspace.nofile .sidebar-right { display: none; }
+
 /* ================= LEFT SIDEBAR: PERSONAL FILE EXPLORER ================= */
 .sidebar-left {
   background: var(--bg-surface);
@@ -1223,6 +1228,9 @@ body.layout-book .slide-nav-float { display: flex; }
 }
 .cm.man { pointer-events: auto; outline: 1px dashed #d32f2f88; padding: 0 4px; min-width: 40px; background: #fffc; }
 
+.vid-card { display:flex; flex-direction:column; gap:10px; max-width:1100px; margin:0 auto; background:var(--bg-surface); border:1px solid var(--border); border-radius:10px; padding:12px; }
+.vid-card video { width:100%; max-height:72vh; background:#000; border-radius:8px; outline:none; }
+.vid-card .vrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; } .vid-card .vrow strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .measbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:5px 14px; background:var(--bg-surface); border-bottom:1px solid var(--border); font-size:12px; flex-shrink:0; z-index:19; }
 .measbar[hidden], .ms-tip:empty, #msCalRow[hidden], #msScaleWrap[hidden], #msMeasOnly[hidden] { display:none; }
 .measbar label { display:inline-flex; align-items:center; gap:4px; cursor:pointer; white-space:nowrap; }
@@ -1642,6 +1650,7 @@ td.bad { color: var(--err); font-weight: 700; }
       <button class="btn btn-icon" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"></button>
       <button class="btn" id="dashBtn" title="Back to the dashboard (closes the open document)"><svg class="tb-ic" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Dashboard</button>
       <button class="btn" id="newFolderTopBtn" title="Create folder inside current Drive directory"><svg class="tb-ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>+ New Folder</button>
+      <a class="btn" id="smcdLink" href="https://intranet.smcd.com.kh/" target="_blank" rel="noopener" title="Open the SMCD Intranet in a new tab" style="text-decoration:none;"><svg class="tb-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>SMCD Intranet</a>
       <a class="btn" id="timelineLink" href="Timeline-Gantt.html" target="_blank" rel="noopener" title="Open the Project Timeline &amp; Gantt Builder in a new tab" style="text-decoration:none;"><svg class="tb-ic" viewBox="0 0 24 24"><path d="M4 6h9M7 12h11M10 18h9"/><path d="M4 3v18"/></svg>Timeline Gantt</a>
       <label class="btn btn-primary" style="cursor:pointer;" title="Upload PDF, Images, Office, CAD, or Notes to Drive">
         <input type="file" id="fileTop" multiple hidden><svg class="tb-ic" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>Upload
@@ -1679,8 +1688,8 @@ td.bad { color: var(--err); font-weight: 700; }
           <ul id="pinnedList" class="lst"></ul>
         </div>
 
-        <!-- Recent Files -->
-        <div>
+        <!-- Recent Files (hidden in the sidebar; the dashboard still lists recent files) -->
+        <div hidden>
           <div class="tree-section-head"><span>🕒 Recent Files</span></div>
           <ul id="recent" class="lst"></ul>
         </div>
@@ -2093,6 +2102,7 @@ function fileKind(name) {
   if (ext === "pdf") return "pdf";
   if (["jpg", "jpeg", "png", "webp", "gif"].includes(ext)) return "img";
   if (["md", "txt", "csv", "json", "log"].includes(ext)) return "note";
+  if (["mp4", "m4v", "webm", "mov", "ogv", "mkv", "avi", "3gp"].includes(ext)) return "video";
   return "doc";
 }
 
@@ -2102,6 +2112,7 @@ function fileIcon(name, isFolder) {
   if (k === "pdf") return "📕";
   if (k === "img") return "🖼️";
   if (k === "note") return "📝";
+  if (k === "video") return "🎬";
   if (/\.xlsx?$/i.test(name)) return "📊";
   if (/\.docx?$/i.test(name)) return "📘";
   if(/\.(dwg|dxf)$/i.test(name)) return "📐";
@@ -2746,6 +2757,7 @@ async function openFileObject(file, driveMeta = {}) {
   };
 
   try { dispose3d(); } catch (e) {}
+  if (window.VIDURL) { try { URL.revokeObjectURL(window.VIDURL); } catch (e) {} window.VIDURL = null; }
   PM.length = 0; LM.length = 0; PASS.length = 0; INK.length = 0; READER_PAGE = 0;
   Z = 100; $("#zoomPctLabel").textContent = "100%";
   $("#view").innerHTML = "";
@@ -2810,6 +2822,14 @@ async function openFileObject(file, driveMeta = {}) {
       renderCadNotice(file, "DXF", "This DXF couldn't be previewed (" + (e && e.message ? e.message : "unsupported content") + "). The file itself is fine: you can still upload and download it.");
       $("#status").textContent = "DXF preview unavailable";
     }
+  } else if (kind === "video") {
+    LAST_PAGES = null; PDF = null;
+    $("#markupToolbar").hidden = true;
+    $("#pageThumbGrid").innerHTML = `<p class="mut" style="grid-column:1/-1;">Video player. Use the controls to play, seek and go full screen.</p>`;
+    $("#sheetCounterBadge").textContent = "Video";
+    if (file.size > VIDEO_MAX) { renderDriveEmbed(file.name, ACTIVE_FILE.webViewLink); $("#status").textContent = "Video is larger than 500 MB"; if (!ACTIVE_FILE.webViewLink) gmsg("This video is larger than 500 MB, so it is not played here. Upload it to Drive and open it from there."); }
+    else { renderVideo(file); $("#status").textContent = "Video"; }
+    $("#status").classList.remove("idle");
   } else if (ext === "dwg") {
     LAST_PAGES = null; PDF = null;
     $("#markupToolbar").hidden = true;
@@ -2950,6 +2970,36 @@ function renderNoteEditor(name, text) {
   };
 }
 
+const VIDEO_MAX = 500 * 1048576;
+const VID_MIME = { mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", ogv: "video/ogg", mkv: "video/x-matroska", avi: "video/x-msvideo", "3gp": "video/3gpp" };
+function renderVideo(file) {
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  const f = file.type && file.type.startsWith("video/") ? file : new File([file], file.name, { type: VID_MIME[ext] || "video/mp4" });
+  const url = window.VIDURL = URL.createObjectURL(f), v = $("#view"), link = ACTIVE_FILE && ACTIVE_FILE.webViewLink;
+  v.innerHTML = `<div class="vid-card"><div class="vrow"><strong>🎬 ${esc(file.name)}</strong><span class="mut">${fmtSize(file.size)}</span>
+    ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" class="btn btn-sm">Open in Google Drive ↗</a>` : ""}<a href="${url}" download="${esc(file.name)}" class="btn btn-sm">Download</a></div>
+    <video controls playsinline preload="metadata" src="${url}"></video>
+    <p class="mut" id="vidErr" hidden>This browser can't play this video format or codec (common with .mov, .mkv, .avi or H.265). Try Chrome or Edge, use "Open in Google Drive", or convert it to MP4 (H.264).</p></div>`;
+  v.querySelector("video").addEventListener("error", () => { v.querySelector("#vidErr").hidden = false; });
+}
+async function openDriveVideo(id, name, link, pName) {
+  let size = 0;
+  try { size = Number((await (await gapi(`/drive/v3/files/${id}?fields=size&supportsAllDrives=true`)).json()).size) || 0; } catch (e) { if (e.message === "Expired") return; }
+  if (size > VIDEO_MAX) {
+    ACTIVE_FILE = { id, name, kind: "video", size, folderId: CUR, folderName: pName, webViewLink: link, textContent: "" };
+    $("#emptyStage").hidden = true; $("#out").hidden = false; $("#markupToolbar").hidden = true;
+    updateFileInspectorUI(); updateBreadcrumb(); renderDriveEmbed(name, link);
+    $("#status").textContent = "Over 500 MB: shown with the Google Drive player";
+    return;
+  }
+  const r = await gapi(`/drive/v3/files/${id}?alt=media&supportsAllDrives=true`), tot = size || Number(r.headers.get("content-length")) || 0, chunks = []; let got = 0;
+  if (r.body && r.body.getReader) {
+    const rd = r.body.getReader();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; $("#status").textContent = `Loading video… ${tot ? Math.round(got / tot * 100) + "%" : fmtSize(got)}`; }
+  } else chunks.push(await r.blob());
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  await openFileObject(new File(chunks, name, { type: VID_MIME[ext] || "video/mp4" }), { id, folderName: pName, webViewLink: link });
+}
 function renderDriveEmbed(name, webViewLink) {
   const v = $("#view");
   if (webViewLink) {
@@ -3176,6 +3226,13 @@ const gq = async q => {
 };
 
 async function gup(name, blob, mime, parent) {
+  if (blob.size > 5 * 1048576) {
+    try {
+      const ini = await gapi("/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink,size", { method: "POST", headers: { "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": mime, "X-Upload-Content-Length": String(blob.size) }, body: JSON.stringify({ name, parents: [parent || ROOT] }) });
+      const loc = ini.headers.get("Location");
+      if (loc) { const up = await fetch(loc, { method: "PUT", headers: { "Content-Type": mime }, body: blob }); if (up.ok) return up.json(); }
+    } catch (e) { if (e.message === "Expired") throw e; }
+  }
   const b = "dcb" + Date.now(), meta = JSON.stringify({ name, parents: [parent || ROOT] });
   const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`, blob, `\r\n--${b}--`]);
   return (await gapi("/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink,size", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body })).json();
@@ -3400,6 +3457,11 @@ $("#side").addEventListener("click", async e => {
 
 async function openFromRow(d) {
   const id = d.openId, name = d.openName, link = d.openLink, pName = d.parentName || "Drive";
+  if (id && TOK && fileKind(name) === "video") {
+    $("#status").textContent = "Loading video…";
+    try { await openDriveVideo(id, name, link, pName); } catch (err) { if (err.message !== "Expired") { gmsg(err.message); if (link) { ACTIVE_FILE = { id, name, kind: "video", size: 0, folderId: CUR, folderName: pName, webViewLink: link, textContent: "" }; $("#emptyStage").hidden = true; $("#out").hidden = false; $("#markupToolbar").hidden = true; updateFileInspectorUI(); updateBreadcrumb(); renderDriveEmbed(name, link); } } }
+    return;
+  }
   if (id && TOK) {
     $("#status").textContent = "Downloading…";
     try {
@@ -4082,6 +4144,12 @@ $("#dash").addEventListener("click", e => {
   if (e.target.closest("#dashSync")) $("#syncDriveBtn").click();
 });
 $("#dashBtn").onclick = () => closeDocument(false);
+// The right-hand File Info panel only shows while a file is open
+(function () {
+  const out = $("#out"), ws = document.querySelector(".workspace");
+  const sync = () => ws.classList.toggle("nofile", out.hidden);
+  new MutationObserver(sync).observe(out, { attributes: true, attributeFilter: ["hidden"] }); sync();
+})();
 
 $("#infoTypeSelect").addEventListener("change", async () => {
   if (!ACTIVE_FILE.name) return;
