@@ -1175,8 +1175,9 @@ body.layout-book .slide-nav-float { display: flex; }
 /* Google Drive / Office / CAD Preview Frame */
 .drive-embed-card {
   width: 100%;
-  max-width: 1040px;
-  height: 78vh;
+  max-width: none;
+  height: calc(100vh - 150px);
+  min-height: 520px;
   margin: 0 auto;
   background: var(--bg-surface);
   border-radius: 10px;
@@ -3008,7 +3009,8 @@ function renderDriveEmbed(name, webViewLink) {
       <div class="drive-embed-card">
         <div class="note-editor-head">
           <strong>${fileIcon(name)} ${esc(name)}</strong>
-          <a href="${esc(webViewLink)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open in Google Drive ↗</a>
+          <span style="display:flex;gap:8px;"><button type="button" class="btn btn-sm" onclick="const c=this.closest('.drive-embed-card'); c.requestFullscreen ? c.requestFullscreen() : 0">⛶ Full screen</button>
+          <a href="${esc(webViewLink)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open in Google Drive ↗</a></span>
         </div>
         <iframe src="${esc(prev)}"></iframe>
       </div>`;
