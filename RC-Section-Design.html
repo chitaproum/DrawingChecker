@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RC section design to EC2</title>
+<meta name="claude:search" content="A desktop-style reinforced concrete section design program to Eurocode 2 (BS EN 1992-1-1 with UK or recommended National Annex values), laid out like a classic Windows engineering application with menu bar, toolbar, input tree, group boxes, a large CAD-style section drawing and a results panel. Enter a rectangular, T or I section for 1-axial bending, or a rectangular or circular column for 2-axial bending with an My–Mz interaction plot, in cm, concrete and steel grades, exposure classes and several load cases with axial force, bending, shear and torsion, then pick bar arrangements from drop-down lists. It reports required top and bottom steel, links, torsion steel, moment capacity, crack width and service stresses, with a calculation report, PDF export and load case table.">
+<style>
+:root{color-scheme:light dark;--face:light-dark(#f0f0f0,#2b2d30);--win:light-dark(#fff,#1c1d1f);--ink:light-dark(#000,#e8e8e8);--mute:light-dark(#6d6d6d,#9b9ea3);--edge:light-dark(#a9a9a9,#4b4e53);--lite:light-dark(#fff,#3a3d42);--sel:#0078d7;--dim:light-dark(#36447a,#a9b8f0);--ok:light-dark(#107c10,#6ccb5f);--bad:light-dark(#c50f1f,#ff7070);--hl:light-dark(#cce8ff,#264f78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--face);color:var(--ink);font:13px/1.35 "Segoe UI",Tahoma,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:1px dotted var(--ink);outline-offset:1px}
+.scroll{overflow-x:auto}
+
+/* fit-to-screen desktop layout */
+@media(min-width:1151px) and (min-height:600px) and (pointer:fine){
+ body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+ .body{flex:1;min-height:0;grid-template-rows:minmax(0,1fr) auto}
+ .side,.inp,.view{min-height:0}
+ .side .dock:first-child{flex:1;min-height:0}
+ body .tree{min-height:0;flex:1}
+ body .msg{min-height:0;height:120px}
+ .inp{overflow:auto}
+ body .view{min-height:0;overflow:hidden}
+ body #fig{min-height:0;height:100%}
+ #report,#ltab{max-height:none;flex:1;min-height:0}
+ body .grp{margin:9px 4px 2px;padding:11px 8px 5px}
+ body .fr{margin:2px 0}
+ body .num,body .sel{height:22px}
+ body .small{margin:2px 0}
+ body .chk{margin:1px 0}
+ body .frc{padding:0 8px 4px}.frc body .grp{margin-top:9px!important}
+ body .fgrid{gap:3px 5px}body .lcbar{margin-top:6px}
+ body .res{padding:8px 12px;gap:5px 24px}
+}
+@media(min-width:1151px) and (max-height:760px) and (pointer:fine){.res .rr:nth-last-child(-n+2),.res .rl:nth-last-child(-n+1){}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.menubar{display:flex;gap:0;padding:2px 4px;background:var(--face);border-bottom:1px solid var(--edge);position:relative;z-index:20;flex-wrap:wrap}
+.menubar>div{position:relative}
+.menubar>div>button{background:none;border:1px solid transparent;padding:3px 9px;cursor:default}
+.menubar>div>button:hover,.menubar>div.open>button{background:var(--hl);border-color:var(--sel)}
+.menu{display:none;position:absolute;top:100%;left:0;min-width:260px;background:var(--win);border:1px solid var(--edge);box-shadow:2px 2px 6px #0004;padding:2px;z-index:30}
+.open .menu{display:block}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:5px 24px}
+.menu button.mi{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 14px 4px 6px}
+.menu .mi svg,.menu .mi i{width:16px;height:16px}
+.menu kbd{font:inherit;color:var(--mute);padding-left:18px}
+.body{position:relative}
+#noproj{position:absolute;inset:0;background:var(--face);display:none;place-items:center;z-index:5}
+.isclosed #noproj{display:grid}
+#noproj div{text-align:center;color:var(--mute)}
+#noproj p{margin:0 0 12px}
+.menu button:hover{background:var(--hl)}
+.menu hr{border:0;border-top:1px solid var(--edge);margin:3px 2px}
+.tool{display:flex;align-items:center;gap:3px;padding:3px 4px;border-bottom:1px solid var(--edge);flex-wrap:wrap}
+.tool .tb{width:28px;height:26px;display:grid;place-items:center;background:none;border:1px solid transparent;border-radius:2px;cursor:default}
+.tool .tb:hover{border-color:var(--sel);background:var(--hl)}
+.tool .tb.on{border-color:var(--edge);background:var(--lite);box-shadow:inset 1px 1px 2px #0003}
+.tool svg{width:18px;height:18px}
+.sep{width:1px;height:22px;background:var(--edge);margin:0 4px}
+.tool select{height:24px;border:1px solid var(--edge);background:var(--win);padding:0 4px}
+</style>
+<nav class="menubar" id="menubar">
+  <div><button type="button">File</button><div class="menu"><button type="button" class="mi" data-cmd="new"><svg viewBox="0 0 18 18"><path d="M4 1.5h7l3.5 3.5v11.5H4z" fill="var(--win)" stroke="currentColor"/><path d="M11 1.5V5h3.5" fill="none" stroke="currentColor"/></svg><span><u>N</u>ew</span><kbd>Ctrl+N</kbd></button><button type="button" class="mi" data-cmd="open"><svg viewBox="0 0 18 18"><path d="M1.5 4h5l1.5 1.5h6v2" fill="#e8c35a" stroke="#a7842a"/><path d="M1.5 15.5V4M1.5 15.5h12l3-8h-12z" fill="#f3d77a" stroke="#a7842a"/></svg><span><u>O</u>pen…</span><kbd>Ctrl+O</kbd></button><button type="button" class="mi" data-cmd="close"><svg viewBox="0 0 18 18"></svg><span><u>C</u>lose</span><kbd></kbd></button><button type="button" class="mi" data-cmd="save"><svg viewBox="0 0 18 18"><path d="M2 2h12l2 2v12H2z" fill="#2b579a" stroke="#1d3d6e"/><rect x="5" y="2.5" width="8" height="5" fill="#fff"/><rect x="4.5" y="10" width="9" height="5.5" fill="#dfe6f0"/></svg><span><u>S</u>ave</span><kbd>Ctrl+S</kbd></button><button type="button" class="mi" data-cmd="saveas"><svg viewBox="0 0 18 18"><path d="M2 2h12l2 2v12H2z" fill="#2b579a" stroke="#1d3d6e"/><rect x="5" y="2.5" width="8" height="5" fill="#fff"/><path d="M8 15l1-3 6-6 2 2-6 6z" fill="#f6e27a" stroke="#555"/></svg><span>Save <u>A</u>s…</span><kbd>Ctrl+Shift+S</kbd></button><hr><button type="button" class="mi" data-cmd="copy"><i></i><span>Copy report to clipboard</span><kbd></kbd></button><button type="button" class="mi" data-cmd="pdf"><i></i><span>Export PDF…</span><kbd></kbd></button></div></div>
+  <div><button type="button">Edit</button><div class="menu"><button type="button" data-cmd="addcase">Add load case</button><button type="button" data-cmd="delcase">Delete current load case</button><hr><button type="button" data-cmd="table">Load case table</button></div></div>
+  <div><button type="button">Options</button><div class="menu"><button type="button" data-cmd="na-uk">National Annex: UK</button><button type="button" data-cmd="na-rec">National Annex: recommended values</button><hr><button type="button" data-cmd="lc-pt">Design situation: persistent/transient</button><button type="button" data-cmd="lc-acc">Design situation: accidental</button></div></div>
+  <div><button type="button">Layout</button><div class="menu"><button type="button" data-cmd="side">Show/hide input tree</button><button type="button" data-cmd="screen">Graphic view</button><button type="button" data-cmd="preview">Report preview</button></div></div>
+  <div><button type="button">Help</button><div class="menu"><button type="button" data-cmd="help">Basis of design</button></div></div>
+</nav>
+<div class="tool">
+  <button class="tb" type="button" data-cmd="new" title="New (Ctrl+N)"><svg viewBox="0 0 18 18"><path d="M4 1.5h7l3.5 3.5v11.5H4z" fill="var(--win)" stroke="currentColor"/><path d="M11 1.5V5h3.5" fill="none" stroke="currentColor"/></svg></button>
+  <button class="tb" type="button" data-cmd="open" title="Open (Ctrl+O)"><svg viewBox="0 0 18 18"><path d="M1.5 4h5l1.5 1.5h6v2" fill="#e8c35a" stroke="#a7842a"/><path d="M1.5 15.5V4M1.5 15.5h12l3-8h-12z" fill="#f3d77a" stroke="#a7842a"/></svg></button>
+  <button class="tb" type="button" data-cmd="save" title="Save (Ctrl+S)"><svg viewBox="0 0 18 18"><path d="M2 2h12l2 2v12H2z" fill="#2b579a" stroke="#1d3d6e"/><rect x="5" y="2.5" width="8" height="5" fill="#fff"/><rect x="4.5" y="10" width="9" height="5.5" fill="#dfe6f0"/></svg></button>
+  <button class="tb" type="button" data-cmd="copy" title="Copy report"><svg viewBox="0 0 18 18"><rect x="5.5" y="5.5" width="10" height="11" fill="var(--win)" stroke="currentColor"/><path d="M3 13V2.5h9" fill="none" stroke="currentColor"/></svg></button>
+  <button class="tb" type="button" data-cmd="pdf" title="Export PDF"><svg viewBox="0 0 18 18"><path d="M4 1.5h7l3.5 3.5v11.5H4z" fill="var(--win)" stroke="currentColor"/><text x="9.2" y="13.6" font-size="5.6" text-anchor="middle" fill="#c50f1f" font-family="sans-serif" font-weight="700">PDF</text></svg></button>
+  <span class="sep"></span>
+  <button class="tb" type="button" data-cmd="fit" title="Zoom to fit"><svg viewBox="0 0 18 18"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  <button class="tb" type="button" data-cmd="zin" title="Zoom in"><svg viewBox="0 0 18 18"><circle cx="7.5" cy="7.5" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11 11l5 5M5 7.5h5M7.5 5v5" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  <button class="tb" type="button" data-cmd="zout" title="Zoom out"><svg viewBox="0 0 18 18"><circle cx="7.5" cy="7.5" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11 11l5 5M5 7.5h5" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  <span class="sep"></span>
+  <select id="code" data-k="code" aria-label="Design code"><option value="uk">BS EN 1992-1-1 + UK NA</option><option value="rec">EN 1992-1-1 recommended</option></select>
+  <span class="sep"></span>
+  <button class="tb" type="button" data-cmd="screen" id="tbScreen" title="Graphic view"><svg viewBox="0 0 18 18"><rect x="1.5" y="2.5" width="15" height="10" fill="var(--win)" stroke="currentColor"/><path d="M6 15.5h6M9 12.5v3" stroke="currentColor"/></svg></button>
+  <button class="tb" type="button" data-cmd="preview" id="tbPreview" title="Report preview"><svg viewBox="0 0 18 18"><path d="M4 1.5h10v15H4z" fill="var(--win)" stroke="currentColor"/><path d="M6 5h6M6 8h6M6 11h4" stroke="currentColor"/></svg></button>
+  <button class="tb" type="button" data-cmd="table" id="tbTable" title="Load case table"><svg viewBox="0 0 18 18"><rect x="1.5" y="2.5" width="15" height="13" fill="var(--win)" stroke="currentColor"/><path d="M1.5 6.5h15M1.5 10.5h15M6.5 2.5v13" stroke="currentColor"/></svg></button>
+  <select id="gview" data-k="gview" aria-label="Drawing"><option value="sec">Cross section</option><option value="reinf">Reinforcement</option><option value="strain">Strains / stresses (ULS)</option></select>
+</div>
+
+<style>
+.body{display:grid;grid-template-columns:220px 400px minmax(0,1fr);grid-template-areas:"side inp view" "side frc res";gap:4px;padding:4px}
+.body.noside{grid-template-columns:400px minmax(0,1fr);grid-template-areas:"inp view" "frc res"}
+.noside .side{display:none}
+@media(max-width:1150px){.body,.body.noside{grid-template-columns:400px minmax(0,1fr);grid-template-areas:"inp view" "frc res" "side side"}}
+@media(max-width:760px){.body,.body.noside{grid-template-columns:minmax(0,1fr);grid-template-areas:"view" "inp" "frc" "res" "side"}}
+.pane{border:1px solid var(--edge);background:var(--face)}
+.side{grid-area:side;display:flex;flex-direction:column;gap:4px;border:0;background:none}
+.dock{border:1px solid var(--edge);background:var(--win);display:flex;flex-direction:column}
+.dock .cap{display:flex;justify-content:flex-end;gap:2px;padding:2px;background:var(--face);border-bottom:1px solid var(--edge)}
+.dock .cap i{width:13px;height:11px;border:1px solid var(--edge);font:9px/9px sans-serif;text-align:center;font-style:normal}
+.tree{padding:4px 2px;min-height:300px;overflow:auto}
+.tree ul{list-style:none;margin:0;padding-left:16px}
+.tree>ul{padding-left:2px}
+.tree li{white-space:nowrap}
+.tree .it{display:inline-flex;align-items:center;gap:4px;border:1px solid transparent;background:none;padding:1px 3px;cursor:default;text-align:left}
+.tree .it:hover{background:var(--hl)}
+.tree .it.cur{background:var(--hl);border-color:var(--sel)}
+.tree .tg{width:11px;height:11px;border:1px solid var(--mute);display:inline-grid;place-items:center;font:9px/1 monospace;margin-right:2px;background:var(--win);cursor:default;padding:0}
+.tree svg{width:16px;height:16px;flex:none}
+.tree input{margin:0 2px 0 0;accent-color:var(--sel)}
+.tree li.closed>ul{display:none}
+.tabs{display:flex;gap:2px;border-top:1px solid var(--edge);background:var(--face);padding:0 2px 2px}
+.tabs button{border:1px solid var(--edge);border-top:0;background:var(--face);padding:3px 10px;display:flex;gap:5px;align-items:center}
+.tabs button.on{background:var(--win);font-weight:600}
+.proj{padding:8px;display:grid;gap:6px}
+.proj label{display:grid;gap:2px;color:var(--mute)}
+.proj input,.proj textarea{border:1px solid var(--edge);background:var(--win);padding:3px 5px}
+.msg{min-height:150px;padding:6px 8px;overflow:auto;font-size:13px}
+.msg div{white-space:pre-wrap}
+.msg .ng{color:var(--bad)}
+.msg .okc{color:var(--ok)}
+</style>
+<div class="body" id="body">
+<div id="noproj"><div><p>No project open.</p><button class="btn" type="button" data-cmd="new">New project</button> <button class="btn" type="button" data-cmd="open">Open…</button></div></div>
+<input type="file" id="fileIn" accept=".json,application/json" class="hide" aria-label="Open project file">
+<aside class="side">
+  <div class="dock">
+    <div class="cap"><i>▴</i><i>×</i></div>
+    <div class="tree" id="tree">
+      <ul>
+        <li><button class="tg" type="button" aria-label="Collapse">−</button><span class="it"><svg viewBox="0 0 16 16"><path d="M1 4h5l1 1.5h8V14H1z" fill="#e8c35a" stroke="#a7842a"/></svg>System input</span>
+          <ul>
+            <li><button class="tg" type="button" aria-label="Collapse">−</button><span class="it"><svg viewBox="0 0 16 16"><path d="M1 4h5l1 1.5h8V14H1z" fill="#e8c35a" stroke="#a7842a"/></svg>1-axial bending</span>
+              <ul>
+                <li><button class="it" type="button" data-shape="R"><svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="#f6e27a" stroke="#555"/></svg>Rectangle</button></li>
+                <li><button class="it" type="button" data-shape="T"><svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="#f6e27a" stroke="#555"/></svg>Plate beam (T)</button></li>
+                <li><button class="it" type="button" data-shape="I"><svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="#f6e27a" stroke="#555"/></svg>I-section</button></li>
+              </ul></li>
+            <li><button class="tg" type="button" aria-label="Collapse">−</button><span class="it"><svg viewBox="0 0 16 16"><path d="M1 4h5l1 1.5h8V14H1z" fill="#e8c35a" stroke="#a7842a"/></svg>2-axial bending</span>
+              <ul>
+                <li><button class="it" type="button" data-shape="C"><svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="#f6e27a" stroke="#555"/></svg>Circle</button></li>
+                <li><button class="it" type="button" data-shape="B"><svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="#f6e27a" stroke="#555"/></svg>Rectangle</button></li>
+              </ul></li>
+            <li><button class="it" type="button" data-focus="fck"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="var(--win)" stroke="#555"/><path d="M4 6h8M4 9h8" stroke="#555"/></svg>Material</button></li>
+            <li><button class="it" type="button" data-focus="limx"><svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="#f6e27a" stroke="#555"/></svg>Design configuration</button></li>
+            <li><button class="it" type="button" data-cmd="table"><svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="#f6e27a" stroke="#555"/></svg>Load cases</button></li>
+          </ul></li>
+        <li><button class="tg" type="button" aria-label="Collapse">−</button><span class="it"><svg viewBox="0 0 16 16"><path d="M1 4h5l1 1.5h8V14H1z" fill="#e8c35a" stroke="#a7842a"/></svg>Output settings</span>
+          <ul id="outset"></ul></li>
+        <li><button class="tg" type="button" aria-label="Collapse">−</button><span class="it"><svg viewBox="0 0 16 16"><path d="M1 4h5l1 1.5h8V14H1z" fill="#e8c35a" stroke="#a7842a"/></svg>Output</span>
+          <ul>
+            <li><button class="it" type="button" data-cmd="screen"><svg viewBox="0 0 16 16"><path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="#f6e27a" stroke="#555"/></svg>Screen</button></li>
+            <li><button class="it" type="button" data-cmd="preview"><svg viewBox="0 0 16 16"><path d="M3 1.5h8l2 2v11H3z" fill="var(--win)" stroke="#555"/><circle cx="9" cy="10" r="2.5" fill="none" stroke="#555"/></svg>Preview</button></li>
+            <li><button class="it" type="button" data-cmd="copy"><svg viewBox="0 0 16 16"><rect x="5" y="5" width="9" height="10" fill="var(--win)" stroke="#555"/><path d="M2.5 12V2h8" fill="none" stroke="#555"/></svg>Copy report</button></li>
+            <li><button class="it" type="button" data-cmd="pdf"><svg viewBox="0 0 16 16"><path d="M3 1.5h7l3 3v10H3z" fill="var(--win)" stroke="#555"/><path d="M5 9h6M5 11.5h4" stroke="#c50f1f"/></svg>PDF export</button></li>
+          </ul></li>
+      </ul>
+    </div>
+    <div class="proj hide" id="proj">
+      <label>Project<input id="pname" data-k="pname"></label>
+      <label>Element<input id="pelem" data-k="pelem"></label>
+      <label>Remarks<textarea id="prem" data-k="prem" rows="4"></textarea></label>
+    </div>
+    <div class="tabs"><button type="button" id="tabP">Project</button><button type="button" id="tabI" class="on">Input</button></div>
+  </div>
+  <div class="dock">
+    <div class="cap"><i>▴</i><i>×</i></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </div>
+</aside>
+
+<style>
+.inp{grid-area:inp;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;padding:2px}
+@media(max-width:420px){.inp{grid-template-columns:minmax(0,1fr)}}
+.grp{border:1px solid var(--edge);box-shadow:inset 1px 1px var(--lite),1px 1px var(--lite);padding:14px 8px 8px;margin:10px 4px 4px;position:relative}
+.grp>h4{position:absolute;top:-9px;left:7px;margin:0;background:var(--face);padding:0 3px;font-weight:400;font-size:13px}
+.fr{display:grid;grid-template-columns:44px minmax(0,1fr) 22px;align-items:center;gap:4px;margin:7px 0}
+.num,.sel{height:24px;border:1px solid var(--edge);background:var(--win);padding:0 4px;width:100%}
+.num{text-align:right}
+.sel{padding:0 2px}
+.chk{display:flex;gap:5px;align-items:center;margin:3px 0}
+.chk input{margin:0;accent-color:var(--sel)}
+.ro{height:24px;border:1px solid var(--edge);background:var(--face);color:var(--mute);text-align:right;padding:2px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.btn{height:26px;border:1px solid var(--edge);background:linear-gradient(var(--lite),var(--face));padding:0 10px;cursor:default;border-radius:2px}
+.btn:hover{border-color:var(--sel)}
+.btn:active{box-shadow:inset 1px 1px 2px #0004}
+.small{font-size:13px;color:var(--ink);margin:6px 0}
+.hide{display:none!important}
+@media(pointer:coarse){.num,.sel,.ro,.btn,.tool select{height:40px;font-size:16px}.tool .tb{width:44px;height:40px}.tree .it{padding:8px 4px}.fr{grid-template-columns:52px minmax(0,1fr) 26px}}
+</style>
+<form class="inp pane" id="inp" autocomplete="off">
+  <div>
+    <div class="grp"><h4>Concrete/cast-in-place</h4>
+      <select class="sel" id="fck" data-k="fck" aria-label="Concrete class"></select>
+    </div>
+    <div class="grp"><h4>Reinf. long./stirrup</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <select class="sel" id="grade" data-k="grade" aria-label="Longitudinal steel"><option>B500A</option><option>B500B</option><option>B500C</option><option value="user">User</option></select>
+        <select class="sel" id="sgrade" data-k="sgrade" aria-label="Stirrup steel"><option>B500A</option><option>B500B</option><option>B500C</option><option value="user">User</option></select>
+      </div>
+      <div id="ulong" class="hide">
+        <div class="fr" style="grid-template-columns:44px minmax(0,1fr) 34px"><label for="ufyk">f<sub>yk</sub> =</label><input class="num" id="ufyk" data-k="ufyk" type="number" step="10" min="200" max="700"><span>MPa</span></div>
+        <div class="fr" style="grid-template-columns:44px minmax(0,1fr) 34px"><label for="ucls" title="Ductility class, Annex C">class</label><select class="sel" id="ucls" data-k="ucls"><option value="A">A</option><option value="B">B</option><option value="C">C</option></select><span></span></div>
+      </div>
+      <div id="ustir" class="hide">
+        <div class="fr" style="grid-template-columns:44px minmax(0,1fr) 34px"><label for="ufywk">f<sub>ywk</sub>=</label><input class="num" id="ufywk" data-k="ufywk" type="number" step="10" min="200" max="700"><span>MPa</span></div>
+      </div>
+    </div>
+    <div class="grp"><h4>Cross section</h4>
+      <div id="secB" class="hide">
+        <div class="fr bR"><label for="bb">b =</label><input class="num" id="bb" data-k="bb" type="number" step="1"><span>cm</span></div>
+        <div class="fr bR"><label for="bh">h =</label><input class="num" id="bh" data-k="bh" type="number" step="1"><span>cm</span></div>
+        <div class="fr bC"><label for="D">D =</label><input class="num" id="D" data-k="D" type="number" step="1"><span>cm</span></div>
+        <label class="chk" title="Minimum eccentricity e0 = max(h/30, 20 mm), 6.1(4)"><input type="checkbox" id="emin" data-k="emin"><span>min. e<sub>0</sub> = h/30 ≥ 20 mm</span></label>
+      </div>
+      <div id="secU">
+      <div class="fr"><label for="bf">b<sub>eff,t</sub>=</label><input class="num" id="bf" data-k="bf" type="number" step="1"><span>cm</span></div>
+      <div class="fr"><label for="hft">h<sub>f,t</sub> =</label><input class="num" id="hft" data-k="hft" type="number" step="1"><span>cm</span></div>
+      <div class="fr"><label for="bw">b<sub>w</sub> =</label><input class="num" id="bw" data-k="bw" type="number" step="1"><span>cm</span></div>
+      <div class="fr"><label for="h">h =</label><input class="num" id="h" data-k="h" type="number" step="1"><span>cm</span></div>
+      <div class="fr"><label for="bfb">b<sub>eff,b</sub>=</label><input class="num" id="bfb" data-k="bfb" type="number" step="1"><span>cm</span></div>
+      <div class="fr"><label for="hfb">h<sub>f,b</sub> =</label><input class="num" id="hfb" data-k="hfb" type="number" step="1"><span>cm</span></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="grp"><h4>Design options</h4>
+      <label class="chk"><input type="checkbox" id="limx" data-k="limx">x/d ductility limit</label>
+      <label class="chk"><input type="checkbox" id="minAs" data-k="minAs">MinAs bending</label>
+      <div class="fr" style="grid-template-columns:44px minmax(0,1fr)"><label for="delta">δ =</label><input class="num" id="delta" data-k="delta" type="number" min="0.7" max="1" step="0.05"></div>
+      <div class="ro" id="gam" style="text-align:center"></div>
+      <select class="sel" id="strut" data-k="strut" style="margin-top:6px" aria-label="Strut inclination"><option value="var">var. incl. strut</option><option value="45">θ = 45° fixed</option></select>
+    </div>
+    <div class="grp"><h4>Environment conditions</h4>
+      <div style="display:flex;gap:4px"><button class="btn" type="button" id="durBtn" style="flex:1;height:auto;padding:3px 8px;line-height:1.2">Durability<br>creep/shrinkage</button></div>
+      <div class="fr" style="grid-template-columns:34px minmax(0,1fr)"><label for="expT">top:</label><select class="sel" id="expT" data-k="expT"></select></div>
+      <div class="small" id="wkT"></div>
+      <div class="fr" style="grid-template-columns:34px minmax(0,1fr)"><label for="expB">bot:</label><select class="sel" id="expB" data-k="expB"></select></div>
+      <div class="small" id="wkB"></div>
+    </div>
+    <div class="grp"><h4>Reinforcement</h4>
+      <div id="reU">
+      <div class="fr"><label for="dt">d<sub>t</sub> =</label><input class="num" id="dt" data-k="dt" type="number" step="0.5"><span>cm</span></div>
+      <div class="fr"><label for="dbot">d<sub>bot</sub>=</label><input class="num" id="dbot" data-k="dbot" type="number" step="0.5"><span>cm</span></div>
+      </div>
+      <div id="reB" class="hide">
+      <div class="fr"><label for="bd1">d<sub>1</sub> =</label><input class="num" id="bd1" data-k="bd1" type="number" step="0.5"><span>cm</span></div>
+      <div class="fr bR"><label for="bnb">n<sub>b</sub> =</label><input class="num" id="bnb" data-k="bnb" type="number" min="2" step="1" title="Bars along b, corners included"><span>bars</span></div>
+      <div class="fr bR"><label for="bnh">n<sub>h</sub> =</label><input class="num" id="bnh" data-k="bnh" type="number" min="2" step="1" title="Bars along h, corners included"><span>bars</span></div>
+      <div class="fr bC"><label for="bnc">n =</label><input class="num" id="bnc" data-k="bnc" type="number" min="4" step="1"><span>bars</span></div>
+      </div>
+      <div class="fr"><label for="phs">Ø<sub>sw</sub> =</label><select class="sel" id="phs" data-k="phs"></select><span>mm</span></div>
+      <select class="sel" id="method" data-k="method" aria-label="Concrete stress-strain"><option value="block">Rect. stress block</option><option value="para">Parabola-rectangle</option></select>
+    </div>
+  </div>
+</form>
+
+<style>
+.view{grid-area:view;background:var(--win);border:1px solid var(--edge);box-shadow:inset 1px 1px 3px #0002;min-height:320px;position:relative;display:flex;flex-direction:column}
+#fig{width:100%;flex:1;min-height:300px;display:block}
+@media(max-width:760px){.view{min-height:340px}#fig{min-height:330px}}
+#fig text{font-family:Consolas,"Lucida Console","Courier New",monospace}
+#report,#ltab{padding:16px 22px 26px;overflow:auto;max-height:78vh}
+#report h2{font-size:20px;margin:0 0 2px}
+#report h3{font-size:15px;margin:18px 0 4px;border-bottom:1px solid var(--ink);padding-bottom:2px;display:flex;justify-content:space-between;gap:8px}
+#report h3 em{font-weight:400;font-style:normal;color:var(--mute);font-size:13px}
+#report table,#ltab table{width:100%;border-collapse:collapse}
+#report td{padding:3px 6px;border-bottom:1px solid color-mix(in srgb,var(--edge) 50%,transparent);vertical-align:top}
+#report td:first-child{width:7.5em;padding-left:0}
+#report td.v{text-align:right;white-space:nowrap;font-weight:600}
+#report td.u{width:4.5em;color:var(--mute)}
+#report td.r{width:7em;text-align:right;color:var(--mute)}
+.ok{color:var(--ok);font-weight:600}.ng{color:var(--bad);font-weight:600}
+#ltab th,#ltab td{border:1px solid var(--edge);padding:3px 5px;text-align:right;white-space:nowrap}
+#ltab th{background:var(--face);font-weight:400}
+#ltab td input{width:70px;text-align:right;border:0;background:transparent;height:22px}
+#ltab tr.cur td{background:var(--hl)}
+.vtitle{position:absolute;top:6px;left:10px;color:var(--mute);font-size:13px;pointer-events:none}
+@media(max-width:600px){#report td.r{display:none}}
+</style>
+<section class="view" id="view">
+  <span class="vtitle" id="vtitle"></span>
+  <svg id="fig" viewBox="0 0 1000 720" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Section drawing"></svg>
+  <div id="report" class="hide"></div>
+  <div id="ltab" class="hide"></div>
+</section>
+
+<style>
+.frc{grid-area:frc;padding:4px 8px 10px}
+.fgrid{display:grid;grid-template-columns:34px 66px 66px 34px 30px 66px 34px;gap:6px 5px;align-items:center}
+.fgrid .h{color:var(--ink);font-size:13px;padding-bottom:2px}
+.num:disabled{background:var(--face);color:var(--mute)}
+.lcbar{display:flex;gap:6px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.lcbar .sel{width:auto}
+#lcname{font-weight:600}
+@media(max-width:420px){.fgrid{grid-template-columns:30px 62px 62px 28px 30px 62px 26px;gap:4px}}
+</style>
+<section class="frc pane" id="frc">
+  <div class="grp" style="margin-top:12px"><h4>Internal forces — <span id="lcname"></span></h4>
+  <div class="fgrid">
+    <span></span><span class="h">Design</span><span class="h">Crack width</span><span></span><span class="h" style="grid-column:span 3">Shear force and torsion</span>
+    <label for="cN">N<sub>x</sub>=</label><input class="num" id="cN" data-c="N" type="number" step="10"><input class="num" id="cNq" data-c="Nq" type="number" step="10" aria-label="Nx quasi-permanent"><span>kN</span>
+    <label for="cVy">V<sub>y</sub>=</label><input class="num" id="cVy" data-c="Vy" type="number" step="10" disabled><span>kN</span>
+    <label for="cM">M<sub>y</sub>=</label><input class="num" id="cM" data-c="M" type="number" step="10"><input class="num" id="cMq" data-c="Mq" type="number" step="10" aria-label="My quasi-permanent"><span>kNm</span>
+    <label for="cV">V<sub>z</sub>=</label><input class="num" id="cV" data-c="V" type="number" step="10"><span>kN</span>
+    <label for="cMz">M<sub>z</sub>=</label><input class="num" id="cMz" data-c="Mz" type="number" step="10" disabled><input class="num" disabled value="0.00" aria-label="Mz quasi-permanent"><span>kNm</span>
+    <label for="cT">T =</label><input class="num" id="cT" data-c="T" type="number" step="1"><span>kNm</span>
+  </div>
+  <div class="lcbar">
+    <select class="sel" id="lc" data-k="lc" aria-label="Design situation"><option value="pt">persistent/transient</option><option value="acc">accidental</option></select>
+    <button class="btn" type="button" data-cmd="table">Table</button>
+    <button class="btn" type="button" data-cmd="prev" aria-label="Previous load case">&lt;&lt;</button>
+    <button class="btn" type="button" data-cmd="next" aria-label="Next load case">&gt;&gt;</button>
+    <span style="color:var(--mute)" id="signs">N tension +, M<sub>y</sub> + = bottom in tension</span>
+  </div>
+  </div>
+</section>
+
+<style>
+.res,#res2{grid-area:res;padding:14px 12px 12px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px 24px;align-content:start}
+@media(max-width:560px){.res{grid-template-columns:minmax(0,1fr)}}
+.rr{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 44px;gap:6px;align-items:center}
+.rl{display:grid;grid-template-columns:78px minmax(0,1fr) 44px;gap:6px;align-items:center}
+.rl label{text-align:right}
+.res .sel.as{background:var(--win)}
+.res .sel.as:focus{background:var(--sel);color:#fff}
+.rr .ro.st,.rl .ro.st{font-weight:600}
+.ro.bad{color:var(--bad)}.ro.good{color:var(--ok)}
+</style>
+<section class="res pane" id="res">
+  <div class="rr"><select class="sel as" id="optB" aria-label="Bottom bar arrangement"></select><div class="ro" id="reqB"></div><span>cm²</span></div>
+  <div class="rl"><label for="selB">sel.A<sub>sb</sub></label><input class="num" id="selB" type="number" step="0.01"><span>cm²</span></div>
+  <div class="rr"><select class="sel as" id="optT" aria-label="Top bar arrangement"></select><div class="ro" id="reqT"></div><span>cm²</span></div>
+  <div class="rl"><label for="selT">sel.A<sub>st</sub></label><input class="num" id="selT" type="number" step="0.01"><span>cm²</span></div>
+  <div class="rr" style="grid-template-columns:minmax(0,1fr)"><div class="ro st" id="gov" style="text-align:left"></div></div>
+  <div class="rl"><label>M<sub>Ed</sub>/M<sub>Rd</sub></label><div class="ro st" id="utM"></div><span></span></div>
+  <div class="rr" style="grid-template-columns:auto 80px 1fr"><label class="chk"><input type="checkbox" id="zUser" data-k="zUser">z/d userdef.</label><input class="num" id="zd" data-k="zd" type="number" step="0.01" min="0.5" max="0.95" aria-label="User z/d"><span></span></div>
+  <div class="rl"><label>z/d =</label><div class="ro" id="zdOut"></div><span></span></div>
+  <div class="rr" style="grid-template-columns:50px minmax(0,1fr) 56px"><label style="text-align:right">a<sub>sw</sub> =</label><div class="ro" id="asw"></div><span>cm²/m</span></div>
+  <div class="rl"><label>A<sub>sl</sub> =</label><div class="ro" id="asl"></div><span>cm²</span></div>
+  <div class="rr" style="grid-template-columns:50px minmax(0,1fr) 56px"><label style="text-align:right">w<sub>k</sub> =</label><div class="ro" id="wkOut"></div><span>mm</span></div>
+  <div class="rl"><label>V/T inter.</label><div class="ro" id="utV"></div><span></span></div>
+</section>
+<section class="res pane hide" id="res2">
+  <div class="rr"><select class="sel as" id="optA" aria-label="Bar diameter"></select><div class="ro" id="reqA"></div><span>cm²</span></div>
+  <div class="rl"><label>sel.A<sub>s,tot</sub></label><div class="ro st" id="selA"></div><span>cm²</span></div>
+  <div class="rr" style="grid-template-columns:minmax(0,1fr)"><div class="ro st" id="govA" style="text-align:left"></div></div>
+  <div class="rl"><label>M<sub>Ed</sub>/M<sub>Rd</sub></label><div class="ro st" id="utA"></div><span></span></div>
+  <div class="rr" style="grid-template-columns:96px minmax(0,1fr) 44px"><label style="text-align:right">A<sub>s,min/max</sub></label><div class="ro" id="mmA"></div><span>cm²</span></div>
+  <div class="rl"><label>ρ<sub>l</sub> =</label><div class="ro" id="rhoA"></div><span>%</span></div>
+  <div class="rr" style="grid-template-columns:96px minmax(0,1fr) 56px"><label style="text-align:right">a<sub>sw,z</sub> / a<sub>sw,y</sub></label><div class="ro" id="aswA"></div><span>cm²/m</span></div>
+  <div class="rl"><label>V inter.</label><div class="ro st" id="utVA"></div><span></span></div>
+  <div class="rr" style="grid-template-columns:96px minmax(0,1fr) 44px"><label style="text-align:right">links</label><div class="ro" id="lnkA"></div><span>mm</span></div>
+  <div class="rl"><label>N<sub>Rd,max</sub></label><div class="ro" id="nrdA"></div><span>kN</span></div>
+</section>
+</div>
+
+<style>
+.status{display:flex;align-items:center;gap:8px;border-top:1px solid var(--edge);padding:2px 6px;flex-wrap:wrap}
+.status .ro{width:76px;height:20px;padding:0 4px;color:var(--ink);background:var(--win)}
+.status span:first-child{flex:1}
+.modal{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:50}
+.dlg{background:var(--face);border:1px solid var(--edge);box-shadow:4px 4px 14px #0006;width:min(520px,94vw);max-height:90vh;overflow:auto}
+.dlg .tt{background:var(--sel);color:#fff;padding:5px 8px;display:flex;justify-content:space-between;align-items:center}
+.dlg .tt button{background:none;border:0;color:#fff;font-size:16px;width:30px}
+.dlg .bd{padding:12px 14px}
+.dlg p{margin:6px 0}
+</style>
+<div class="status">
+  <span id="stat">Ready</span>
+  <span id="fname" style="color:var(--mute)"></span>
+  <span>y</span><span class="ro" id="sy">0.00</span><span>z</span><span class="ro" id="sz">0.00</span><span>[cm]</span><span id="snum">CS</span>
+</div>
+
+<div class="modal hide" id="dur"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="durT">
+  <div class="tt"><span id="durT">Durability · creep/shrinkage</span><button type="button" data-close aria-label="Close">×</button></div>
+  <div class="bd">
+    <div class="fr" style="grid-template-columns:170px 90px 40px"><label for="creep">Creep coefficient φ(∞,t<sub>0</sub>)</label><input class="num" id="creep" data-k="creep" type="number" step="0.1" min="0"><span></span></div>
+    <div class="fr" style="grid-template-columns:170px 90px 40px"><label for="dcdev">Δc<sub>dev</sub></label><input class="num" id="dcdev" data-k="dcdev" type="number" step="1" min="0"><span>mm</span></div>
+    <p style="color:var(--mute)">E<sub>c,eff</sub> = E<sub>cm</sub>/(1+φ) is used for the cracked-section service stresses. c<sub>min,dur</sub> follows Table 4.4N, structural class S4; c<sub>nom</sub> = c<sub>min</sub> + Δc<sub>dev</sub> is checked against the cover to the stirrup implied by d<sub>t</sub>, d<sub>bot</sub>, bar and stirrup size.</p>
+    <div style="text-align:right"><button class="btn" type="button" data-close>OK</button></div>
+  </div></div></div>
+
+<div class="modal hide" id="ask"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="askT" style="width:min(420px,94vw)">
+  <div class="tt"><span id="askT">RC section design</span></div>
+  <div class="bd"><p id="askM"></p><div id="askB" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"></div></div></div></div>
+<div class="modal hide" id="saveas"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="saT" style="width:min(440px,94vw)">
+  <div class="tt"><span id="saT">Save As</span></div>
+  <div class="bd"><form id="saForm"><label for="fnIn" style="display:block;margin-bottom:4px">File name</label>
+   <div style="display:flex;gap:6px;align-items:center"><input id="fnIn" class="num" style="text-align:left;flex:1" autocomplete="off"><span>.json</span></div>
+   <p style="color:var(--mute);font-size:13px">The project file is saved through your browser's download. Open it later with File → Open.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="submit">Save</button><button class="btn" type="button" id="saCancel">Cancel</button></div></form></div></div></div>
+<div class="modal hide" id="help"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="helpT">
+  <div class="tt"><span id="helpT">Basis of design</span><button type="button" data-close aria-label="Close">×</button></div>
+  <div class="bd">
+    <p>BS EN 1992-1-1:2004+A1:2014. UK NA: α<sub>cc</sub> = 0.85 for bending and axial load, w<sub>max</sub> = 0.3 mm (Table NA.4), k<sub>1</sub> = 0.4 and k<sub>2</sub> = 0.6 + 0.0014/ε<sub>cu2</sub> for redistribution. Recommended values: α<sub>cc</sub> = 1.0, Table 7.1N, k<sub>1</sub> = 0.44, k<sub>2</sub> = 1.25(0.6 + 0.0014/ε<sub>cu2</sub>).</p>
+    <p>Bending with axial force: rectangular stress block (3.1.7(3)) or parabola-rectangle (3.17), strain limit ε<sub>cu</sub>, bilinear steel with horizontal top branch, E<sub>s</sub> = 200 GPa. The section is integrated in 160 strips, so T and I flanges are exact.</p>
+    <p>Shear 6.2 with σ<sub>cp</sub> from N<sub>Ed</sub>, z = 0.9d, vertical links. Torsion 6.3 on the web rectangle b<sub>w</sub> × h (flanges ignored), with interaction (6.29) solved for a common θ. Crack width 7.3.4 on a cracked elastic section with k<sub>t</sub> = 0.4. Stress limits 0.45f<sub>ck</sub> (quasi-permanent, linear creep) and 0.8f<sub>yk</sub>.</p>
+    <p>Not covered: biaxial bending, slender columns, anchorage, laps, curtailment and the shift rule.</p>
+    <div style="text-align:right"><button class="btn" type="button" data-close>OK</button></div>
+  </div></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const A=p=>Math.PI*p*p/4, Es=200000;
+const CLS=[[12,15],[16,20],[20,25],[25,30],[28,35],[30,37],[32,40],[35,45],[40,50],[45,55],[50,60],[55,67],[60,75],[70,85],[80,95],[90,105]];
+const EXP=['X0','XC1','XC2','XC3','XC4','XD1','XD2','XD3','XS1','XS2','XS3'];
+const CMIN={X0:10,XC1:15,XC2:25,XC3:25,XC4:30,XD1:35,XS1:35,XD2:40,XS2:40,XD3:45,XS3:45};
+const BARS=[10,12,14,16,20,25,28,32,40];
+const OUT=[['graphics','Graphics'],['dur','Durability/creep'],['bend','Bending design'],['minas','MinAs bending'],['shear','Shear and torsion'],['crack','Proof of crack width'],['stress','Proof of stresses'],['cases','Load case summary']];
+const DEF={code:'uk',fck:25,grade:'B500B',sgrade:'B500B',ufyk:500,ucls:'B',ufywk:500,limx:true,minAs:true,delta:1,strut:'var',bf:60,hft:15,bw:20,h:80,bfb:0,hfb:0,expT:'XC1',expB:'XC1',creep:2,dcdev:10,dt:5,dbot:5,phs:8,method:'block',lc:'pt',zUser:false,zd:0.9,
+ cases:[{name:'LC1',N:0,M:320,Nq:0,Mq:190,V:210,T:0,Vy:0,Mz:0},{name:'LC2',N:0,M:180,Nq:0,Mq:110,V:250,T:12,Vy:0,Mz:0},{name:'LC3',N:-150,M:-90,Nq:-90,Mq:-55,V:120,T:0,Vy:0,Mz:0}],cur:0,
+ mode:'uni',ushape:'T',bshape:'rect',bb:40,bh:50,D:45,bd1:5,bnb:3,bnh:4,bnc:8,emin:true,selA:{p:20},
+ cases_biax:[{name:'LC1',N:-2200,M:140,Mz:90,Vy:40,V:70,Nq:0,Mq:0,T:0},{name:'LC2',N:-1300,M:210,Mz:-150,Vy:85,V:110,Nq:0,Mq:0,T:0},{name:'LC3',N:-3100,M:60,Mz:45,Vy:20,V:30,Nq:0,Mq:0,T:0}],
+ selB:{As:14.73,p:25,n:3},selT:{As:4.02,p:16,n:2},view:'screen',gview:'reinf',zoom:1,side:true,tab:'I',
+ out:{graphics:true,dur:true,bend:true,minas:true,shear:true,crack:true,stress:true,cases:true},pname:'Sample project',pelem:'Floor beam B1',prem:''};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=clone(DEF);
+
+const f=(x,n=2)=>isFinite(x)?x.toLocaleString('en-GB',{minimumFractionDigits:n,maximumFractionDigits:n}):'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function bisect(g,lo,hi,it=70){let gl=g(lo);for(let i=0;i<it;i++){const m=(lo+hi)/2,gm=g(m);if((gm>0)===(gl>0)){lo=m;gl=gm}else hi=m}return (lo+hi)/2}
+
+// ---------- engine ----------
+function mat(){
+ const uk=S.code==='uk',acc=S.lc==='acc',fck=+S.fck;
+ const gc=acc?1.2:1.5,gs=acc?1:1.15,ac=uk?.85:1;
+ const lam=fck<=50?.8:.8-(fck-50)/400,eta=fck<=50?1:1-(fck-50)/200;
+ const ecu=fck<=50?.0035:(2.6+35*((90-fck)/100)**4)/1000;
+ const ec2=fck<=50?.002:(2+.085*(fck-50)**.53)/1000,np=fck<=50?2:1.4+23.4*((90-fck)/100)**4;
+ const fcm=fck+8,fctm=fck<=50?.3*fck**(2/3):2.12*Math.log(1+fcm/10),Ecm=22000*(fcm/10)**.3;
+ const ul=S.grade==='user',fyk=ul?Math.max(1,+S.ufyk||500):500,fywk=S.sgrade==='user'?Math.max(1,+S.ufywk||500):500,cls=ul?S.ucls:S.grade.slice(-1);
+ const dmin=cls==='A'?.8:.7,delta=Math.min(1,Math.max(dmin,+S.delta||1));
+ const k2b=.6+.0014/ecu,k1=uk?.4:(fck<=50?.44:.54),k2=uk?k2b:1.25*k2b;
+ return{uk,acc,fck,gc,gs,ac,lam,eta,ecu,ec2,np,fcd:ac*fck/gc,fcdv:fck/gc,fcm,fctm,Ecm,fyk,fywk,cls,fyd:fyk/gs,fywd:fywk/gs,fctd:.7*fctm/gc,dmin,delta,k1,k2,wmax:e=>uk?.3:((e==='X0'||e==='XC1')?.4:.3)};
+}
+function geom(){
+ const h=S.h*10,bw=S.bw*10,hft=S.hft>0&&S.bf*10>bw?Math.min(S.hft*10,h):0,bft=hft?S.bf*10:bw,hfb=S.hfb>0&&S.bfb*10>bw?Math.min(S.hfb*10,h-hft):0,bfb=hfb?S.bfb*10:bw;
+ const w=y=>y<hft?bft:(y>h-hfb?bfb:bw);
+ let Ac=0,Sy=0;const n=400,dy=h/n;for(let i=0;i<n;i++){const y=(i+.5)*dy,b=w(y);Ac+=b*dy;Sy+=b*y*dy}
+ return{h,bw,hft,bft,hfb,bfb,w,Ac,zg:Sy/Ac,dt:S.dt*10,db:S.dbot*10,type:hft&&hfb?'I-section':hft?'T-section':hfb?'inverted T':'Rectangle'};
+}
+const wcf=(G,face)=>face==='top'?G.w:(y=>G.w(G.h-y));
+function conc(G,m,face,x){
+ const wc=wcf(G,face),n=160;let F=0,My=0;
+ if(S.method==='block'){const s=Math.min(m.lam*x,G.h),dy=s/n;for(let i=0;i<n;i++){const y=(i+.5)*dy,b=wc(y)*dy;F+=b;My+=b*y}F*=m.eta*m.fcd;My*=m.eta*m.fcd}
+ else{const t=Math.min(x,G.h),dy=t/n;for(let i=0;i<n;i++){const y=(i+.5)*dy,e=m.ecu*(x-y)/x,sg=e>=m.ec2?m.fcd:m.fcd*(1-(1-e/m.ec2)**m.np),b=wc(y)*dy*sg;F+=b;My+=b*y}}
+ return{F,yc:F>0?My/F:0};
+}
+const levels=(G,sag)=>({d:G.h-(sag?G.db:G.dt),d2:sag?G.dt:G.db,zgc:sag?G.zg:G.h-G.zg,face:sag?'top':'bot'});
+function meanW(G,from,to){let s=0;const n=100,dy=(to-from)/n;for(let i=0;i<n;i++)s+=G.w(from+(i+.5)*dy)*dy;return s/(to-from)}
+
+function uls(m,G,cs){
+ const sag=cs.M>=0,L=levels(G,sag),{d,d2,zgc,face}=L,Ma=Math.abs(cs.M)*1e6,N=cs.N*1e3;
+ const r={sag,...L,M:cs.M,N:cs.N};
+ const xiR=(m.delta-m.k1)/m.k2,xiD=m.fck<=50?.45:.35,xi=S.limx?Math.min(xiR,xiD):xiR;Object.assign(r,{xiR,xiD,xi});
+ const xlim=xi*d,Ms=Ma-N*(d-zgc);r.Ms=Ms/1e6;
+ const bc=face==='top'?G.w(0):G.w(G.h-1e-6);r.bc=bc;
+ let As1=0,As2=0;r.mode='none';
+ const lim=conc(G,m,face,xlim);r.Mlim=lim.F*(d-lim.yc)/1e6;r.K=Ms/(bc*d*d*m.fck);r.Kp=lim.F*(d-lim.yc)/(bc*d*d*m.fck);
+ if(Ma===0&&N===0){}
+ else if(Ms<=0){const e=Ma/N;As1=N*(zgc-d2+e)/((d-d2)*m.fyd);As2=N*(d-zgc-e)/((d-d2)*m.fyd);r.mode='tension';r.z=d-d2}
+ else if(S.zUser){const z=(+S.zd||.9)*d;As1=(Ms/z+N)/m.fyd;r.z=z;r.mode='z/d user-defined'}
+ else if(Ms<=lim.F*(d-lim.yc)){const x=bisect(x=>{const c=conc(G,m,face,x);return c.F*(d-c.yc)-Ms},1e-6,xlim);const c=conc(G,m,face,x);r.x=x;r.z=Math.min(d-c.yc,.95*d);As1=(Ms/r.z+N)/m.fyd;r.mode='singly reinforced'}
+ else{const es=m.ecu*(xlim-d2)/xlim,fsc=Math.min(Es*es,m.fyd);r.fsc=fsc;r.x=xlim;r.z=d-lim.yc;
+  if(fsc<=0){As1=As2=Infinity;r.mode='compression steel not effective'}else{As2=(Ms-lim.F*(d-lim.yc))/(fsc*(d-d2));As1=(lim.F+As2*fsc+N)/m.fyd;r.mode='doubly reinforced'}}
+ if(As1<0)r.compMember=true;
+ As1=Math.max(0,As1);As2=Math.max(0,As2);
+ r.bt=sag?meanW(G,G.h/2,G.h):meanW(G,0,G.h/2);
+ r.AsMin=Math.max(.26*m.fctm/m.fyk*r.bt*d,.0013*r.bt*d);r.As1raw=As1;
+ if(S.minAs&&Ma>0)As1=Math.max(As1,r.AsMin);
+ Object.assign(r,{As1,As2,Asb:sag?As1:As2,Ast:sag?As2:As1});
+ return r;
+}
+function capacity(m,G,cs,AsB,AsT){
+ const sag=cs.M>=0,{d,d2,zgc,face}=levels(G,sag),As=sag?AsB:AsT,As2=sag?AsT:AsB,N=cs.N*1e3;
+ const sig=e=>Math.max(-m.fyd,Math.min(m.fyd,Es*e));
+ const g=x=>conc(G,m,face,x).F+As2*sig(m.ecu*(x-d2)/x)-As*sig(m.ecu*(d-x)/x)+N;
+ const hi=S.method==='block'?G.h/m.lam:G.h;
+ if(g(hi)<0||As<=0&&cs.M!==0)return{MRd:0,x:NaN,fail:true,d};
+ const x=g(1e-3)>0?1e-3:bisect(g,1e-3,hi),c=conc(G,m,face,x),Fsc=As2*sig(m.ecu*(x-d2)/x),Fst=As*sig(m.ecu*(d-x)/x);
+ return{x,d,es:m.ecu*(d-x)/x,esc:m.ecu*(x-d2)/x,Fc:c.F,yc:c.yc,Fsc,Fst,MRd:(c.F*(zgc-c.yc)+Fsc*(zgc-d2)+Fst*(d-zgc))/1e6};
+}
+function shear(m,G,cs,Asl,d){
+ const V=Math.abs(cs.V)*1e3,T=Math.abs(cs.T)*1e6,bw=G.bw,z=.9*d;
+ const k=Math.min(1+Math.sqrt(200/d),2),rl=Math.min(Asl/(bw*d),.02),scp=Math.min(-cs.N*1e3/G.Ac,.2*m.fcd);
+ const vmin=.035*k**1.5*Math.sqrt(m.fck),vc=Math.max(.18/m.gc*k*Math.cbrt(100*rl*m.fck),vmin)+.15*scp,VRdc=Math.max(0,vc*bw*d);
+ const nu1=.6*(1-m.fck/250);
+ const Ar=bw*G.h,u=2*(bw+G.h);let tef=Math.min(Math.max(Ar/u,2*Math.min(G.dt,G.db)),bw/2-1);
+ const Ak=(bw-tef)*(G.h-tef),uk=2*((bw-tef)+(G.h-tef)),TRdc=m.fctd*2*Ak*tef;
+ const Vmax=c=>bw*z*nu1*m.fcdv/(c+1/c),Tmax=c=>2*nu1*m.fcdv*Ak*tef/(c+1/c),inter=c=>V/Vmax(c)+T/Tmax(c);
+ let ct=S.strut==='45'?1:2.5;if(S.strut!=='45')while(ct>1.0001&&inter(ct)>1)ct=Math.max(1,ct-.01);
+ const crack=T>0?(T/Math.max(TRdc,1)+V/Math.max(VRdc,1)>1):V>VRdc;
+ const aswV=crack?V/(z*m.fywd*ct):0,aswT=crack&&T>0?T/(2*Ak*m.fywd*ct):0,AslT=crack&&T>0?T*uk*ct/(2*Ak*m.fyd):0;
+ const rw=.08*Math.sqrt(m.fck)/m.fywk,aswMin=rw*bw,aswTot=Math.max(aswV+2*aswT,aswMin);
+ return{V:cs.V,T:cs.T,k,rl,scp,vc,VRdc:VRdc/1e3,nu1,tef,Ak,uk,TRdc:TRdc/1e6,cot:ct,VRdmax:Vmax(ct)/1e3,TRdmax:Tmax(ct)/1e6,inter:inter(ct),crack,aswV,aswT,AslT,rw,aswMin,aswTot,z,slmax:.75*d,stmax:Math.min(.75*d,600)};
+}
+function sls(m,G,cs,AsB,AsT,sB,sT){
+ const M=cs.Mq*1e6,N=cs.Nq*1e3;if(M===0&&N===0)return null;
+ const sag=M>=0,{d,d2,zgc,face}=levels(G,sag),As=sag?AsB:AsT,As2=sag?AsT:AsB,h=G.h,wc=wcf(G,face);
+ const Ee=m.Ecm/(1+(+S.creep||0)),ae=Es/Ee,Ma=Math.abs(M);
+ const ig=x=>{let F=0,Mo=0;const n=160,t=Math.min(Math.max(x,0),h),dy=t/n;for(let i=0;i<n;i++){const y=(i+.5)*dy,s=Ee*(x-y)*wc(y)*dy;F+=s;Mo+=s*(zgc-y)}
+  const s2=Es*(x-d2)*As2,s1=Es*(x-d)*As;return{F:F+s2+s1,Mo:Mo+s2*(zgc-d2)+s1*(zgc-d)}};
+ const g=x=>{const r=ig(x);return r.F*Ma+N*r.Mo};
+ if(g(.5)>0||g(20*h)<0)return{fail:true};
+ const x=bisect(g,.5,20*h),R=ig(x),kap=Ma/R.Mo;
+ const sc=Ee*kap*x,ss=Es*kap*(d-x),ss2=Es*kap*(x-d2);
+ const sel=sag?sB:sT,phi=sel.p||16,n=Math.max(1,sel.n||Math.round(As/A(phi))),c=(sag?G.db:G.dt)-phi/2;
+ let wk=0,hce=0,Aceff=0,rho=0,de=0,sr=0,sp=0;
+ if(ss>0&&x<h){hce=Math.min(2.5*(h-d),(h-x)/3,h/2);const n2=60,dy=hce/n2;for(let i=0;i<n2;i++)Aceff+=wc(h-(i+.5)*dy)*dy;
+  rho=As/Aceff;de=Math.max((ss-.4*m.fctm/rho*(1+ae*rho))/Es,.6*ss/Es);sp=n>1?(G.bw-2*c-phi)/(n-1):0;
+  sr=sp>5*(c+phi/2)?1.3*(h-x):3.4*c+.8*.5*.425*phi/rho;wk=sr*de}
+ return{sag,x,d,sc,ss,ss2,Ee,ae,phi,n,c,hce,Aceff,rho,de,sr,sp,wk,wmax:m.wmax(sag?S.expB:S.expT)};
+}
+function durab(m,G){
+ const ph=+S.phs,r={};
+ for(const [k,dd,e,sel] of [['top',G.dt,S.expT,S.selT],['bot',G.db,S.expB,S.selB]]){
+  const p=sel.p||16,cs=dd-p/2-ph,cmin=Math.max(CMIN[e],ph,10),cnom=cmin+(+S.dcdev||0),cbar=Math.max(p,CMIN[e])+(+S.dcdev||0);
+  r[k]={e,cs,cmin,cnom,cb:dd-p/2,cbar,ok:cs>=cnom-1e-6&&dd-p/2>=cbar-1e-6};
+ }return r;
+}
+function options(req,G,dd){
+ const span=G.bw-2*dd;
+ return BARS.filter(p=>p>=10).map(p=>{const n=Math.max(2,Math.ceil(req/A(p)-1e-9));const clr=span/(n-1)-p;return{p,n,As:n*A(p),fit:clr>=Math.max(p,25)}}).filter(o=>o.n<=12);
+}
+
+
+// ---------- 2-axial bending (fibre section) ----------
+function geomB(){
+ const d1=S.bd1*10;
+ if(S.bshape==='circ'){const D=S.D*10,R=D/2,n=Math.max(4,Math.round(S.bnc)),rs=R-d1,bars=[];
+  for(let i=0;i<n;i++){const a=Math.PI/2+2*Math.PI*i/n;bars.push([rs*Math.cos(a),rs*Math.sin(a)])}
+  const N=32,c=D/N,fib=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++){const y=-R+(i+.5)*c,z=-R+(j+.5)*c;if(y*y+z*z<=R*R)fib.push([y,z,c*c])}
+  const Ac=Math.PI*R*R,sm=fib.reduce((t,q)=>t+q[2],0);fib.forEach(q=>q[2]*=Ac/sm);
+  return{circ:true,D,b:D,h:D,R,rs,d1,n,bars,fib,Ac,type:'Circle (2-axial)'}}
+ const b=S.bb*10,h=S.bh*10,nb=Math.max(2,Math.round(S.bnb)),nh=Math.max(2,Math.round(S.bnh)),bars=[],yb=b/2-d1,zb=h/2-d1;
+ for(let i=0;i<nb;i++){const y=-yb+2*yb*i/(nb-1);bars.push([y,zb],[y,-zb])}
+ for(let j=1;j<nh-1;j++){const z=-zb+2*zb*j/(nh-1);bars.push([yb,z],[-yb,z])}
+ const k=28/Math.max(b,h),Ny=Math.max(8,Math.round(k*b)),Nz=Math.max(8,Math.round(k*h)),fib=[];
+ for(let i=0;i<Ny;i++)for(let j=0;j<Nz;j++)fib.push([-b/2+(i+.5)*b/Ny,-h/2+(j+.5)*h/Nz,b*h/Ny/Nz]);
+ return{circ:false,b,h,d1,nb,nh,n:bars.length,bars,fib,Ac:b*h,type:'Rectangle (2-axial)'};
+}
+const ext=(G,c,s)=>G.circ?G.R:Math.abs(G.b/2*c)+Math.abs(G.h/2*s);
+function intB(m,G,th,x,As){
+ const c=Math.cos(th),s=Math.sin(th),smax=ext(G,c,s),H=2*smax,cp=(1-m.ec2/m.ecu)*H,ab=As/G.n;
+ const e=(y,z)=>{const t=smax-(y*c+z*s);return x<=H?m.ecu*(x-t)/x:m.ec2*(x-t)/(x-cp)};
+ let N=0,My=0,Mz=0;
+ for(const q of G.fib){const ep=e(q[0],q[1]);if(ep<=0)continue;const F=(ep>=m.ec2?m.fcd:m.fcd*(1-(1-ep/m.ec2)**m.np))*q[2];N+=F;My+=F*q[1];Mz+=F*q[0]}
+ if(ab>0)for(const q of G.bars){const F=Math.max(-m.fyd,Math.min(m.fyd,Es*e(q[0],q[1])))*ab;N+=F;My+=F*q[1];Mz+=F*q[0]}
+ return{N,My,Mz,H,smax};
+}
+function eqB(m,G,th,As,Nc){const H=2*ext(G,Math.cos(th),Math.sin(th)),g=x=>intB(m,G,th,x,As).N-Nc,lo=1e-3*H,hi=60*H;
+ if(g(lo)>0||g(hi)<0)return null;const x=bisect(g,lo,hi,36);return{x,th,...intB(m,G,th,x,As)}}
+function resistB(m,G,N,My,Mz,As){
+ const Nc=-N*1e3,Ma=Math.hypot(My,Mz)*1e6;
+ if(Ma<1e3){const Nmax=intB(m,G,0,1e12,As).N,Nmin=-As*m.fyd;return{util:Nc>=0?Nc/Nmax:(As>0?Nc/Nmin:Infinity),axial:true,MRd:0}}
+ const psi=Math.atan2(My,Mz);let th=psi,r=null;
+ for(let i=0;i<24;i++){r=eqB(m,G,th,As,Nc);if(!r)return{util:Infinity,fail:true,MRd:0};let d=psi-Math.atan2(r.My,r.Mz);d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<2e-4)break;th+=d}
+ const MRd=Math.hypot(r.My,r.Mz);return{util:Ma/MRd,MRd:MRd/1e6,MRdy:r.My/1e6,MRdz:r.Mz/1e6,th:r.th,x:r.x,smax:r.smax,H:r.H};
+}
+function reqB(m,G,N,My,Mz){const u=As=>resistB(m,G,N,My,Mz,As).util,hi=.08*G.Ac;if(u(0)<=1)return 0;if(u(hi)>1)return Infinity;let lo=0,h2=hi;for(let i=0;i<18;i++){const md=(lo+h2)/2;if(u(md)>1)lo=md;else h2=md}return h2}
+function medB(G,cs){let My=cs.M||0,Mz=cs.Mz||0;const Nc=-cs.N,o={};
+ if(S.emin&&Nc>0){const ez=Math.max(G.h/30,20)/1000,ey=Math.max(G.b/30,20)/1000,ry=Math.abs(My)/(Nc*ez),rz=Math.abs(Mz)/(Nc*ey);o.ez=ez;o.ey=ey;
+  if(ry<1&&rz<1){if(ry>=rz){My=(My<0?-1:1)*Nc*ez;o.ax='y'}else{Mz=(Mz<0?-1:1)*Nc*ey;o.ax='z'}}}
+ return{My,Mz,...o}}
+function shearB(m,G,cs,As){
+ const scp=Math.min(-cs.N*1e3/G.Ac,.2*m.fcd);
+ const dir=(V0,bw,d,Asl)=>{const V=Math.abs(V0||0)*1e3,z=.9*d,k=Math.min(1+Math.sqrt(200/d),2),rl=Math.min(Asl/(bw*d),.02),vmin=.035*k**1.5*Math.sqrt(m.fck);
+  const vc=Math.max(.18/m.gc*k*Math.cbrt(100*rl*m.fck),vmin)+.15*scp,VRdc=Math.max(0,vc*bw*d),nu1=.6*(1-m.fck/250),Vmax=c=>bw*z*nu1*m.fcdv/(c+1/c);
+  let ct=S.strut==='45'?1:2.5;if(S.strut!=='45'&&V>Vmax(2.5)){const s2=2*V/(bw*z*nu1*m.fcdv);ct=s2>1?1:Math.min(2.5,Math.max(1,1/Math.tan(.5*Math.asin(s2))))}
+  const asw=V>VRdc?V/(z*m.fywd*ct):0,amin=.08*Math.sqrt(m.fck)/m.fywk*bw;
+  return{V:V/1e3,bw,d,k,rl,scp,vc,VRdc:VRdc/1e3,cot:ct,VRdmax:Vmax(ct)/1e3,ut:V/Math.max(Vmax(ct),1),asw,amin,req:Math.max(asw,amin)}};
+ if(G.circ){const d=.45*G.D+.64*G.rs;return{z:dir(cs.V,.9*G.D,d,As/2),y:dir(cs.Vy,.9*G.D,d,As/2)}}
+ return{z:dir(cs.V,G.b,G.h-G.d1,As*G.nb/G.n),y:dir(cs.Vy,G.h,G.b-G.d1,As*G.nh/G.n)};
+}
+function durB(m,G){const e=CMIN[S.expT]>=CMIN[S.expB]?S.expT:S.expB,p=S.selA.p||16,ph=+S.phs,dc=+S.dcdev||0;
+ const cs=G.d1-p/2-ph,cnom=Math.max(CMIN[e],ph,10)+dc,cbar=Math.max(p,CMIN[e])+dc;return{e,cs,cnom,cb:G.d1-p/2,cbar,ok:cs>=cnom-1e-6&&G.d1-p/2>=cbar-1e-6}}
+function detB(m,G){const p=S.selA.p||16,ph=+S.phs;
+ const clr=G.circ?[2*G.rs*Math.sin(Math.PI/G.n)-p]:[(G.b-2*G.d1)/(G.nb-1)-p,(G.h-2*G.d1)/(G.nh-1)-p];
+ return{p,clr:Math.min(...clr),creq:Math.max(p,25),phsMin:Math.max(6,p/4),scl:Math.min(20*p,Math.min(G.b,G.h),400),pmin:m.uk?12:8}}
+function calcB(){
+ const m=mat(),G=geomB(),p=+S.selA.p||0,AsSel=p?G.n*A(p):0,AsMax=.04*G.Ac;
+ const rows=S.cases.map(cs=>{const md=medB(G,cs),req=reqB(m,G,cs.N,md.My,md.Mz),Nc=Math.max(0,-cs.N*1e3),AsMin=Math.max(.1*Nc/m.fyd,.002*G.Ac);
+  const use=AsSel||(isFinite(req)?Math.max(req,AsMin):.08*G.Ac),rs=resistB(m,G,cs.N,md.My,md.Mz,use),sh=shearB(m,G,cs,use);
+  return{cs,md,req,AsMin,AsReq:Math.max(req,AsMin),rs,sh,util:rs.util}});
+ const env={AsReq:Math.max(...rows.map(r=>r.AsReq)),util:Math.max(...rows.map(r=>r.util)),aswZ:Math.max(...rows.map(r=>r.sh.z.req)),aswY:Math.max(...rows.map(r=>r.sh.y.req)),
+  vut:Math.max(...rows.map(r=>Math.max(r.sh.z.ut,r.sh.y.ut))),AsSel,AsMax,AsMin:Math.max(...rows.map(r=>r.AsMin))};
+ env.gov=rows.reduce((a,r,i)=>r.util>rows[a].util?i:a,0);
+ env.Nmax=intB(m,G,0,1e12,AsSel||(isFinite(env.AsReq)?env.AsReq:0)).N/1e3;
+ RES={m,G,rows,env,dur:durB(m,G),det:detB(m,G),biax:true};render();save();
+}
+function showB(){
+ const {G,rows,env,det}=RES,r=rows[S.cur];
+ $('optA').innerHTML='<option value="">As,tot =</option>'+[12,14,16,20,25,28,32,40].map(p=>{const As=G.n*A(p);return `<option value="${p}" ${+S.selA.p===p?'selected':''}>${G.n} Ø ${p} = ${f(As/100)}${As>=env.AsReq-.5?'':'  ✗'}</option>`}).join('');
+ const q=$('reqA');q.textContent=isFinite(env.AsReq)?`req ${f(env.AsReq/100)}`:'section too small';q.className='ro st '+(env.AsSel>=env.AsReq-.5?'good':'bad');
+ $('selA').textContent=f(env.AsSel/100);
+ const gv=rows[env.gov];$('govA').textContent=`governing: ${gv.cs.name} · ${G.circ?`${G.n} bars on circle`:`${G.nb} × ${G.nh} bars per side, n = ${G.n}`}${env.AsSel?'':' · select bar size'}`;
+ const ut=(id,v)=>{const e=$(id);e.textContent=v>9?'> 9.00':f(v,3);e.className='ro st '+(v<=1.0005?'good':'bad')};
+ ut('utA',env.util);ut('utVA',env.vut);
+ $('mmA').textContent=`${f(env.AsMin/100)} / ${f(env.AsMax/100)}`;$('rhoA').textContent=f(env.AsSel/G.Ac*100,2);
+ $('aswA').textContent=`${f(env.aswZ*10)} / ${f(env.aswY*10)}`;
+ $('lnkA').textContent=`Ø ≥ ${f(det.phsMin,0)}, s ≤ ${f(det.scl,0)}`;$('nrdA').textContent=f(env.Nmax,0);
+}
+function msgsB(){
+ const {m,G,rows,env,dur,det}=RES,L=[],R=[];
+ if(G.b<=0||G.h<=0)L.push(['ng','input: section dimensions must be positive']);
+ if(2*G.d1>=Math.min(G.b,G.h))L.push(['ng','input: d1 too large for the section']);
+ if(!L.length)L.push(['okc','input:\n  OK']);
+ if(!env.AsSel)R.push(['ng','  select bar size (As,tot)']);else if(env.AsSel<env.AsReq-.5)R.push(['ng',`  sel.As,tot < req ${f(env.AsReq/100)} cm²`]);
+ if(env.AsSel>env.AsMax)R.push(['ng',`  As > As,max = 0.04Ac (9.5.2(3))`]);
+ rows.forEach(r=>{const n=esc(r.cs.name);if(!isFinite(r.req))R.push(['ng',`  ${n}: section too small even with 8 %`]);
+  if(r.util>1.0005)R.push(['ng',`  ${n}: MEd/MRd = ${r.util>9?'>9':f(r.util)}`]);
+  if(Math.max(r.sh.z.ut,r.sh.y.ut)>1.0005)R.push(['ng',`  ${n}: strut crushing`]);});
+ if(env.AsSel&&det.p<det.pmin)R.push(['ng',`  bar Ø ${det.p} < Ø min ${det.pmin} (9.5.2(1))`]);
+ if(env.AsSel&&det.clr<det.creq)R.push(['ng',`  clear bar spacing ${f(det.clr,0)} < ${f(det.creq,0)} mm (8.2)`]);
+ if(+S.phs<det.phsMin)R.push(['ng',`  link Ø ${S.phs} < ${f(det.phsMin,0)} (9.5.3(1))`]);
+ if(!dur.ok)R.push(['ng',`  cover ${f(dur.cs,0)} < cnom ${f(dur.cnom,0)} mm (${dur.e})`]);
+ L.push(R.length?['ng','results:']:['okc','results:\n  OK']);return L.concat(R);
+}
+function drawB(){
+ const {G,rows,m,env}=RES,r=rows[S.cur],svg=$('fig'),ink='var(--ink)',dim='var(--dim)',inter=S.gview==='strain';
+ const sc=Math.min((inter?250:320)/G.b,(inter?300:360)/G.h),cx=inter?250:470,cy=inter?300:350;
+ const X=y=>cx+y*sc,Y=z=>cy-z*sc;MAP={biax:true,cx,cy,sc};
+ const p=S.selA.p||16,ph=+S.phs,As=env.AsSel||(isFinite(env.AsReq)?env.AsReq:0);
+ let o=`<defs><clipPath id="cp">${G.circ?`<circle cx="${cx}" cy="${cy}" r="${G.R*sc}"/>`:`<rect x="${X(-G.b/2)}" y="${Y(G.h/2)}" width="${G.b*sc}" height="${G.h*sc}"/>`}</clipPath><pattern id="hat" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="${dim}" stroke-width="1.2" opacity=".55"/></pattern></defs>`;
+ if(inter&&r.rs&&!r.rs.fail&&!r.rs.axial){const c=Math.cos(r.rs.th),s=Math.sin(r.rs.th),d0=r.rs.smax-r.rs.x,L=4*Math.max(G.b,G.h),P=[d0*c,d0*s],u=[-s,c];
+  const a=[P[0]+L*u[0],P[1]+L*u[1]],b=[P[0]-L*u[0],P[1]-L*u[1]],a2=[a[0]+L*c,a[1]+L*s],b2=[b[0]+L*c,b[1]+L*s];
+  o+=`<polygon clip-path="url(#cp)" points="${[a,a2,b2,b].map(q=>X(q[0])+','+Y(q[1])).join(' ')}" fill="url(#hat)"/><line clip-path="url(#cp)" x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="#ff4f00" stroke-width="2" stroke-dasharray="10 6"/>`}
+ o+=G.circ?`<circle cx="${cx}" cy="${cy}" r="${G.R*sc}" fill="none" stroke="${ink}" stroke-width="2.4"/>`:`<rect x="${X(-G.b/2)}" y="${Y(G.h/2)}" width="${G.b*sc}" height="${G.h*sc}" fill="none" stroke="${ink}" stroke-width="2.4"/>`;
+ const so=G.d1-p/2-ph/2,secOnly=S.gview==='sec';
+ if(!secOnly){o+=G.circ?`<circle cx="${cx}" cy="${cy}" r="${(G.R-so)*sc}" fill="none" stroke="${ink}" stroke-width="${Math.max(1.4,ph*sc)}"/>`:`<rect x="${X(-G.b/2+so)}" y="${Y(G.h/2-so)}" width="${(G.b-2*so)*sc}" height="${(G.h-2*so)*sc}" rx="${Math.max(4,3*ph*sc)}" fill="none" stroke="${ink}" stroke-width="${Math.max(1.4,ph*sc)}"/>`;
+ for(const q of G.bars)o+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="${Math.max(3,p/2*sc)}" fill="${ink}"/>`;}
+ o+=`<g stroke="${ink}" stroke-width="1.2"><line x1="${cx}" y1="${cy}" x2="${cx+46}" y2="${cy}"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-46}"/><path d="M${cx+46} ${cy}l-9 -4v8zM${cx} ${cy-46}l-4 9h8z" fill="${ink}"/></g><text x="${cx+50}" y="${cy+8}" font-size="22" fill="${ink}">y</text><text x="${cx+6}" y="${cy-50}" font-size="22" fill="${ink}">z</text>`;
+ if(!inter){
+  const e=RES.dur.e;o+=`<text x="${cx}" y="${Y(G.h/2)-78}" font-size="34" text-anchor="middle" fill="${ink}">${esc(e)}</text>`;
+  if(G.circ){o+=dimH(Y(G.R)-30,X(-G.R),X(G.R),'Ø '+cm(G.D),[[X(-G.R),cy],[X(G.R),cy]],dim)}
+  else{o+=dimH(Y(G.h/2)-30,X(-G.b/2),X(G.b/2),cm(G.b),[[X(-G.b/2),Y(G.h/2)],[X(G.b/2),Y(G.h/2)]],dim);
+   o+=dimV(X(-G.b/2)-60,Y(G.h/2),Y(-G.h/2),cm(G.h),[[X(-G.b/2),Y(G.h/2)],[X(-G.b/2),Y(-G.h/2)]],dim);
+   o+=dimV(X(G.b/2)+50,Y(G.h/2),Y(G.h/2-G.d1),cm(G.d1),[[X(G.b/2),Y(G.h/2)],[X(G.b/2-G.d1),Y(G.h/2-G.d1)]],dim)}
+  const lx=X(G.b/2)+110,b0=G.bars[0];
+  if(secOnly){o+=`<text x="${lx}" y="${cy}" font-size="24" fill="${ink}">A<tspan font-size="16" dy="5">c</tspan><tspan dy="-5"> = ${f(G.Ac/100,0)} cm²</tspan></text>`+(G.circ?'':`<text x="${lx}" y="${cy+34}" font-size="22" fill="${dim}">${G.n} bars, d1 = ${cm(G.d1)}</text>`)}
+  else o+=`<line x1="${X(b0[0])}" y1="${Y(b0[1])}" x2="${lx-6}" y2="${Y(G.h/2)+30}" stroke="${ink}"/><text x="${lx}" y="${Y(G.h/2)+38}" font-size="26" fill="${ink}">${G.n} Ø ${S.selA.p||'–'}</text><text x="${lx}" y="${cy+60}" font-size="24" fill="${ink}">Ø${ph} links</text>`;
+  if(G.circ&&!secOnly)o+=`<text x="${lx}" y="${cy+96}" font-size="22" fill="${dim}">d1 = ${cm(G.d1)}</text>`;
+ }else{
+  const cs=r.cs,md=r.md,pts=[];for(let i=0;i<48;i++){const q=eqB(m,G,i*Math.PI/24,As,-cs.N*1e3);if(q)pts.push([q.Mz/1e6,q.My/1e6])}
+  const ox=740,oy=300,Mmax=Math.max(1,...pts.map(q=>Math.hypot(q[0],q[1])),Math.hypot(md.My,md.Mz))*1.12,k=200/Mmax,PX=v=>ox+v*k,PY=v=>oy-v*k;
+  o+=`<g stroke="var(--mute)" stroke-width="1"><line x1="${ox-215}" x2="${ox+215}" y1="${oy}" y2="${oy}"/><line x1="${ox}" x2="${ox}" y1="${oy-215}" y2="${oy+215}"/></g><text x="${ox+220}" y="${oy+8}" font-size="22" fill="${ink}">Mz</text><text x="${ox+6}" y="${oy-220}" font-size="22" fill="${ink}">My</text>`;
+  if(pts.length>2)o+=`<polygon points="${pts.map(q=>PX(q[0])+','+PY(q[1])).join(' ')}" fill="${dim}" fill-opacity=".12" stroke="${dim}" stroke-width="2"/>`;
+  o+=`<line x1="${ox}" y1="${oy}" x2="${PX(md.Mz)}" y2="${PY(md.My)}" stroke="#ff4f00" stroke-width="1.5"/><circle cx="${PX(md.Mz)}" cy="${PY(md.My)}" r="6" fill="#ff4f00"/>`;
+  o+=`<text x="60" y="${oy+272}" font-size="22" fill="${ink}">${esc(cs.name)}: NEd = ${f(cs.N,0)} kN · MEd,y = ${f(md.My,1)} kNm · MEd,z = ${f(md.Mz,1)} kNm</text><text x="60" y="${oy+302}" font-size="22" fill="${r.util<=1.0005?ink:'var(--bad)'}">MRd = ${r.rs.MRd?f(r.rs.MRd,1):'–'} kNm along MEd · MEd/MRd = ${r.util>9?'>9':f(r.util,3)}</text>`;
+  if(r.rs&&!r.rs.fail&&!r.rs.axial)o+=`<text x="${cx-G.b/2*sc}" y="${cy+G.h/2*sc+50}" font-size="22" fill="#ff4f00">neutral axis, x = ${cm(r.rs.x)} cm</text>`;
+ }
+ svg.innerHTML=o;const z=S.zoom||1,vw=1000/z,vh=720/z;svg.setAttribute('viewBox',`${500-vw/2} ${360-vh/2} ${vw} ${vh}`);
+}
+function reportB(){
+ const {m,G,rows,env,dur,det}=RES,r=rows[S.cur],O=S.out,cs=r.cs,md=r.md,rs=r.rs;
+ const tr=(s,d,v,un,ref)=>`<tr><td>${s}</td><td>${d}</td><td class="v">${v}</td><td class="u">${un||''}</td><td class="r">${ref||''}</td></tr>`;
+ const blk=(t,ref,rs)=>`<h3>${t}<em>${ref}</em></h3><table>${rs.join('')}</table>`,tk=ok=>ok?'<span class="ok">OK</span>':'<span class="ng">not OK</span>';
+ const cls=CLS.find(q=>q[0]===+S.fck)||[S.fck,''];
+ let h=`<h2>${esc(S.pname||'RC section design')}</h2><div style="color:var(--mute)">${esc(S.pelem||'')} · ${S.code==='uk'?'BS EN 1992-1-1 + UK NA':'EN 1992-1-1, recommended values'} · 2-axial bending · detailed output for ${esc(cs.name)}</div>${S.prem?`<p>${esc(S.prem)}</p>`:''}`;
+ h+=blk('Materials and section','Table 3.1, 3.1.7',[tr('Concrete',`C${cls[0]}/${cls[1]}, f<sub>cd</sub> = α<sub>cc</sub>f<sub>ck</sub>/γ<sub>c</sub>; parabola-rectangle n = ${f(m.np)}, ε<sub>c2</sub> = ${f(m.ec2*1000)}‰, ε<sub>cu2</sub> = ${f(m.ecu*1000)}‰`,f(m.fcd),'MPa','3.1.7'),
+  tr('Steel',`${S.grade==='user'?'user':S.grade}, f<sub>yd</sub>; links f<sub>ywd</sub>`,`${f(m.fyd,1)} / ${f(m.fywd,1)}`,'MPa','3.2.7'),
+  tr('Section',G.circ?`circle, D; ${G.n} bars on r<sub>s</sub> = ${cm(G.rs)} cm`:`rectangle b × h; ${G.nb} × ${G.nh} bars per side`,G.circ?cm(G.D):`${cm(G.b)} × ${cm(G.h)}`,'cm'),
+  tr('A<sub>c</sub>, d<sub>1</sub>','',`${f(G.Ac/100,0)} cm², ${cm(G.d1)} cm`,''),tr('Fibres',`${G.fib.length} concrete fibres + ${G.n} bars, strain limits 6.1(5) (pivots A/C)`,'','')]);
+ if(O.dur)h+=blk('Durability','4.4.1, Table 4.4N',[tr('Cover',`${dur.e}: c<sub>nom</sub> = c<sub>min</sub> + Δc<sub>dev</sub>, to Ø${S.phs} link`,`${f(dur.cs,0)} ≥ ${f(dur.cnom,0)}`,'mm',tk(dur.ok)),tr('Cover to bar','≥ max(Ø, c<sub>min,dur</sub>) + Δc<sub>dev</sub>',`${f(dur.cb,0)} ≥ ${f(dur.cbar,0)}`,'mm')]);
+ if(O.bend){h+=blk('2-axial bending with axial force','6.1, fibre integration',[
+  tr('N<sub>Ed</sub>','tension positive',f(cs.N,1),'kN'),tr('M<sub>Ed,y</sub>, M<sub>Ed,z</sub>','as entered',`${f(cs.M||0,1)} / ${f(cs.Mz||0,1)}`,'kNm'),
+  (md.ax?tr('e<sub>0</sub>',`max(h/30, 20 mm) applied about ${md.ax}: e<sub>0,z</sub> = ${f(md.ez*1000,0)}, e<sub>0,y</sub> = ${f(md.ey*1000,0)} mm`,`${f(md.My,1)} / ${f(md.Mz,1)}`,'kNm','6.1(4)'):''),
+  tr('A<sub>s,req</sub>','smallest A<sub>s,tot</sub> with M<sub>Ed</sub> inside the surface at N<sub>Ed</sub>',isFinite(r.req)?f(r.req/100):'> 8 %','cm²'),
+  (O.minas?tr('A<sub>s,min</sub>','max(0.10 N<sub>Ed</sub>/f<sub>yd</sub>, 0.002 A<sub>c</sub>)',f(r.AsMin/100),'cm²','9.5.2(2)'):''),
+  tr('A<sub>s,max</sub>','0.04 A<sub>c</sub>',f(env.AsMax/100),'cm²','9.5.2(3)'),
+  tr('Selected',`${G.n} Ø ${S.selA.p||'–'}`,f(env.AsSel/100),'cm²',tk(env.AsSel>=r.AsReq-.5&&env.AsSel<=env.AsMax)),
+  (rs.axial?tr('N<sub>Rd</sub>','axial only',f(env.Nmax,0),'kN'):tr('Neutral axis',`angle of compression direction θ, depth x`,rs.fail?'–':`${f(rs.th*180/Math.PI,1)}°, ${cm(rs.x)} cm`,'')),
+  (rs.axial?'':tr('M<sub>Rd,y</sub>, M<sub>Rd,z</sub>','resistance along the M<sub>Ed</sub> direction',rs.fail?'–':`${f(rs.MRdy,1)} / ${f(rs.MRdz,1)}`,'kNm')),
+  tr('Utilisation',rs.axial?'N<sub>Ed</sub>/N<sub>Rd</sub>':'|M<sub>Ed</sub>|/|M<sub>Rd</sub>| at N<sub>Ed</sub>',r.util>9?'>9':f(r.util,3),'',tk(r.util<=1.0005)),
+  tr('N<sub>Rd,max</sub>','uniform ε<sub>c2</sub>',f(env.Nmax,0),'kN')]);}
+ if(O.shear){const sz=r.sh.z,sy=r.sh.y;h+=blk('Shear in both directions','6.2'+(G.circ?', circular b<sub>w</sub> = 0.9D, d = 0.45D + 0.64r<sub>s</sub>':''),[
+  tr('V<sub>Ed,z</sub>, V<sub>Ed,y</sub>','',`${f(sz.V,1)} / ${f(sy.V,1)}`,'kN'),tr('σ<sub>cp</sub>','N<sub>Ed</sub>/A<sub>c</sub> ≤ 0.2f<sub>cd</sub>',f(sz.scp),'MPa'),
+  tr('V<sub>Rd,c</sub>',`z: b<sub>w</sub> ${cm(sz.bw)}, d ${cm(sz.d)}; y: b<sub>w</sub> ${cm(sy.bw)}, d ${cm(sy.d)} cm`,`${f(sz.VRdc,1)} / ${f(sy.VRdc,1)}`,'kN','(6.2)'),
+  tr('V<sub>Rd,max</sub>',`cot θ = ${f(sz.cot)} / ${f(sy.cot)}`,`${f(sz.VRdmax,1)} / ${f(sy.VRdmax,1)}`,'kN',tk(sz.ut<=1&&sy.ut<=1)),
+  tr('a<sub>sw</sub>','required incl. minimum, z / y direction',`${f(sz.req*10)} / ${f(sy.req*10)}`,'cm²/m','(6.8), (9.5N)')]);
+  h+=blk('Column detailing','9.5.2, 9.5.3, 8.2',[tr('Bar Ø','≥ Ø<sub>min</sub>',`${det.p} ≥ ${det.pmin}`,'mm',tk(det.p>=det.pmin)),tr('Clear spacing','≥ max(Ø, d<sub>g</sub>+5, 20)',`${f(det.clr,0)} ≥ ${f(det.creq,0)}`,'mm',tk(det.clr>=det.creq)),
+   tr('Link Ø','≥ max(6, Ø/4)',`${S.phs} ≥ ${f(det.phsMin,0)}`,'mm',tk(+S.phs>=det.phsMin)),tr('s<sub>cl,max</sub>','min(20Ø, b<sub>min</sub>, 400), recommended; ×0.6 near beams/slabs and laps',f(det.scl,0),'mm','9.5.3(3)')]);}
+ if(O.cases)h+=`<h3>Load case summary<em>all cases</em></h3><div class="scroll"><table><tr><td><b>Case</b></td><td class="v">N</td><td class="v">M<sub>y</sub></td><td class="v">M<sub>z</sub></td><td class="v">V<sub>z</sub></td><td class="v">V<sub>y</sub></td><td class="v">A<sub>s,req</sub></td><td class="v">M/M<sub>Rd</sub></td></tr>`+rows.map(x=>`<tr><td>${esc(x.cs.name)}</td><td class="v">${f(x.cs.N,0)}</td><td class="v">${f(x.md.My,1)}</td><td class="v">${f(x.md.Mz,1)}</td><td class="v">${f(x.cs.V||0,0)}</td><td class="v">${f(x.cs.Vy||0,0)}</td><td class="v">${isFinite(x.AsReq)?f(x.AsReq/100):'–'}</td><td class="v ${x.util>1.0005?'ng':''}">${x.util>9?'>9':f(x.util,3)}</td></tr>`).join('')+`</table></div>`;
+ h+=`<p style="color:var(--mute);font-size:12px">Section design only: N<sub>Ed</sub> and M<sub>Ed</sub> must already include imperfections and second-order effects (5.8). Not covered: SLS crack width and stresses for 2-axial sections.</p>`;
+ $('report').innerHTML=h;
+}
+function tableB(){
+ const {rows}=RES;
+ $('ltab').innerHTML=`<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap"><button class="btn" type="button" data-cmd="addcase">Add load case</button><button class="btn" type="button" data-cmd="delcase">Delete current</button><button class="btn" type="button" data-cmd="screen">Close table</button></div>
+ <div class="scroll"><table><tr><th>Name</th><th>N<sub>x</sub> kN</th><th>M<sub>y</sub> kNm</th><th>M<sub>z</sub> kNm</th><th>V<sub>z</sub> kN</th><th>V<sub>y</sub> kN</th><th>A<sub>s,req</sub> cm²</th><th>M/M<sub>Rd</sub></th><th>a<sub>sw,z/y</sub> cm²/m</th></tr>`+
+ S.cases.map((c,i)=>`<tr class="${i===S.cur?'cur':''}" data-i="${i}"><td><input data-tc="name" value="${esc(c.name)}" style="text-align:left" aria-label="Name"></td>${['N','M','Mz','V','Vy'].map(k=>`<td><input type="number" data-tc="${k}" value="${c[k]??0}" aria-label="${k}"></td>`).join('')}<td>${isFinite(rows[i].AsReq)?f(rows[i].AsReq/100):'–'}</td><td class="${rows[i].util>1.0005?'ng':''}">${rows[i].util>9?'>9':f(rows[i].util,3)}</td><td>${f(rows[i].sh.z.req*10)} / ${f(rows[i].sh.y.req*10)}</td></tr>`).join('')+`</table></div>`;
+}
+function modeUI(){const B=S.mode==='biax',C=S.bshape==='circ';
+ $('secB').classList.toggle('hide',!B);$('secU').classList.toggle('hide',B);$('reB').classList.toggle('hide',!B);$('reU').classList.toggle('hide',B);
+ document.querySelectorAll('.bR').forEach(e=>e.classList.toggle('hide',C));document.querySelectorAll('.bC').forEach(e=>e.classList.toggle('hide',!C));
+ $('res').classList.toggle('hide',B);$('res2').classList.toggle('hide',!B);
+ for(const id of['cVy','cMz'])$(id).disabled=!B;for(const id of['cT','cNq','cMq'])$(id).disabled=B;
+ $('method').disabled=B;$('method').title=B?'2-axial always uses the parabola-rectangle diagram':'';
+ for(const id of['limx','delta','zUser','zd'])$(id).disabled=B||(id==='zd'&&!S.zUser);
+ $('gview').options[2].text=B?'Interaction My–Mz / N.A.':'Strains / stresses (ULS)';
+ $('signs').innerHTML=B?'N tension +; M<sub>y</sub> + compresses +z (top), M<sub>z</sub> + compresses +y (right)':'N tension +, M<sub>y</sub> + = bottom in tension';
+ const k=B?(C?'C':'B'):S.ushape;document.querySelectorAll('.tree [data-shape]').forEach(x=>x.classList.toggle('cur',x.dataset.shape===k));}
+function setMode(md){if(S.mode===md)return;S['cases_'+S.mode]=S.cases;S['cur_'+S.mode]=S.cur;S.cases=S['cases_'+md]||clone(DEF['cases_'+md]);S.cur=Math.min(S['cur_'+md]||0,S.cases.length-1);S.mode=md}
+
+// ---------- PDF export ----------
+let dl=null;try{window.claude?.use?.('downloads').then(x=>dl=x,()=>{})}catch(e){}
+// standalone (outside Claude): save through a normal browser download
+if(!window.claude?.use)dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:/\.pdf$/i.test(filename)?'application/pdf':'application/json'});const u=URL.createObjectURL(b),k=document.createElement('a');k.href=u;k.download=filename;document.body.appendChild(k);k.click();k.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+const loadJs=src=>new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>no(new Error('Could not load '+src));document.head.appendChild(t)});
+const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'];
+function svgPng(svgEl,w,h){return new Promise((ok,no)=>{
+ let t=new XMLSerializer().serializeToString(svgEl).replace(/var\(--ink\)/g,'#000').replace(/var\(--dim\)/g,'#36447a').replace(/var\(--bad\)/g,'#c50f1f').replace(/var\(--mute\)/g,'#777').replace(/var\(--win\)/g,'#fff');
+ t=t.replace('<svg ',`<svg width="${w}" height="${h}" `).replace(/<defs>/,'<defs><style>text{font-family:Consolas,"Lucida Console","Courier New",monospace}</style>');
+ t=t.replace(/ class="hide"/,'');
+ const srcs=['data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t)];let blob=null;
+ const tryLoad=()=>{const src=srcs.shift();if(!src){no(new Error('drawing render failed'));return}const img=new Image();
+  img.onload=()=>{try{const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);if(blob)URL.revokeObjectURL(blob);ok(c.toDataURL('image/jpeg',.9))}catch(e){tryLoad()}};
+  img.onerror=()=>{if(!blob&&!srcs.length){blob=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'}));srcs.push(blob)}tryLoad()};img.src=src};
+ tryLoad()})}
+const GVIEWS=B=>[['sec','Cross section'],['reinf','Reinforcement'],['strain',B?'Interaction My–Mz and neutral axis (ULS)':'Strains and stress block (ULS)']];
+async function captureViews(B){
+ const keep={gview:S.gview,zoom:S.zoom},out=[];S.zoom=1;
+ try{for(const [g,t] of GVIEWS(B)){S.gview=g;(B?drawB:draw)();try{out.push({t,img:await svgPng($('fig'),1000,720)})}catch(e){out.push({t,err:true})}}}
+ finally{S.gview=keep.gview;S.zoom=keep.zoom;(B?drawB:draw)()}
+ return out;
+}
+async function exportPDF(){
+ const st=$('stat');st.textContent='Preparing PDF…';
+ try{
+  if(!window.jspdf)await loadJs(window.__libs?.[0]||LIBS[0]);if(!window.html2canvas)await loadJs(window.__libs?.[1]||LIBS[1]);
+  const B=S.mode==='biax',was=S.view;
+  const figs=S.out.graphics?await captureViews(B):[];
+  (B?reportB:report)();
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;left:-12000px;top:0;width:760px;background:#fff;color:#000;font:12.5px/1.4 "Segoe UI",Tahoma,Arial,sans-serif;padding:0';
+  box.innerHTML=`<style>.pb h2{font-size:19px;margin:0 0 3px}.pb h3{font-size:14px;margin:6px 0 3px;border-bottom:1px solid #000;padding-bottom:2px;display:flex;justify-content:space-between}.pb h3 em{font-style:normal;font-weight:400;color:#666;font-size:12px}.pb table{width:100%;border-collapse:collapse}.pb td{padding:2px 5px;border-bottom:1px solid #ddd;vertical-align:top}.pb td:first-child{width:7.5em;padding-left:0}.pb td.v{text-align:right;white-space:nowrap;font-weight:600}.pb td.u{width:4.5em;color:#666}.pb td.r{width:7em;text-align:right;color:#666}.pb .ok{color:#107c10;font-weight:600}.pb .ng{color:#c50f1f;font-weight:600}.pb [style*="var(--mute)"]{color:#666!important}</style>`;
+  const src=$('report'),parts=[];let cur_=null;
+  for(const n of [...src.childNodes]){if(n.nodeName==='H3'||!cur_){cur_=document.createElement('div');cur_.className='pb';parts.push(cur_)}cur_.appendChild(n.cloneNode(true))}
+  parts.forEach(p=>box.appendChild(p));document.body.appendChild(box);
+  const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'}),M=14,W=210-2*M,PH=297-M-12;let y=M;
+  const date=new Date().toLocaleDateString('en-GB');
+  for(let i=0;i<parts.length;i++){
+   const cv=await window.html2canvas(parts[i],{scale:2,backgroundColor:'#fff',logging:false});const hh=cv.height/cv.width*W;
+   if(y+hh>PH&&y>M){pdf.addPage();y=M}
+   pdf.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',M,y,W,hh);y+=hh+3;
+   if(i===0&&figs.length){
+    if(y+12>PH){pdf.addPage();y=M}
+    pdf.setFontSize(10.5);pdf.setTextColor(0);pdf.setFont('helvetica','bold');pdf.text('Graphics',M,y+4);pdf.setDrawColor(0);pdf.setLineWidth(.25);pdf.line(M,y+5.5,M+W,y+5.5);y+=9;
+    const fw=W*0.78,fh=fw*0.72;
+    for(const fg of figs){if(y+fh+7>PH){pdf.addPage();y=M}
+     pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.setTextColor(80);pdf.text(`${fg.t} — ${cur().name}`,M,y+3.5);y+=5;
+     if(fg.img){pdf.setDrawColor(190);pdf.rect(M+(W-fw)/2,y,fw,fh);pdf.addImage(fg.img,'JPEG',M+(W-fw)/2,y,fw,fh)}else{pdf.setTextColor(197,15,31);pdf.text('Drawing could not be rendered in this browser.',M,y+6)}
+     y+=fh+5}
+    pdf.addPage();y=M}
+  }
+  box.remove();if(was!=='preview')render();
+  const n=pdf.getNumberOfPages();for(let i=1;i<=n;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.setTextColor(110);pdf.text(`${S.pname||'RC section design'} · ${S.pelem||''} · EC2 section design · ${date}`,M,297-7);pdf.text(`Page ${i} of ${n}`,210-M,297-7,{align:'right'})}
+  const buf=pdf.output('arraybuffer'),name=((S.pelem||S.pname||'RC section')+' EC2').replace(/[^\w\- ]+/g,'').trim()+'.pdf';
+  if(window.__pdfTest){window.__pdfTest(buf);st.textContent='PDF ready';return}
+  if(!dl){st.textContent='PDF export needs the download permission — not available in this view';return}
+  await dl.save({filename:name,data:buf});st.textContent='PDF saved: '+name;
+ }catch(e){st.textContent=e&&e.code==='declined'?'PDF export cancelled':'PDF export failed: '+(e&&(e.message||e.code)||e)}
+}
+
+// ---------- state & UI ----------
+const cur=()=>S.cases[S.cur];
+$('fck').innerHTML=CLS.map(c=>`<option value="${c[0]}">C${c[0]}/${c[1]}</option>`).join('');
+for(const id of['expT','expB'])$(id).innerHTML=EXP.map(e=>`<option>${e}</option>`).join('');
+$('phs').innerHTML=[6,8,10,12,14,16].map(p=>`<option>${p}</option>`).join('');
+$('outset').innerHTML=OUT.map(([k,l])=>`<li><label class="it"><input type="checkbox" data-o="${k}">${l}</label></li>`).join('');
+
+function fill(){
+ document.querySelectorAll('[data-k]').forEach(e=>{const v=S[e.dataset.k];if(e.type==='checkbox')e.checked=!!v;else e.value=v??''});
+ document.querySelectorAll('[data-c]').forEach(e=>e.value=cur()[e.dataset.c]??0);
+ document.querySelectorAll('[data-o]').forEach(e=>e.checked=!!S.out[e.dataset.o]);
+ $('selB').value=(+S.selB.As).toFixed(2);$('selT').value=(+S.selT.As).toFixed(2);
+}
+function readEl(e){
+ if(e.dataset.k){const k=e.dataset.k;S[k]=e.type==='checkbox'?e.checked:(e.type==='number'?(parseFloat(e.value)||0):e.value)}
+ else if(e.dataset.c){cur()[e.dataset.c]=parseFloat(e.value)||0}
+ else if(e.dataset.o){S.out[e.dataset.o]=e.checked}
+ else if(e.id==='selB'||e.id==='selT'){const s=e.id==='selB'?S.selB:S.selT;s.As=parseFloat(e.value)||0;s.n=s.p?Math.max(1,Math.round(s.As*100/A(s.p))):0}
+}
+let tmr=0;const calcSoon=()=>{clearTimeout(tmr);tmr=setTimeout(calc,S.mode==='biax'?120:0)};
+document.addEventListener('input',e=>{if(e.target.closest('#body,.tool,.modal')&&!e.target.matches('#optB,#optT,#optA,#ltab input')){readEl(e.target);calcSoon()}});
+document.addEventListener('change',e=>{if(e.target.matches('select[data-k],input[type=checkbox]')){readEl(e.target);calc()}});
+$('optA').addEventListener('change',e=>{S.selA={p:+e.target.value||0};calc()});
+$('inp').addEventListener('submit',e=>e.preventDefault());
+for(const [o,key,sel] of [['optB','selB','selB'],['optT','selT','selT']])$(o).addEventListener('change',e=>{const v=e.target.value;if(!v)return;const [n,p]=v.split('x').map(Number);S[key]={n,p,As:n*A(p)/100};$(sel).value=S[key].As.toFixed(2);calc()});
+
+let RES=null;
+function calc(){
+ if(S.mode==='biax')return calcB();
+ const m=mat(),G=geom();
+ const AsB=S.selB.As*100,AsT=S.selT.As*100;
+ const rows=S.cases.map(cs=>{const u=uls(m,G,cs);const useB=AsB>0?AsB:u.Asb,useT=AsT>0?AsT:u.Ast;
+  const cap=capacity(m,G,cs,useB,useT);const sh=shear(m,G,cs,cs.M>=0?useB:useT,cap.d||u.d);const sv=sls(m,G,cs,useB,useT,S.selB,S.selT);
+  return{cs,u,cap,sh,sv,utM:cs.M===0&&cs.N===0?0:(cap.fail?Infinity:Math.abs(cs.M)/cap.MRd)}});
+ const env={Asb:Math.max(...rows.map(r=>r.u.Asb)),Ast:Math.max(...rows.map(r=>r.u.Ast)),asw:Math.max(...rows.map(r=>r.sh.aswTot)),asl:Math.max(...rows.map(r=>r.sh.AslT)),
+  utM:Math.max(...rows.map(r=>r.utM)),inter:Math.max(...rows.map(r=>r.sh.inter)),wk:Math.max(0,...rows.map(r=>r.sv&&!r.sv.fail?r.sv.wk:0))};
+ env.gov=rows.reduce((a,r,i)=>r.utM>rows[a].utM?i:a,0);
+ RES={m,G,rows,env,dur:durab(m,G)};
+ render();save();
+}
+
+function msgs(){
+ const {m,G,rows,env,dur}=RES,L=[];
+ if(G.h<=0||G.bw<=0)L.push(['ng','input: section dimensions must be positive']);
+ if(G.dt+G.db>=G.h)L.push(['ng','input: dt + dbot must be less than h']);
+ if(+S.delta<m.dmin)L.push(['ng',`input: δ raised to ${m.dmin} for class ${m.cls} steel (5.5(4))`]);
+ if(S.grade==='user'&&(m.fyk<400||m.fyk>600))L.push(['ng',`input: fyk = ${m.fyk} MPa outside 400–600 (3.2.2(3))`]);
+ if(S.sgrade==='user'&&(m.fywk<400||m.fywk>600))L.push(['ng',`input: fywk = ${m.fywk} MPa outside 400–600 (3.2.2(3))`]);
+ if(!L.length)L.push(['okc','input:\n  OK']);
+ const R=[];
+ if(!S.selB.As&&env.Asb>0)R.push(['ng','  select bottom reinforcement']);
+ if(!S.selT.As&&env.Ast>0)R.push(['ng','  select top reinforcement']);
+ if(S.selB.As*100<env.Asb-0.5)R.push(['ng',`  sel.Asb < req ${f(env.Asb/100)} cm²`]);
+ if(S.selT.As*100<env.Ast-0.5)R.push(['ng',`  sel.Ast < req ${f(env.Ast/100)} cm²`]);
+ rows.forEach(r=>{const n=esc(r.cs.name);
+  if(r.utM>1.0005)R.push(['ng',`  ${n}: MEd/MRd = ${r.utM>9?'>9':f(r.utM)}`]);
+  if(r.u.mode==='compression steel not effective')R.push(['ng',`  ${n}: compression steel not effective`]);
+  if(r.cap.x/r.cap.d>r.u.xi+1e-3&&r.cs.M!==0)R.push(['ng',`  ${n}: x/d = ${f(r.cap.x/r.cap.d,3)} > ${f(r.u.xi,3)}`]);
+  if(r.sh.inter>1.0005)R.push(['ng',`  ${n}: strut crushing (V/T interaction ${f(r.sh.inter)})`]);
+  if(r.u.compMember)R.push(['ng',`  ${n}: compression governs — use column design`]);
+  if(r.sv&&r.sv.fail)R.push(['ng',`  ${n}: SLS section fully in tension`]);
+  if(r.sv&&!r.sv.fail){if(r.sv.wk>r.sv.wmax+1e-4)R.push(['ng',`  ${n}: wk = ${f(r.sv.wk,3)} > ${r.sv.wmax} mm`]);
+   if(r.sv.sc>.45*m.fck)R.push(['ng',`  ${n}: σc = ${f(r.sv.sc,1)} > 0.45fck`]);if(r.sv.ss>.8*m.fyk)R.push(['ng',`  ${n}: σs = ${f(r.sv.ss,0)} > 0.8fyk`])}});
+ for(const k of['top','bot'])if(!dur[k].ok)R.push(['ng',`  cover ${k}: c = ${f(dur[k].cs,0)} < cnom ${f(dur[k].cnom,0)} mm (${dur[k].e})`]);
+ L.push(R.length?['ng','results:']:['okc','results:\n  OK']);
+ return L.concat(R);
+}
+
+function render(){
+ const {m,G,rows,env}=RES,r=rows[S.cur],B=S.mode==='biax';modeUI();
+ $('body').classList.toggle('noside',!S.side);$('body').classList.toggle('isclosed',!!S.closed);
+ $('fname').textContent=S.closed?'':`${S.fileName?S.fileName+'.json':'Untitled'}${isDirty()?' *':''}`;
+ $('ulong').classList.toggle('hide',S.grade!=='user');$('ustir').classList.toggle('hide',S.sgrade!=='user');
+ $('gam').textContent=`γc=${f(m.gc)}  γs=${f(m.gs)}`;$('gam').title=`αcc = ${f(m.ac)}`;
+ $('wkT').textContent=`top: ${S.expT} wk ≤ ${m.wmax(S.expT).toFixed(2)} mm`;
+ $('wkB').textContent=`bot: ${S.expB} wk ≤ ${m.wmax(S.expB).toFixed(2)} mm`;
+ $('lcname').textContent=`${cur().name} (${S.cur+1}/${S.cases.length})`;
+ if(B)showB();else{
+ const ob=options(env.Asb,G,G.db),ot=options(env.Ast,G,G.dt);
+ const lab=(o)=>`${o.n} Ø ${o.p} = ${f(o.As/100)}${o.fit?'':' (2 layers)'}`;
+ $('optB').innerHTML=`<option value="">Asb =</option>`+ob.map(o=>`<option value="${o.n}x${o.p}" ${S.selB.n===o.n&&S.selB.p===o.p?'selected':''}>${lab(o)}</option>`).join('');
+ $('optT').innerHTML=`<option value="">Ast =</option>`+ot.map(o=>`<option value="${o.n}x${o.p}" ${S.selT.n===o.n&&S.selT.p===o.p?'selected':''}>${lab(o)}</option>`).join('');
+ const req=(id,v,s)=>{const e=$(id);e.textContent=`req ${f(v/100)}`;e.className='ro st '+(s*100>=v-0.5?'good':'bad')};
+ req('reqB',env.Asb,S.selB.As);req('reqT',env.Ast,S.selT.As);
+ const gv=rows[env.gov];
+ $('gov').textContent=`governing: ${gv.cs.name} · ${gv.u.mode}${S.selB.As||S.selT.As?'':' · no reinforcement selected'}`;
+ const ut=(id,v)=>{const e=$(id);e.textContent=v>9?'> 9.00':f(v,3);e.className='ro st '+(v<=1.0005?'good':'bad')};
+ ut('utM',env.utM);ut('utV',env.inter);
+ $('zdOut').textContent=r.u.z?f(r.u.z/r.u.d,3):'–';$('zd').disabled=!S.zUser;
+ $('asw').textContent=f(env.asw*10);$('asl').textContent=f(env.asl/100);
+ const wkMax=Math.max(...S.cases.map((c,i)=>rows[i].sv&&!rows[i].sv.fail?rows[i].sv.wmax:0.4));
+ $('wkOut').textContent=f(env.wk,3);$('wkOut').className='ro st '+(rows.every(x=>!x.sv||x.sv.fail||x.sv.wk<=x.sv.wmax+1e-4)?'good':'bad');
+ }
+ $('msg').innerHTML=(B?msgsB():msgs()).map(([c,t])=>`<div class="${c}">${esc(t)}</div>`).join('');
+ const bad=$('msg').querySelectorAll('.ng').length;
+ $('stat').textContent=flash||(bad?`${bad} message${bad>1?'s':''} — see output window`:'Ready · all checks OK');flash='';
+ for(const [id,v] of [['tbScreen','screen'],['tbPreview','preview'],['tbTable','table']])$(id).classList.toggle('on',S.view===v);
+ $('fig').classList.toggle('hide',S.view!=='screen');$('report').classList.toggle('hide',S.view!=='preview');$('ltab').classList.toggle('hide',S.view!=='table');
+ $('vtitle').textContent=S.view==='screen'?`${G.type} · ${$('gview').selectedOptions[0].text} · ${cur().name}`:'';
+ $('proj').classList.toggle('hide',S.tab!=='P');$('tree').classList.toggle('hide',S.tab==='P');
+ $('tabP').classList.toggle('on',S.tab==='P');$('tabI').classList.toggle('on',S.tab!=='P');
+ if(S.view==='screen')draw();else if(S.view==='preview')report();else table();
+}
+
+// ---------- drawing ----------
+let MAP=null;
+function dimV(x,y1,y2,t,ext,col){const a=Math.min(y1,y2),b=Math.max(y1,y2);return `<g stroke="${col}" stroke-width="1">${ext.map(([xa,y])=>`<line x1="${xa}" x2="${x+(x<xa?-12:12)}" y1="${y}" y2="${y}"/>`).join('')}<line x1="${x}" x2="${x}" y1="${a-12}" y2="${b+12}"/><line x1="${x-6}" x2="${x+6}" y1="${a+6}" y2="${a-6}" stroke-width="1.6"/><line x1="${x-6}" x2="${x+6}" y1="${b+6}" y2="${b-6}" stroke-width="1.6"/></g><text x="${x-8}" y="${(a+b)/2}" fill="${col}" font-size="30" text-anchor="middle" transform="rotate(-90 ${x-8} ${(a+b)/2})">${t}</text>`}
+function dimH(y,x1,x2,t,ext,col){const a=Math.min(x1,x2),b=Math.max(x1,x2);return `<g stroke="${col}" stroke-width="1">${ext.map(([x,ya])=>`<line x1="${x}" x2="${x}" y1="${ya}" y2="${y+(y<ya?-12:12)}"/>`).join('')}<line x1="${a-12}" x2="${b+12}" y1="${y}" y2="${y}"/><line x1="${a-6}" x2="${a+6}" y1="${y+6}" y2="${y-6}" stroke-width="1.6"/><line x1="${b-6}" x2="${b+6}" y1="${y+6}" y2="${y-6}" stroke-width="1.6"/></g><text x="${(a+b)/2}" y="${y-8}" fill="${col}" font-size="30" text-anchor="middle">${t}</text>`}
+const cm=v=>{const x=v/10;return Number.isInteger(Math.round(x*10)/10)&&Math.round(x*10)%10===0?String(Math.round(x)):x.toFixed(1)};
+function draw(){
+ if(S.mode==='biax')return drawB();
+ const {G,rows,m}=RES,r=rows[S.cur],svg=$('fig'),ink='var(--ink)',dim='var(--dim)';
+ const W=Math.max(G.bft,G.bfb,G.bw),strain=S.gview==='strain';
+ const sc=Math.min((strain?300:330)/W,380/G.h),cx=strain?300:540,top=360-G.h*sc/2;
+ const X=x=>cx+(x-W/2)*sc,Y=y=>top+y*sc;MAP={X,Y,sc,cx,top,W};
+ const xb=(b)=>[W/2-b/2,W/2+b/2];
+ const pts=[];const [l1,r1]=xb(G.bft),[lw,rw]=xb(G.bw),[l2,r2]=xb(G.bfb);
+ pts.push([l1,0],[r1,0]);if(G.hft)pts.push([r1,G.hft],[rw,G.hft]);if(G.hfb)pts.push([rw,G.h-G.hfb],[r2,G.h-G.hfb]);pts.push([r2,G.h],[l2,G.h]);if(G.hfb)pts.push([l2,G.h-G.hfb],[lw,G.h-G.hfb]);if(G.hft)pts.push([lw,G.hft],[l1,G.hft]);
+ const P=pts.map(p=>X(p[0])+','+Y(p[1])).join(' ');
+ let o=`<defs><clipPath id="cp"><polygon points="${P}"/></clipPath><pattern id="hat" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="${dim}" stroke-width="1.2" opacity=".55"/></pattern></defs>`;
+ o+=`<polygon points="${P}" fill="none" stroke="${ink}" stroke-width="2.4"/>`;
+ // exposure labels
+ o+=`<text x="${cx}" y="${Y(0)-(G.hft||true?78:60)}" font-size="34" text-anchor="middle" fill="${ink}">${esc(S.expT)}</text><text x="${cx}" y="${Y(G.h)+104}" font-size="34" text-anchor="middle" fill="${ink}">${esc(S.expB)}</text>`;
+ if(!strain){
+  o+=dimH(Y(0)-30,X(l1),X(r1),cm(G.bft),[[X(l1),Y(0)],[X(r1),Y(0)]],dim);
+  o+=dimH(Y(G.h)+40,X(l2),X(r2),cm(G.bfb),[[X(l2),Y(G.h)],[X(r2),Y(G.h)]],dim);
+  if(G.hfb)o+=dimH(Y(G.h)+72,X(lw),X(rw),cm(G.bw),[[X(lw),Y(G.h)],[X(rw),Y(G.h)]],dim);
+  const xl=X(Math.min(l1,l2,lw))-130;
+  o+=dimV(xl,Y(0),Y(G.h),cm(G.h),[[X(l1),Y(0)],[X(l2),Y(G.h)]],dim);
+  o+=dimV(xl+60,Y(G.h-G.db),Y(0),cm(G.h-G.db),[[X(l1)-6,Y(G.h-G.db)]],dim);
+  if(G.hft)o+=dimV(xl+110,Y(0),Y(G.hft),cm(G.hft),[[X(l1),Y(G.hft)]],dim);
+  if(G.hfb)o+=dimV(xl+110,Y(G.h-G.hfb),Y(G.h),cm(G.hfb),[[X(l2),Y(G.h-G.hfb)]],dim);
+  const xr=X(Math.max(r1,r2,rw))+70;
+  o+=`<line x1="${X(lw)+4}" x2="${xr+14}" y1="${Y(G.dt)}" y2="${Y(G.dt)}" stroke="${ink}" stroke-width="1"/><line x1="${X(lw)+4}" x2="${xr+14}" y1="${Y(G.h-G.db)}" y2="${Y(G.h-G.db)}" stroke="${ink}" stroke-width="1"/>`;
+  o+=dimV(xr,Y(0),Y(G.dt),cm(G.dt),[[X(r1),Y(0)]],dim)+dimV(xr,Y(G.h-G.db),Y(G.h),cm(G.db),[[X(r2),Y(G.h)]],dim);
+  if(S.gview==='reinf'){
+   const ph=+S.phs,dur=RES.dur;
+   const cT=Math.max(dur.top.cs,5),cB=Math.max(dur.bot.cs,5),side=Math.min(cT,cB);
+   o+=`<rect x="${X(lw+side+ph/2)}" y="${Y(cT+ph/2)}" width="${(G.bw-2*side-ph)*sc}" height="${(G.h-cT-cB-ph)*sc}" rx="${Math.max(4,3*ph*sc)}" fill="none" stroke="${ink}" stroke-width="${Math.max(1.4,ph*sc)}"/>`;
+   const row=(sel,yy,lbl,ly)=>{const n=sel.n||0,p=sel.p||16;if(!n)return'';const x0=lw+side+ph+p/2,x1=rw-side-ph-p/2;let s='';for(let i=0;i<n;i++){const xx=n>1?x0+(x1-x0)*i/(n-1):(x0+x1)/2;s+=`<circle cx="${X(xx)}" cy="${Y(yy)}" r="${Math.max(3,p/2*sc)}" fill="${ink}"/>`}
+    return s+`<line x1="${X(x1)}" y1="${Y(yy)}" x2="${xr+40}" y2="${ly}" stroke="${ink}" stroke-width="1"/><text x="${xr+46}" y="${ly+8}" font-size="26" fill="${ink}">${lbl}</text>`};
+   o+=row(S.selT,G.dt,`${S.selT.n||0} Ø ${S.selT.p||'–'}`,Y(G.dt)+40)+row(S.selB,G.h-G.db,`${S.selB.n||0} Ø ${S.selB.p||'–'}`,Y(G.h-G.db)-46);
+   o+=`<text x="${xr+46}" y="${Y(G.h/2)}" font-size="24" fill="${ink}">Ø${ph} stirrup</text>`;
+  }
+ }else{
+  const c=r.cap,sag=r.cs.M>=0;
+  if(!c.fail&&isFinite(c.x)){
+   const naY=sag?c.x:G.h-c.x,blk=S.method==='block'?Math.min(m.lam*c.x,G.h):Math.min(c.x,G.h),by=sag?0:G.h-blk;
+   o+=`<rect clip-path="url(#cp)" x="${X(0)}" y="${Y(by)}" width="${W*sc}" height="${blk*sc}" fill="url(#hat)"/>`;
+   const sx=cx+W*sc/2+170,ew=110,es=c.es,emax=Math.max(m.ecu,Math.abs(es),1e-6),eC=m.ecu/emax*ew,eT=Math.min(Math.abs(es)/emax*ew,ew*1.5);
+   const yC=sag?0:G.h,yT=sag?c.d:G.h-c.d;
+   o+=`<line x1="${X(0)-40}" x2="${sx+ew+40}" y1="${Y(naY)}" y2="${Y(naY)}" stroke="#ff4f00" stroke-width="1.5" stroke-dasharray="10 6"/><text x="${sx+ew+46}" y="${Y(naY)+8}" font-size="24" fill="#ff4f00">x=${cm(c.x)}</text>`;
+   o+=`<line x1="${sx}" x2="${sx}" y1="${Y(0)}" y2="${Y(G.h)}" stroke="${ink}"/><polygon points="${sx},${Y(yC)} ${sx+eC},${Y(yC)} ${sx},${Y(naY)} ${sx-eT},${Y(yT)} ${sx},${Y(yT)}" fill="${dim}" fill-opacity=".18" stroke="${dim}" stroke-width="1.5"/>`;
+   o+=`<text x="${sx+eC+8}" y="${Y(yC)+(sag?26:-10)}" font-size="24" fill="${ink}">εc ${(m.ecu*1000).toFixed(2)}‰</text><text x="${sx-eT-8}" y="${Y(yT)+8}" font-size="24" text-anchor="end" fill="${ink}">εs ${(es*1000).toFixed(2)}‰</text>`;
+   o+=`<text x="${X(0)}" y="${Y(G.h)+150}" font-size="24" fill="${ink}">${esc(r.cs.name)}: MEd ${f(r.cs.M,1)} · NEd ${f(r.cs.N,1)} · MRd ${f(c.MRd,1)} kNm · x/d ${f(c.x/c.d,3)}</text>`;
+  }else o+=`<text x="${cx}" y="${Y(G.h)+150}" font-size="26" fill="var(--bad)" text-anchor="middle">No equilibrium — increase reinforcement</text>`;
+  for(const [sel,yy] of [[S.selT,G.dt],[S.selB,G.h-G.db]])if(sel.n){const p=sel.p||16;for(let i=0;i<sel.n;i++){const x0=lw+G.dt,x1=rw-G.dt;const xx=sel.n>1?x0+(x1-x0)*i/(sel.n-1):W/2;o+=`<circle cx="${X(xx)}" cy="${Y(yy)}" r="${Math.max(3,p/2*sc)}" fill="${ink}"/>`}}
+ }
+ svg.innerHTML=o;
+ const z=S.zoom||1,vw=1000/z,vh=720/z;svg.setAttribute('viewBox',`${500-vw/2} ${360-vh/2} ${vw} ${vh}`);
+}
+$('fig').addEventListener('mousemove',e=>{if(!MAP)return;const svg=$('fig'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+ if(MAP.biax){$('sy').textContent=(((p.x-MAP.cx)/MAP.sc)/10).toFixed(2);$('sz').textContent=(((MAP.cy-p.y)/MAP.sc)/10).toFixed(2);return}
+ $('sy').textContent=(((p.x-MAP.cx)/MAP.sc)/10).toFixed(2);$('sz').textContent=(((p.y-MAP.top)/MAP.sc)/10).toFixed(2)});
+
+// ---------- report ----------
+function report(){
+ if(S.mode==='biax')return reportB();
+ const {m,G,rows,env,dur}=RES,r=rows[S.cur],u=r.u,c=r.cap,sh=r.sh,sv=r.sv,O=S.out;
+ const tr=(s,d,v,un,ref)=>`<tr><td>${s}</td><td>${d}</td><td class="v">${v}</td><td class="u">${un||''}</td><td class="r">${ref||''}</td></tr>`;
+ const blk=(t,ref,rs)=>`<h3>${t}<em>${ref}</em></h3><table>${rs.join('')}</table>`;
+ const tk=ok=>ok?'<span class="ok">OK</span>':'<span class="ng">not OK</span>';
+ const cls=CLS.find(q=>q[0]===+S.fck)||[S.fck,''];
+ let h=`<h2>${esc(S.pname||'RC section design')}</h2><div style="color:var(--mute)">${esc(S.pelem||'')} · ${S.code==='uk'?'BS EN 1992-1-1 + UK NA':'EN 1992-1-1, recommended values'} · ${S.lc==='acc'?'accidental':'persistent/transient'} design situation · detailed output for ${esc(r.cs.name)}</div>${S.prem?`<p>${esc(S.prem)}</p>`:''}`;
+ h+=blk('Materials and section','Table 3.1, 3.1.6',[tr('Concrete',`C${cls[0]}/${cls[1]}, f<sub>cd</sub> = α<sub>cc</sub>f<sub>ck</sub>/γ<sub>c</sub>`,f(m.fcd),'MPa','3.1.6'),tr('f<sub>ctm</sub>, E<sub>cm</sub>','',`${f(m.fctm)} / ${f(m.Ecm/1000,1)}`,'MPa/GPa'),tr('Steel',`${S.grade==='user'?`user, f<sub>yk</sub> = ${f(m.fyk,0)}, class ${m.cls}`:S.grade}, f<sub>yd</sub> = f<sub>yk</sub>/γ<sub>s</sub>`,f(m.fyd,1),'MPa','3.2.7'),tr('Stirrups',`${S.sgrade==='user'?`user, f<sub>ywk</sub> = ${f(m.fywk,0)}`:S.sgrade}, f<sub>ywd</sub> = f<sub>ywk</sub>/γ<sub>s</sub>`,f(m.fywd,1),'MPa','3.2.7'),
+  tr('Stress–strain',S.method==='block'?`stress block λ = ${f(m.lam,3)}, η = ${f(m.eta,3)}`:`parabola-rectangle ε<sub>c2</sub> = ${f(m.ec2*1000)}‰, n = ${f(m.np)}`,`ε<sub>cu</sub> ${f(m.ecu*1000)}‰`,'','3.1.7'),
+  tr('Section',`${G.type}, b<sub>w</sub> × h`,`${cm(G.bw)} × ${cm(G.h)}`,'cm'),(G.hft?tr('Top flange','b<sub>eff,t</sub> × h<sub>f,t</sub>',`${cm(G.bft)} × ${cm(G.hft)}`,'cm'):''),(G.hfb?tr('Bottom flange','b<sub>eff,b</sub> × h<sub>f,b</sub>',`${cm(G.bfb)} × ${cm(G.hfb)}`,'cm'):''),
+  tr('A<sub>c</sub>, z<sub>g</sub>','area, centroid from top',`${f(G.Ac/100,0)} / ${f(G.zg/10,1)}`,'cm² / cm'),tr('d<sub>t</sub>, d<sub>bot</sub>','steel centroid from faces',`${cm(G.dt)} / ${cm(G.db)}`,'cm')]);
+ if(O.dur)h+=blk('Durability and creep','4.4.1, Table 4.4N',['top','bot'].map(k=>tr(`Cover ${k}`,`${dur[k].e}: c<sub>nom</sub> = ${f(dur[k].cmin,0)} + ${f(+S.dcdev,0)}; provided to Ø${S.phs} stirrup`,`${f(dur[k].cs,0)} ≥ ${f(dur[k].cnom,0)}`,'mm',tk(dur[k].ok))).concat([tr('Creep','φ(∞,t<sub>0</sub>); α<sub>e</sub> = E<sub>s</sub>(1+φ)/E<sub>cm</sub>',`${f(+S.creep)}; ${f(Es*(1+(+S.creep))/m.Ecm)}`,'','3.1.4')]));
+ if(O.bend){h+=blk('Bending design','6.1, 5.5',[
+  tr('N<sub>Ed</sub>, M<sub>Ed</sub>',`${u.sag?'sagging':'hogging'}, N tension positive`,`${f(r.cs.N,1)} / ${f(r.cs.M,1)}`,'kN / kNm'),
+  tr('M<sub>Eds</sub>','|M<sub>Ed</sub>| − N<sub>Ed</sub>·z<sub>s1</sub>',f(u.Ms,1),'kNm'),
+  tr('x<sub>u</sub>/d limit',`(δ − k<sub>1</sub>)/k<sub>2</sub> = (${f(m.delta)} − ${m.k1})/${f(m.k2,3)}${S.limx?`; ductility ≤ ${u.xiD}`:''}`,f(u.xi,3),'','5.5(4)'),
+  tr('K / K′',`M<sub>Eds</sub>/(b d² f<sub>ck</sub>), b = ${cm(u.bc)} cm`,`${f(u.K,3)} / ${f(u.Kp,3)}`,''),
+  tr('Result',u.mode,u.z?`z = ${f(u.z/10,1)} cm`:'',''),
+  (u.As2>0?tr('A<sub>s2,req</sub>','(M<sub>Eds</sub> − M<sub>lim</sub>)/(f<sub>sc</sub>(d − d<sub>2</sub>))',f(u.As2/100),'cm²'):''),
+  tr('A<sub>s1,req</sub>',u.As2>0?'(F<sub>c</sub> + A<sub>s2</sub>f<sub>sc</sub> + N<sub>Ed</sub>)/f<sub>yd</sub>':'(M<sub>Eds</sub>/z + N<sub>Ed</sub>)/f<sub>yd</sub>',f(u.As1raw/100),'cm²'),
+  (O.minas?tr('A<sub>s,min</sub>',`max(0.26f<sub>ctm</sub>/f<sub>yk</sub>, 0.0013)b<sub>t</sub>d, b<sub>t</sub> = ${cm(u.bt)} cm${S.minAs?'':' (not applied)'}`,f(u.AsMin/100),'cm²','9.2.1.1'):''),
+  tr('Required','bottom / top',`${f(u.Asb/100)} / ${f(u.Ast/100)}`,'cm²'),
+  tr('Selected','bottom / top',`${f(S.selB.As)} / ${f(S.selT.As)}`,'cm²',tk(S.selB.As*100>=u.Asb-.5&&S.selT.As*100>=u.Ast-.5))]);
+  h+=blk('Resistance of selected reinforcement','strain compatibility',[tr('x, x/d','from equilibrium with N<sub>Ed</sub>',c.fail?'–':`${f(c.x/10,1)} cm, ${f(c.x/c.d,3)}`,'',tk(!c.fail&&c.x/c.d<=u.xi+1e-3)),tr('ε<sub>s</sub>',`yield ${f(m.fyd/Es*1000)}‰`,c.fail?'–':f(c.es*1000),'‰'),tr('M<sub>Rd</sub>','about gross centroid',c.fail?'–':f(c.MRd,1),'kNm'),tr('M<sub>Ed</sub>/M<sub>Rd</sub>','',r.utM>9?'>9':f(r.utM,3),'',tk(r.utM<=1.0005))]);}
+ if(O.shear)h+=blk('Shear and torsion','6.2, 6.3',[
+  tr('V<sub>Ed</sub>, T<sub>Ed</sub>','',`${f(sh.V,1)} / ${f(sh.T,1)}`,'kN / kNm'),
+  tr('V<sub>Rd,c</sub>',`k = ${f(sh.k,3)}, ρ<sub>l</sub> = ${f(sh.rl*100,3)}%, σ<sub>cp</sub> = ${f(sh.scp)} MPa`,f(sh.VRdc,1),'kN','(6.2)'),
+  (sh.T?tr('Torsion section',`web b<sub>w</sub>×h: t<sub>ef</sub> = ${f(sh.tef/10,1)} cm, A<sub>k</sub> = ${f(sh.Ak/100,0)} cm², u<sub>k</sub> = ${f(sh.uk/10,0)} cm`,`T<sub>Rd,c</sub> ${f(sh.TRdc,1)}`,'kNm','6.3.2'):''),
+  tr('cot θ',S.strut==='45'?'fixed θ = 45°':'largest value with interaction ≤ 1',f(sh.cot),'','(6.7N)'),
+  tr('V<sub>Rd,max</sub>, T<sub>Rd,max</sub>',`ν<sub>1</sub> = ${f(sh.nu1,3)}`,`${f(sh.VRdmax,1)} / ${f(sh.TRdmax,1)}`,'kN / kNm','(6.9), (6.30)'),
+  tr('Interaction','T<sub>Ed</sub>/T<sub>Rd,max</sub> + V<sub>Ed</sub>/V<sub>Rd,max</sub>',f(sh.inter,3),'',tk(sh.inter<=1.0005)),
+  tr('a<sub>sw,V</sub>',sh.crack?'V<sub>Ed</sub>/(z f<sub>ywd</sub> cot θ), all legs':'concrete resists: minimum only',f(sh.aswV*10),'cm²/m','(6.8)'),
+  (sh.T?tr('a<sub>sw,T</sub>','T<sub>Ed</sub>/(2A<sub>k</sub> f<sub>ywd</sub> cot θ), per leg',f(sh.aswT*10),'cm²/m','(6.28)'):''),
+  tr('a<sub>sw,min</sub>',`ρ<sub>w,min</sub> b<sub>w</sub> = 0.08√f<sub>ck</sub>/f<sub>yk</sub> · b<sub>w</sub>`,f(sh.aswMin*10),'cm²/m','(9.5N)'),
+  tr('a<sub>sw</sub>','required, two-leg closed links',f(sh.aswTot*10),'cm²/m'),
+  (sh.T?tr('A<sub>sl</sub>','T<sub>Ed</sub>u<sub>k</sub>cot θ/(2A<sub>k</sub>f<sub>yd</sub>), distributed round u<sub>k</sub>',f(sh.AslT/100),'cm²','(6.28)'):''),
+  tr('Spacing','s<sub>l,max</sub> = 0.75d; s<sub>t,max</sub> = min(0.75d, 600)',`${f(sh.slmax,0)} / ${f(sh.stmax,0)}`,'mm','9.2.2')]);
+ if((O.crack||O.stress)&&sv){
+  if(sv.fail)h+=blk('Serviceability','7.2, 7.3',[tr('SLS','N<sub>qp</sub>, M<sub>qp</sub>','section fully in tension — not covered','')]);
+  else{if(O.stress)h+=blk('Proof of stresses (quasi-permanent)','7.2',[tr('N, M','',`${f(r.cs.Nq,1)} / ${f(r.cs.Mq,1)}`,'kN / kNm'),tr('x','cracked elastic section, α<sub>e</sub> = '+f(sv.ae),f(sv.x/10,1),'cm'),tr('σ<sub>c</sub>','≤ 0.45 f<sub>ck</sub> = '+f(.45*m.fck,1),f(sv.sc,1),'MPa',tk(sv.sc<=.45*m.fck)),tr('σ<sub>s</sub>','≤ 0.8 f<sub>yk</sub> = '+f(.8*m.fyk,0),f(sv.ss,0),'MPa',tk(sv.ss<=.8*m.fyk))]);
+   if(O.crack)h+=blk('Proof of crack width','7.3.4',[tr('h<sub>c,ef</sub>, A<sub>c,eff</sub>','min(2.5(h−d), (h−x)/3, h/2)',`${f(sv.hce/10,1)} cm, ${f(sv.Aceff/100,0)} cm²`,''),tr('ρ<sub>p,eff</sub>',`A<sub>s</sub>/A<sub>c,eff</sub>, Ø ${sv.phi}, c = ${f(sv.c,0)} mm`,f(sv.rho*100,3),'%','(7.10)'),
+    tr('ε<sub>sm</sub> − ε<sub>cm</sub>','k<sub>t</sub> = 0.4, ≥ 0.6σ<sub>s</sub>/E<sub>s</sub>',f(sv.de*1000,3),'‰','(7.9)'),tr('s<sub>r,max</sub>',sv.sp>5*(sv.c+sv.phi/2)?'bar spacing > 5(c+Ø/2): 1.3(h − x)':'3.4c + 0.425·0.8·0.5·Ø/ρ<sub>p,eff</sub>',f(sv.sr,0),'mm','(7.11)'),
+    tr('w<sub>k</sub>',`≤ w<sub>max</sub> = ${sv.wmax} mm`,f(sv.wk,3),'mm',tk(sv.wk<=sv.wmax+1e-4))]);}
+ }
+ if(O.cases)h+=`<h3>Load case summary<em>all cases</em></h3><div class="scroll"><table><tr><td><b>Case</b></td><td class="v">N</td><td class="v">M</td><td class="v">V</td><td class="v">T</td><td class="v">A<sub>sb</sub></td><td class="v">A<sub>st</sub></td><td class="v">a<sub>sw</sub></td><td class="v">M/M<sub>Rd</sub></td><td class="v">w<sub>k</sub></td></tr>`+rows.map(x=>`<tr><td>${esc(x.cs.name)}</td><td class="v">${f(x.cs.N,0)}</td><td class="v">${f(x.cs.M,0)}</td><td class="v">${f(x.cs.V,0)}</td><td class="v">${f(x.cs.T,1)}</td><td class="v">${f(x.u.Asb/100)}</td><td class="v">${f(x.u.Ast/100)}</td><td class="v">${f(x.sh.aswTot*10)}</td><td class="v ${x.utM>1.0005?'ng':''}">${x.utM>9?'>9':f(x.utM,3)}</td><td class="v">${x.sv&&!x.sv.fail?f(x.sv.wk,3):'–'}</td></tr>`).join('')+`</table></div>`;
+ $('report').innerHTML=h;
+}
+function table(){
+ if(S.mode==='biax')return tableB();
+ const {rows}=RES;
+ $('ltab').innerHTML=`<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap"><button class="btn" type="button" data-cmd="addcase">Add load case</button><button class="btn" type="button" data-cmd="delcase">Delete current</button><button class="btn" type="button" data-cmd="screen">Close table</button></div>
+ <div class="scroll"><table><tr><th>Name</th><th>N<sub>x</sub> kN</th><th>M<sub>y</sub> kNm</th><th>N<sub>qp</sub> kN</th><th>M<sub>qp</sub> kNm</th><th>V<sub>z</sub> kN</th><th>T kNm</th><th>A<sub>sb</sub> cm²</th><th>A<sub>st</sub> cm²</th><th>a<sub>sw</sub> cm²/m</th><th>M/M<sub>Rd</sub></th><th>w<sub>k</sub> mm</th></tr>`+
+ S.cases.map((c,i)=>`<tr class="${i===S.cur?'cur':''}" data-i="${i}"><td><input data-tc="name" value="${esc(c.name)}" style="text-align:left" aria-label="Name"></td>${['N','M','Nq','Mq','V','T'].map(k=>`<td><input type="number" data-tc="${k}" value="${c[k]}" aria-label="${k}"></td>`).join('')}<td>${f(rows[i].u.Asb/100)}</td><td>${f(rows[i].u.Ast/100)}</td><td>${f(rows[i].sh.aswTot*10)}</td><td class="${rows[i].utM>1.0005?'ng':''}">${rows[i].utM>9?'>9':f(rows[i].utM,3)}</td><td>${rows[i].sv&&!rows[i].sv.fail?f(rows[i].sv.wk,3):'–'}</td></tr>`).join('')+`</table></div>`;
+}
+$('ltab').addEventListener('change',e=>{const t=e.target;if(!t.dataset.tc)return;const i=+t.closest('tr').dataset.i,k=t.dataset.tc;S.cases[i][k]=k==='name'?t.value:(parseFloat(t.value)||0);fill();calc()});
+$('ltab').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(tr&&+tr.dataset.i!==S.cur){S.cur=+tr.dataset.i;fill();calc();const inp=$('ltab').querySelector(`tr[data-i="${S.cur}"] input[data-tc="${e.target.dataset?.tc||'name'}"]`);inp?.focus()}});
+
+
+// ---------- project files ----------
+let flash='';const note=t=>{flash=t;$('stat').textContent=t};
+const UIK=['view','zoom','side','tab','closed','fileName','savedHash','gview'];
+const proj=()=>{const o={};for(const k in S)if(!UIK.includes(k))o[k]=S[k];return JSON.stringify(o)};
+const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
+const isDirty=()=>!S.closed&&hsh(proj())!==S.savedHash;
+let askRes=null;
+function ask(msg,btns){return new Promise(ok=>{askRes=ok;$('askM').textContent=msg;$('askB').innerHTML=btns.map(([v,l],i)=>`<button class="btn" type="button" data-ans="${v}" style="min-width:76px">${l}</button>`).join('');$('ask').classList.remove('hide');$('askB').querySelector('button').focus()})}
+$('askB').addEventListener('click',e=>{const b=e.target.closest('[data-ans]');if(!b)return;$('ask').classList.add('hide');const r=askRes;askRes=null;r&&r(b.dataset.ans)});
+let saRes=null;
+function askName(def){return new Promise(ok=>{saRes=ok;$('fnIn').value=def;$('saveas').classList.remove('hide');$('fnIn').select()})}
+$('saForm').addEventListener('submit',e=>{e.preventDefault();const v=$('fnIn').value.replace(/\.json$/i,'').replace(/[^\w\- .]+/g,'').trim();if(!v){$('fnIn').focus();return}$('saveas').classList.add('hide');const r=saRes;saRes=null;r&&r(v)});
+$('saCancel').addEventListener('click',()=>{$('saveas').classList.add('hide');const r=saRes;saRes=null;r&&r(null)});
+function cancelDialogs(){if(askRes){const r=askRes;askRes=null;r('cancel')}if(saRes){const r=saRes;saRes=null;r(null)}}
+const defName=()=>(S.fileName||S.pelem||S.pname||'RC section').replace(/[^\w\- .]+/g,'').trim()||'RC section';
+async function saveFile(as){
+ let name=S.fileName;if(as||!name){name=await askName(defName());if(!name)return false}
+ if(!dl){note('Saving needs the download permission — not available in this view');return false}
+ const data=JSON.stringify({app:'RC section design EC2',format:1,saved:new Date().toISOString(),project:JSON.parse(proj())},null,1);
+ try{await dl.save({filename:name+'.json',data});S.fileName=name;S.savedHash=hsh(proj());note(`Saved ${name}.json`);render();save();return true}
+ catch(e){note(e&&e.code==='declined'?'Save cancelled':'Save failed: '+(e&&(e.message||e.code)||e));return false}
+}
+async function askSave(){if(!isDirty())return true;const a=await ask(`Save changes to "${S.fileName||'Untitled'}"?`,[['yes','Yes'],['no','No'],['cancel','Cancel']]);if(a==='yes')return await saveFile(false);return a==='no'}
+function loadProject(p,name){
+ const o=p&&p.project?p.project:p;
+ if(!o||!Array.isArray(o.cases)||!o.cases.length)throw new Error('not a project file');
+ const ui={view:S.view,zoom:1,side:S.side,tab:S.tab,gview:S.gview};
+ S=Object.assign(clone(DEF),o,ui,{out:Object.assign(clone(DEF.out),o.out||{}),closed:false,fileName:name});
+ S.cases=S.cases.map(c=>Object.assign({name:'LC',N:0,M:0,Nq:0,Mq:0,V:0,T:0,Vy:0,Mz:0},c));
+ S.cur=Math.min(Math.max(0,S.cur|0),S.cases.length-1);S.savedHash=hsh(proj());note(`Opened ${name}.json`);fill();calc();
+}
+$('fileIn').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ try{loadProject(JSON.parse(await f.text()),f.name.replace(/\.json$/i,''))}catch(err){note(`Could not open ${f.name}: ${err.message}`)}});
+async function fileCmd(c){
+ if(c==='save'){if(!S.closed)await saveFile(false);return}
+ if(c==='saveas'){if(!S.closed)await saveFile(true);return}
+ if(!(await askSave()))return;
+ if(c==='open'){$('fileIn').click();return}
+ const ui={view:'screen',side:S.side,tab:S.tab};
+ S=Object.assign(clone(DEF),ui);
+ if(c==='new'){S.pname='Untitled project';S.pelem='';S.fileName=null;S.closed=false;note('New project')}
+ else{S.closed=true;S.fileName=null;note('Project closed')}
+ S.savedHash=hsh(proj());fill();calc();
+}
+
+// ---------- commands ----------
+function reportText(){const was=S.view;S.view='preview';report();const t=$('report').innerText;S.view=was;return t}
+async function cmd(c){
+ switch(c){
+  case'new':case'open':case'close':case'save':case'saveas':fileCmd(c);return;
+  case'copy':try{await navigator.clipboard.writeText(reportText());$('stat').textContent='Report copied to clipboard'}catch(e){$('stat').textContent='Clipboard blocked by the browser'}if(S.view!=='preview')render();return;
+  case'pdf':exportPDF();return;
+  case'addcase':S.cases.push({name:'LC'+(S.cases.length+1),N:0,M:0,Nq:0,Mq:0,V:0,T:0,Vy:0,Mz:0});S.cur=S.cases.length-1;fill();break;
+  case'delcase':if(S.cases.length>1){S.cases.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);fill()}break;
+  case'prev':S.cur=(S.cur-1+S.cases.length)%S.cases.length;fill();break;
+  case'next':S.cur=(S.cur+1)%S.cases.length;fill();break;
+  case'table':S.view='table';break;case'screen':S.view='screen';break;case'preview':S.view='preview';break;
+  case'na-uk':S.code='uk';fill();break;case'na-rec':S.code='rec';fill();break;
+  case'lc-pt':S.lc='pt';fill();break;case'lc-acc':S.lc='acc';fill();break;
+  case'side':S.side=!S.side;break;
+  case'help':$('help').classList.remove('hide');return;
+  case'fit':S.zoom=1;S.view='screen';break;case'zin':S.zoom=Math.min(4,(S.zoom||1)*1.25);S.view='screen';break;case'zout':S.zoom=Math.max(.4,(S.zoom||1)/1.25);S.view='screen';break;
+ }
+ calc();
+}
+document.addEventListener('click',e=>{
+ const mb=e.target.closest('.menubar>div');
+ document.querySelectorAll('.menubar>div.open').forEach(d=>{if(d!==mb||e.target.closest('.menu'))d.classList.remove('open')});
+ if(mb&&!e.target.closest('.menu'))mb.classList.toggle('open');
+ const b=e.target.closest('[data-cmd]');if(b){cmd(b.dataset.cmd);return}
+ const tg=e.target.closest('.tg');if(tg){const li=tg.parentElement;li.classList.toggle('closed');tg.textContent=li.classList.contains('closed')?'+':'−';return}
+ const sh=e.target.closest('[data-shape]');if(sh){const k=sh.dataset.shape;
+  if(k==='C'||k==='B'){setMode('biax');S.bshape=k==='C'?'circ':'rect';fill();calc();return}
+  setMode('uni');S.ushape=k;
+  if(k==='R'){S.hft=0;S.hfb=0;S.bf=S.bw;S.bfb=0}else if(k==='T'){S.bf=S.bf>S.bw?S.bf:Math.max(60,S.bw*3);S.hft=S.hft||15;S.hfb=0;S.bfb=0}else{S.bf=S.bf>S.bw?S.bf:Math.max(60,S.bw*3);S.hft=S.hft||15;S.bfb=Math.max(40,S.bw*2);S.hfb=15}fill();calc();return}
+ const fo=e.target.closest('[data-focus]');if(fo){$(fo.dataset.focus).focus();return}
+ if(e.target.closest('[data-close]')||e.target.classList.contains('modal')){cancelDialogs();document.querySelectorAll('.modal').forEach(m=>m.classList.add('hide'))}
+});
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&!e.altKey&&['n','o','s'].includes(k)){e.preventDefault();cmd(k==='n'?'new':k==='o'?'open':e.shiftKey?'saveas':'save');return}
+ if(e.key==='Escape'){cancelDialogs();document.querySelectorAll('.modal').forEach(m=>m.classList.add('hide'));document.querySelectorAll('.menubar>div.open').forEach(d=>d.classList.remove('open'))}});
+$('durBtn').addEventListener('click',()=>{$('dur').classList.remove('hide');$('creep').focus()});
+$('tabP').addEventListener('click',()=>{S.tab='P';render();save()});$('tabI').addEventListener('click',()=>{S.tab='I';render();save()});
+
+function save(){try{localStorage.setItem('rc-ec2-app',JSON.stringify(S))}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>S);
+const start=d=>{let o=d&&d.cases?d:null;if(!o)try{o=JSON.parse(localStorage.getItem('rc-ec2-app')||'null')}catch(e){}
+ if(o&&Array.isArray(o.cases)&&o.cases.length)S=Object.assign(clone(DEF),o,{out:Object.assign(clone(DEF.out),o.out||{})});S.cur=Math.min(S.cur||0,S.cases.length-1);if(S.savedHash==null)S.savedHash=hsh(proj());fill();calc()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
