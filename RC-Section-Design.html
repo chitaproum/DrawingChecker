@@ -68,7 +68,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tool select{height:24px;border:1px solid var(--edge);background:var(--win);padding:0 4px}
 </style>
 <nav class="menubar" id="menubar">
-  <div><button type="button">File</button><div class="menu"><button type="button" class="mi" data-cmd="new"><svg viewBox="0 0 18 18"><path d="M4 1.5h7l3.5 3.5v11.5H4z" fill="var(--win)" stroke="currentColor"/><path d="M11 1.5V5h3.5" fill="none" stroke="currentColor"/></svg><span><u>N</u>ew</span><kbd>Ctrl+N</kbd></button><button type="button" class="mi" data-cmd="open"><svg viewBox="0 0 18 18"><path d="M1.5 4h5l1.5 1.5h6v2" fill="#e8c35a" stroke="#a7842a"/><path d="M1.5 15.5V4M1.5 15.5h12l3-8h-12z" fill="#f3d77a" stroke="#a7842a"/></svg><span><u>O</u>pen…</span><kbd>Ctrl+O</kbd></button><button type="button" class="mi" data-cmd="close"><svg viewBox="0 0 18 18"></svg><span><u>C</u>lose</span><kbd></kbd></button><button type="button" class="mi" data-cmd="save"><svg viewBox="0 0 18 18"><path d="M2 2h12l2 2v12H2z" fill="#2b579a" stroke="#1d3d6e"/><rect x="5" y="2.5" width="8" height="5" fill="#fff"/><rect x="4.5" y="10" width="9" height="5.5" fill="#dfe6f0"/></svg><span><u>S</u>ave</span><kbd>Ctrl+S</kbd></button><button type="button" class="mi" data-cmd="saveas"><svg viewBox="0 0 18 18"><path d="M2 2h12l2 2v12H2z" fill="#2b579a" stroke="#1d3d6e"/><rect x="5" y="2.5" width="8" height="5" fill="#fff"/><path d="M8 15l1-3 6-6 2 2-6 6z" fill="#f6e27a" stroke="#555"/></svg><span>Save <u>A</u>s…</span><kbd>Ctrl+Shift+S</kbd></button><hr><button type="button" class="mi" data-cmd="copy"><i></i><span>Copy report to clipboard</span><kbd></kbd></button><button type="button" class="mi" data-cmd="pdf"><i></i><span>Export PDF…</span><kbd></kbd></button></div></div>
+  <div><button type="button">File</button><div class="menu"><button type="button" class="mi" data-cmd="new"><svg viewBox="0 0 18 18"><path d="M4 1.5h7l3.5 3.5v11.5H4z" fill="var(--win)" stroke="currentColor"/><path d="M11 1.5V5h3.5" fill="none" stroke="currentColor"/></svg><span><u>N</u>ew</span><kbd>Ctrl+N</kbd></button><button type="button" class="mi" data-cmd="open"><svg viewBox="0 0 18 18"><path d="M1.5 4h5l1.5 1.5h6v2" fill="#e8c35a" stroke="#a7842a"/><path d="M1.5 15.5V4M1.5 15.5h12l3-8h-12z" fill="#f3d77a" stroke="#a7842a"/></svg><span><u>O</u>pen…</span><kbd>Ctrl+O</kbd></button><button type="button" class="mi" data-cmd="openlocal"><svg viewBox="0 0 18 18"></svg><span>Open from this computer…</span></button><button type="button" class="mi" data-cmd="savelocal"><svg viewBox="0 0 18 18"></svg><span>Save to this computer (.json)…</span></button><button type="button" class="mi" data-cmd="history"><svg viewBox="0 0 18 18"></svg><span>Version history (Drive)…</span></button><button type="button" class="mi" data-cmd="close"><svg viewBox="0 0 18 18"></svg><span><u>C</u>lose</span><kbd></kbd></button><button type="button" class="mi" data-cmd="save"><svg viewBox="0 0 18 18"><path d="M2 2h12l2 2v12H2z" fill="#2b579a" stroke="#1d3d6e"/><rect x="5" y="2.5" width="8" height="5" fill="#fff"/><rect x="4.5" y="10" width="9" height="5.5" fill="#dfe6f0"/></svg><span><u>S</u>ave</span><kbd>Ctrl+S</kbd></button><button type="button" class="mi" data-cmd="saveas"><svg viewBox="0 0 18 18"><path d="M2 2h12l2 2v12H2z" fill="#2b579a" stroke="#1d3d6e"/><rect x="5" y="2.5" width="8" height="5" fill="#fff"/><path d="M8 15l1-3 6-6 2 2-6 6z" fill="#f6e27a" stroke="#555"/></svg><span>Save <u>A</u>s…</span><kbd>Ctrl+Shift+S</kbd></button><hr><button type="button" class="mi" data-cmd="copy"><i></i><span>Copy report to clipboard</span><kbd></kbd></button><button type="button" class="mi" data-cmd="pdf"><i></i><span>Export PDF…</span><kbd></kbd></button></div></div>
   <div><button type="button">Edit</button><div class="menu"><button type="button" data-cmd="addcase">Add load case</button><button type="button" data-cmd="delcase">Delete current load case</button><hr><button type="button" data-cmd="table">Load case table</button></div></div>
   <div><button type="button">Options</button><div class="menu"><button type="button" data-cmd="na-uk">National Annex: UK</button><button type="button" data-cmd="na-rec">National Annex: recommended values</button><hr><button type="button" data-cmd="lc-pt">Design situation: persistent/transient</button><button type="button" data-cmd="lc-acc">Design situation: accidental</button></div></div>
   <div><button type="button">Layout</button><div class="menu"><button type="button" data-cmd="side">Show/hide input tree</button><button type="button" data-cmd="screen">Graphic view</button><button type="button" data-cmd="preview">Report preview</button></div></div>
@@ -90,7 +90,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   <button class="tb" type="button" data-cmd="screen" id="tbScreen" title="Graphic view"><svg viewBox="0 0 18 18"><rect x="1.5" y="2.5" width="15" height="10" fill="var(--win)" stroke="currentColor"/><path d="M6 15.5h6M9 12.5v3" stroke="currentColor"/></svg></button>
   <button class="tb" type="button" data-cmd="preview" id="tbPreview" title="Report preview"><svg viewBox="0 0 18 18"><path d="M4 1.5h10v15H4z" fill="var(--win)" stroke="currentColor"/><path d="M6 5h6M6 8h6M6 11h4" stroke="currentColor"/></svg></button>
   <button class="tb" type="button" data-cmd="table" id="tbTable" title="Load case table"><svg viewBox="0 0 18 18"><rect x="1.5" y="2.5" width="15" height="13" fill="var(--win)" stroke="currentColor"/><path d="M1.5 6.5h15M1.5 10.5h15M6.5 2.5v13" stroke="currentColor"/></svg></button>
-  <select id="gview" data-k="gview" aria-label="Drawing"><option value="sec">Cross section</option><option value="reinf">Reinforcement</option><option value="strain">Strains / stresses (ULS)</option></select>
+  <select id="gview" data-k="gview" aria-label="Drawing"><option value="all">All views (1 · 2 · 3)</option><option value="sec">1 · Cross section</option><option value="reinf">2 · Reinforcement</option><option value="strain">3 · Strains / stresses (ULS)</option></select>
 </div>
 
 <style>
@@ -419,7 +419,7 @@ const DEF={code:'uk',fck:25,grade:'B500B',sgrade:'B500B',ufyk:500,ucls:'B',ufywk
  cases:[{name:'LC1',N:0,M:320,Nq:0,Mq:190,V:210,T:0,Vy:0,Mz:0},{name:'LC2',N:0,M:180,Nq:0,Mq:110,V:250,T:12,Vy:0,Mz:0},{name:'LC3',N:-150,M:-90,Nq:-90,Mq:-55,V:120,T:0,Vy:0,Mz:0}],cur:0,
  mode:'uni',ushape:'T',bshape:'rect',bb:40,bh:50,D:45,bd1:5,bnb:3,bnh:4,bnc:8,emin:true,selA:{p:20},
  cases_biax:[{name:'LC1',N:-2200,M:140,Mz:90,Vy:40,V:70,Nq:0,Mq:0,T:0},{name:'LC2',N:-1300,M:210,Mz:-150,Vy:85,V:110,Nq:0,Mq:0,T:0},{name:'LC3',N:-3100,M:60,Mz:45,Vy:20,V:30,Nq:0,Mq:0,T:0}],
- selB:{As:14.73,p:25,n:3},selT:{As:4.02,p:16,n:2},view:'screen',gview:'reinf',zoom:1,side:true,tab:'I',
+ selB:{As:14.73,p:25,n:3},selT:{As:4.02,p:16,n:2},view:'screen',gview:'all',zoom:1,side:true,tab:'I',
  out:{graphics:true,dur:true,bend:true,minas:true,shear:true,crack:true,stress:true,cases:true},pname:'Sample project',pelem:'Floor beam B1',prem:''};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
@@ -624,8 +624,8 @@ function msgsB(){
  if(!dur.ok)R.push(['ng',`  cover ${f(dur.cs,0)} < cnom ${f(dur.cnom,0)} mm (${dur.e})`]);
  L.push(R.length?['ng','results:']:['okc','results:\n  OK']);return L.concat(R);
 }
-function drawB(){
- const {G,rows,m,env}=RES,r=rows[S.cur],svg=$('fig'),ink='var(--ink)',dim='var(--dim)',inter=S.gview==='strain';
+function drawB1(){
+ const {G,rows,m,env}=RES,r=rows[S.cur],svg=FIG(),ink='var(--ink)',dim='var(--dim)',inter=S.gview==='strain';
  const sc=Math.min((inter?250:320)/G.b,(inter?300:360)/G.h),cx=inter?250:470,cy=inter?300:350;
  const X=y=>cx+y*sc,Y=z=>cy-z*sc;MAP={biax:true,cx,cy,sc};
  const p=S.selA.p||16,ph=+S.phs,As=env.AsSel||(isFinite(env.AsReq)?env.AsReq:0);
@@ -705,7 +705,7 @@ function modeUI(){const B=S.mode==='biax',C=S.bshape==='circ';
  for(const id of['cVy','cMz'])$(id).disabled=!B;for(const id of['cT','cNq','cMq'])$(id).disabled=B;
  $('method').disabled=B;$('method').title=B?'2-axial always uses the parabola-rectangle diagram':'';
  for(const id of['limx','delta','zUser','zd'])$(id).disabled=B||(id==='zd'&&!S.zUser);
- $('gview').options[2].text=B?'Interaction My–Mz / N.A.':'Strains / stresses (ULS)';
+ $('gview').querySelector('[value=strain]').text=(B?'3 · Interaction My–Mz / N.A.':'3 · Strains / stresses (ULS)');
  $('signs').innerHTML=B?'N tension +; M<sub>y</sub> + compresses +z (top), M<sub>z</sub> + compresses +y (right)':'N tension +, M<sub>y</sub> + = bottom in tension';
  const k=B?(C?'C':'B'):S.ushape;document.querySelectorAll('.tree [data-shape]').forEach(x=>x.classList.toggle('cur',x.dataset.shape===k));}
 function setMode(md){if(S.mode===md)return;S['cases_'+S.mode]=S.cases;S['cur_'+S.mode]=S.cur;S.cases=S['cases_'+md]||clone(DEF['cases_'+md]);S.cur=Math.min(S['cur_'+md]||0,S.cases.length-1);S.mode=md}
@@ -728,8 +728,10 @@ function svgPng(svgEl,w,h){return new Promise((ok,no)=>{
 const GVIEWS=B=>[['sec','Cross section'],['reinf','Reinforcement'],['strain',B?'Interaction My–Mz and neutral axis (ULS)':'Strains and stress block (ULS)']];
 async function captureViews(B){
  const keep={gview:S.gview,zoom:S.zoom},out=[];S.zoom=1;
- try{for(const [g,t] of GVIEWS(B)){S.gview=g;(B?drawB:draw)();try{out.push({t,img:await svgPng($('fig'),1000,720)})}catch(e){out.push({t,err:true})}}}
- finally{S.gview=keep.gview;S.zoom=keep.zoom;(B?drawB:draw)()}
+ try{
+  if(S.gview==='all'){draw();const t=GVIEWS(B).map((g,i)=>(i+1)+' '+g[1]).join('   ·   ');try{out.push({t,wide:true,img:await svgPng($('fig'),S.mode==='biax'?3000:2640,676)})}catch(e){out.push({t,err:true})}}
+  else{const g=GVIEWS(B).find(q=>q[0]===S.gview)||GVIEWS(B)[0];draw();try{out.push({t:g[1],img:await svgPng($('fig'),1000,720)})}catch(e){out.push({t:g[1],err:true})}}}
+ finally{S.gview=keep.gview;S.zoom=keep.zoom;draw()}
  return out;
 }
 async function exportPDF(){
@@ -754,12 +756,11 @@ async function exportPDF(){
    if(i===0&&figs.length){
     if(y+12>PH){pdf.addPage();y=M}
     pdf.setFontSize(10.5);pdf.setTextColor(0);pdf.setFont('helvetica','bold');pdf.text('Graphics',M,y+4);pdf.setDrawColor(0);pdf.setLineWidth(.25);pdf.line(M,y+5.5,M+W,y+5.5);y+=9;
-    const fw=W*0.78,fh=fw*0.72;
-    for(const fg of figs){if(y+fh+7>PH){pdf.addPage();y=M}
+    for(const fg of figs){const fw=fg.wide?W:W*0.78,fh=fg.wide?fw*676/(B?3000:2640):fw*0.72;if(y+fh+7>PH){pdf.addPage();y=M}
      pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.setTextColor(80);pdf.text(`${fg.t} — ${cur().name}`,M,y+3.5);y+=5;
      if(fg.img){pdf.setDrawColor(190);pdf.rect(M+(W-fw)/2,y,fw,fh);pdf.addImage(fg.img,'JPEG',M+(W-fw)/2,y,fw,fh)}else{pdf.setTextColor(197,15,31);pdf.text('Drawing could not be rendered in this browser.',M,y+6)}
      y+=fh+5}
-    pdf.addPage();y=M}
+    if(!figs.every(q=>q.wide)){pdf.addPage();y=M}}
   }
   box.remove();if(was!=='preview')render();
   const n=pdf.getNumberOfPages();for(let i=1;i<=n;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.setTextColor(110);pdf.text(`${S.pname||'RC section design'} · ${S.pelem||''} · EC2 section design · ${date}`,M,297-7);pdf.text(`Page ${i} of ${n}`,210-M,297-7,{align:'right'})}
@@ -767,8 +768,20 @@ async function exportPDF(){
   if(window.__pdfTest){window.__pdfTest(buf);st.textContent='PDF ready';return}
   if(!dl){st.textContent='PDF export needs the download permission — not available in this view';return}
   await dl.save({filename:name,data:buf});st.textContent='PDF saved: '+name;
- }catch(e){st.textContent=e&&e.code==='declined'?'PDF export cancelled':'PDF export failed: '+(e&&(e.message||e.code)||e)}
+ }catch(e){document.querySelectorAll('body>div[style*="-12000px"]').forEach(x=>x.remove());
+  if(e&&e.code==='declined'){st.textContent='PDF export cancelled';return}
+  try{await printFallback();st.textContent='PDF: the print dialog was opened (choose "Save as PDF"). Reason: '+(e&&(e.message||e.code)||e)}
+  catch(e2){st.textContent='PDF export failed: '+(e&&(e.message||e.code)||e)}}
 }
+// Fallback when the PDF libraries cannot load: the browser's own print dialog (destination "Save as PDF")
+async function printFallback(){
+ const B=S.mode==='biax',was=S.view;let figs=[];
+ try{if(S.out.graphics)figs=await captureViews(B)}catch(_){}
+ (B?reportB:report)();const body=$('report').innerHTML;if(was!=='preview')render();
+ const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+ const w=f.contentWindow,doc=w.document;doc.open();
+ doc.write('<!doctype html><title>'+((S.pelem||S.pname||'RC section')+' EC2').replace(/[<&]/g,'')+'</title><style>body{font:12px/1.4 "Segoe UI",Arial,sans-serif;color:#000;margin:14mm}h2{font-size:19px;margin:0 0 3px}h3{font-size:14px;margin:12px 0 3px;border-bottom:1px solid #000}table{width:100%;border-collapse:collapse}td,th{padding:2px 5px;text-align:left}img{max-width:75%;display:block;margin:6px auto;border:1px solid #bbb}.g{page-break-before:always}@page{size:A4;margin:0}</style>'+body+'<div class="g">'+figs.filter(x=>x.img).map(x=>'<p>'+x.t+'</p><img '+(x.wide?'style="max-width:100%" ':'')+'src="'+x.img+'">').join('')+'</div>');
+ doc.close();await new Promise(r=>setTimeout(r,400));w.focus();w.print();setTimeout(()=>f.remove(),60000)}
 
 // ---------- state & UI ----------
 const cur=()=>S.cases[S.cur];
@@ -879,9 +892,8 @@ let MAP=null;
 function dimV(x,y1,y2,t,ext,col){const a=Math.min(y1,y2),b=Math.max(y1,y2);return `<g stroke="${col}" stroke-width="1">${ext.map(([xa,y])=>`<line x1="${xa}" x2="${x+(x<xa?-12:12)}" y1="${y}" y2="${y}"/>`).join('')}<line x1="${x}" x2="${x}" y1="${a-12}" y2="${b+12}"/><line x1="${x-6}" x2="${x+6}" y1="${a+6}" y2="${a-6}" stroke-width="1.6"/><line x1="${x-6}" x2="${x+6}" y1="${b+6}" y2="${b-6}" stroke-width="1.6"/></g><text x="${x-8}" y="${(a+b)/2}" fill="${col}" font-size="30" text-anchor="middle" transform="rotate(-90 ${x-8} ${(a+b)/2})">${t}</text>`}
 function dimH(y,x1,x2,t,ext,col){const a=Math.min(x1,x2),b=Math.max(x1,x2);return `<g stroke="${col}" stroke-width="1">${ext.map(([x,ya])=>`<line x1="${x}" x2="${x}" y1="${ya}" y2="${y+(y<ya?-12:12)}"/>`).join('')}<line x1="${a-12}" x2="${b+12}" y1="${y}" y2="${y}"/><line x1="${a-6}" x2="${a+6}" y1="${y+6}" y2="${y-6}" stroke-width="1.6"/><line x1="${b-6}" x2="${b+6}" y1="${y+6}" y2="${y-6}" stroke-width="1.6"/></g><text x="${(a+b)/2}" y="${y-8}" fill="${col}" font-size="30" text-anchor="middle">${t}</text>`}
 const cm=v=>{const x=v/10;return Number.isInteger(Math.round(x*10)/10)&&Math.round(x*10)%10===0?String(Math.round(x)):x.toFixed(1)};
-function draw(){
- if(S.mode==='biax')return drawB();
- const {G,rows,m}=RES,r=rows[S.cur],svg=$('fig'),ink='var(--ink)',dim='var(--dim)';
+function draw1(){
+ const {G,rows,m}=RES,r=rows[S.cur],svg=FIG(),ink='var(--ink)',dim='var(--dim)';
  const W=Math.max(G.bft,G.bfb,G.bw),strain=S.gview==='strain';
  const sc=Math.min((strain?300:330)/W,380/G.h),cx=strain?300:540,top=360-G.h*sc/2;
  const X=x=>cx+(x-W/2)*sc,Y=y=>top+y*sc;MAP={X,Y,sc,cx,top,W};
@@ -931,6 +943,21 @@ function draw(){
  svg.innerHTML=o;
  const z=S.zoom||1,vw=1000/z,vh=720/z;svg.setAttribute('viewBox',`${500-vw/2} ${360-vh/2} ${vw} ${vh}`);
 }
+
+// ---- drawing dispatcher: one view, or all three side by side (1 · 2 · 3) ----
+let FIGT=null;const FIG=()=>FIGT||$('fig');
+const ALLV=[['sec','1'],['reinf','2'],['strain','3']];
+function drawAll(one){
+ const keepG=S.gview,keepZ=S.zoom,PW=S.mode==='biax'?1000:880,PX0=S.mode==='biax'?0:90;let out='';S.zoom=1;
+ try{ALLV.forEach(([v,n],i)=>{S.gview=v;FIGT=document.createElementNS('http://www.w3.org/2000/svg','svg');one();
+  const inner=FIGT.innerHTML.replace(/id="(cp|hat)"/g,`id="$1${i}"`).replace(/url\(#(cp|hat)\)/g,`url(#$1${i})`);
+  out+=`<svg x="${i*PW}" y="0" width="${PW}" height="676" viewBox="${PX0} 40 ${PW} 676" overflow="hidden">${inner}</svg>`;
+  out+=`<text x="${i*PW+14}" y="34" font-size="30" font-weight="700" fill="var(--mute)">${n}</text>`;
+  if(i)out+=`<line x1="${i*PW}" x2="${i*PW}" y1="40" y2="640" stroke="var(--mute)" stroke-opacity=".35" stroke-dasharray="4 6"/>`})}
+ finally{FIGT=null;S.gview=keepG;S.zoom=keepZ}
+ const svg=$('fig'),z=S.zoom||1,TW=3*PW,vw=TW/z,vh=676/z;MAP=null;svg.innerHTML=out;svg.setAttribute('viewBox',`${TW/2-vw/2} ${338-vh/2} ${vw} ${vh}`)}
+function draw(){const one=S.mode==='biax'?drawB1:draw1;if(S.gview==='all')drawAll(one);else one()}
+function drawB(){draw()}
 $('fig').addEventListener('mousemove',e=>{if(!MAP)return;const svg=$('fig'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
  if(MAP.biax){$('sy').textContent=(((p.x-MAP.cx)/MAP.sc)/10).toFixed(2);$('sz').textContent=(((MAP.cy-p.y)/MAP.sc)/10).toFixed(2);return}
  $('sy').textContent=(((p.x-MAP.cx)/MAP.sc)/10).toFixed(2);$('sz').textContent=(((p.y-MAP.top)/MAP.sc)/10).toFixed(2)});
@@ -997,7 +1024,7 @@ $('ltab').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');i
 
 // ---------- project files ----------
 let flash='';const note=t=>{flash=t;$('stat').textContent=t};
-const UIK=['view','zoom','side','tab','closed','fileName','savedHash','gview'];
+const UIK=['view','zoom','side','tab','closed','fileName','savedHash','gview','driveId'];
 const proj=()=>{const o={};for(const k in S)if(!UIK.includes(k))o[k]=S[k];return JSON.stringify(o)};
 const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
 const isDirty=()=>!S.closed&&hsh(proj())!==S.savedHash;
@@ -1010,7 +1037,101 @@ $('saForm').addEventListener('submit',e=>{e.preventDefault();const v=$('fnIn').v
 $('saCancel').addEventListener('click',()=>{$('saveas').classList.add('hide');const r=saRes;saRes=null;r&&r(null)});
 function cancelDialogs(){if(askRes){const r=askRes;askRes=null;r('cancel')}if(saRes){const r=saRes;saRes=null;r(null)}}
 const defName=()=>(S.fileName||S.pelem||S.pname||'RC section').replace(/[^\w\- .]+/g,'').trim()||'RC section';
-async function saveFile(as){
+
+// ---------- Google Drive: Save, Save As, Open, History (same behaviour as Timeline-Gantt / CalcPrime) ----------
+const DCID="205986224305-7u4m6lmppgkgvs81pgr4jbcdnl6bsjoq.apps.googleusercontent.com",DSCOPE="https://www.googleapis.com/auth/drive",DHINT="chitaproum@gmail.com",GFOLDER="application/vnd.google-apps.folder";
+let gTok=null,gExp=0,gRoot=null,driveBusy=false;
+try{const c=JSON.parse(sessionStorage.getItem('rc_gtok')||'null');if(c&&c.e>Date.now()){gTok=c.t;gExp=c.e}}catch(_){}
+const gCid=()=>{try{return JSON.parse(localStorage.getItem('dc_cid'))||DCID}catch(_){return DCID}};
+const gsi=()=>new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();let el=document.getElementById('gsi');
+ if(!el){el=document.createElement('script');el.id='gsi';el.src='https://accounts.google.com/gsi/client';el.async=true;document.head.appendChild(el)}
+ el.addEventListener('load',ok);el.addEventListener('error',()=>no(new Error('Could not load Google sign-in. Check your internet connection.')))});
+gsi().catch(()=>{});
+function gAuth(){if(gTok&&gExp-60000>Date.now())return Promise.resolve(gTok);
+ return gsi().then(()=>new Promise((ok,no)=>{google.accounts.oauth2.initTokenClient({client_id:gCid(),scope:DSCOPE+' openid email',hint:DHINT,
+  callback:r=>{if(r.error)return no(new Error('Google sign-in failed: '+r.error));gTok=r.access_token;gExp=Date.now()+(+r.expires_in||3000)*1000;try{sessionStorage.setItem('rc_gtok',JSON.stringify({t:gTok,e:gExp}))}catch(_){}ok(gTok)},
+  error_callback:e=>no(new Error('Google sign-in was closed or blocked ('+((e&&e.type)||'error')+'). Allow pop-ups for this site and try again.'))}).requestAccessToken({prompt:''})}))}
+async function gf(path,opt){const r=await fetch('https://www.googleapis.com'+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+gTok},opt&&opt.headers)}));
+ if(r.status===401){gTok=null;try{sessionStorage.removeItem('rc_gtok')}catch(_){}throw new Error('Google Drive session expired. Try again.')}
+ if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(_){}throw new Error('Google Drive error '+r.status+(m?': '+m:''))}
+ return r.json()}
+const gList=q=>gf('/drive/v3/files?pageSize=200&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime)&supportsAllDrives=true&includeItemsFromAllDrives=true&q='+encodeURIComponent(q));
+const gq=v=>String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+async function gFolder(){if(gRoot)return gRoot;
+ const all=(await gList("mimeType='"+GFOLDER+"' and trashed=false and name contains 'Drawing'")).files.filter(f=>/^drawing[\s_-]*checker$/i.test(f.name.trim()));
+ if(all.length){gRoot=all[0].id;return gRoot}
+ const c=await gf('/drive/v3/files?fields=id&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Drawing Checker',mimeType:GFOLDER})});gRoot=c.id;return gRoot}
+const subFolders=id=>gList("'"+id+"' in parents and trashed=false and mimeType='"+GFOLDER+"'").then(r=>r.files.slice().sort((a,b)=>a.name.localeCompare(b.name)));
+async function walkRC(root){let out=[],level=[root];const seen=new Set(level);
+ for(let d=0;d<6&&level.length;d++){const par='('+level.map(i=>"'"+i+"' in parents").join(' or ')+')';
+  out=out.concat((await gList(par+" and trashed=false and mimeType!='"+GFOLDER+"' and appProperties has { key='rcsection' and value='1' }")).files);
+  level=(await gList(par+" and trashed=false and mimeType='"+GFOLDER+"'")).files.map(f=>f.id).filter(i=>!seen.has(i));level.forEach(i=>seen.add(i))}
+ return out}
+const DLG="border:1px solid var(--edge);background:var(--face);color:var(--ink);padding:14px;display:block;height:auto;width:min(520px,92vw);max-height:80vh;overflow:auto;box-shadow:4px 4px 14px #0006";
+const ROW="display:block;width:100%;text-align:left";
+function newDlg(html){let d=document.getElementById('driveDlg');if(d)d.remove();d=document.createElement('dialog');d.id='driveDlg';d.style.cssText=DLG;d.innerHTML='<div style="display:block;width:100%">'+html+'</div>';document.body.appendChild(d);return d}
+function pickFolder(root,name){return new Promise(async ok=>{
+ let stack=[{id:root,name:'Drawing Checker'}],last=null;try{last=localStorage.getItem('rc_lastfolder')}catch(_){}
+ if(last&&last!==root){try{const f=await gf('/drive/v3/files/'+last+'?fields=id,name,trashed&supportsAllDrives=true');if(f&&!f.trashed)stack.push({id:f.id,name:f.name})}catch(_){}}
+ const d=newDlg('<h2 style="margin:0 0 6px;font-size:15px">Where do you want to save it?</h2><p style="margin:0 0 4px;color:var(--mute)">File name</p><input class="pf num" aria-label="File name" style="width:100%;text-align:left;margin:0 0 6px"><div class="bc" style="font-weight:600;margin:6px 0"></div><div class="pl" style="display:grid;gap:5px;max-height:40vh;overflow:auto"></div><div style="display:flex;gap:7px;margin-top:12px;justify-content:space-between"><button type="button" class="btn pn">+ New folder</button><span style="display:flex;gap:7px"><button type="button" class="btn pc">Cancel</button><button type="button" class="btn pk" style="font-weight:700">Save here</button></span></div>');
+ const pf=d.querySelector('.pf');pf.value=name.replace(/\.json$/i,'');let done=false;const fin=v=>{if(done)return;done=true;if(d.open)d.close();d.remove();ok(v)};
+ const draw=async()=>{const cur=stack[stack.length-1],list=d.querySelector('.pl');d.querySelector('.bc').textContent='Drive / '+stack.map(x=>x.name).join(' / ');list.innerHTML='';
+  const mk=(t,fn)=>{const x=document.createElement('button');x.type='button';x.className='btn';x.style.cssText=ROW;x.textContent=t;x.onclick=fn;list.appendChild(x)};
+  if(stack.length>1)mk('↑ Back to '+stack[stack.length-2].name,()=>{stack.pop();draw()});
+  try{(await subFolders(cur.id)).forEach(f=>mk('📁 '+f.name,()=>{stack.push({id:f.id,name:f.name});draw()}))}catch(e){list.textContent=e.message}};
+ d.querySelector('.pc').onclick=()=>fin(null);d.addEventListener('cancel',e=>{e.preventDefault();fin(null)});
+ d.querySelector('.pk').onclick=()=>{const fn=pf.value.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().replace(/\.json$/i,'');if(!fn){pf.focus();return}
+  try{localStorage.setItem('rc_lastfolder',stack[stack.length-1].id)}catch(_){}fin({...stack[stack.length-1],fname:fn+'.json'})};
+ d.querySelector('.pn').onclick=async()=>{const n=(prompt('New folder name')||'').trim();if(!n)return;
+  try{const c=await gf('/drive/v3/files?fields=id,name&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,mimeType:GFOLDER,parents:[stack[stack.length-1].id]})});stack.push({id:c.id,name:c.name});draw()}catch(e){note(e.message)}};
+ d.showModal();draw()})}
+function pickDlg(title,rows,onPick){const d=newDlg('<h2 style="margin:0 0 10px;font-size:15px"></h2><div class="pl" style="display:grid;gap:5px"></div><div style="margin-top:12px;text-align:right"><button type="button" class="btn pc">Close</button></div>');
+ d.querySelector('h2').textContent=title;const list=d.querySelector('.pl');
+ rows.forEach(r=>{const x=document.createElement('button');x.type='button';x.className='btn';x.style.cssText=ROW;x.textContent=r[0];x.onclick=()=>{d.close();d.remove();onPick(r[1])};list.appendChild(x)});
+ d.querySelector('.pc').onclick=()=>{d.close();d.remove()};d.showModal()}
+const multi=(meta,body)=>{const bd='rc'+Date.now();return{ct:'multipart/related; boundary='+bd,body:'--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--'}};
+/* Saves to Google Drive. Same file: overwrite (Drive keeps the old version in History). New file or Save As: ask for the folder.
+   true = saved, false = cancelled, null = Drive could not be reached. */
+async function driveSaveRC(as){
+ if(driveBusy)return false;driveBusy=true;
+ try{note('Saving to Google Drive…');
+  await gAuth();const root=await gFolder();
+  const text=JSON.stringify({app:'RC section design EC2',format:1,saved:new Date().toISOString(),project:JSON.parse(proj())},null,1);
+  let target=!as&&S.driveId&&S.fileName?{id:S.driveId,name:S.fileName+'.json',keep:true}:null,folderName='';
+  if(!target){const to=await pickFolder(root,defName());if(!to){note('Save cancelled');return false}
+   folderName=to.name;const nm=to.fname;
+   const same=as?null:(await gList("'"+to.id+"' in parents and trashed=false and name='"+gq(nm)+"'")).files[0];
+   target=same?{id:same.id,name:nm}:{id:null,name:nm,parent:to.id}}
+  let id=target.id;
+  if(id){const m=multi(target.keep?{appProperties:{rcsection:'1'}}:{name:target.name,appProperties:{rcsection:'1'}},text);
+   await gf('/upload/drive/v3/files/'+id+'?uploadType=multipart&supportsAllDrives=true&fields=id',{method:'PATCH',headers:{'Content-Type':m.ct},body:m.body});
+   try{const rv=(await gf('/drive/v3/files/'+id+'/revisions?fields=revisions(id)')).revisions||[],last=rv[rv.length-1];if(last)await gf('/drive/v3/files/'+id+'/revisions/'+last.id+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({keepForever:true})})}catch(_){}
+   note('Saved over '+target.name+' in Drive. Earlier versions are in History.')}
+  else{const m=multi({name:target.name,parents:[target.parent],appProperties:{rcsection:'1'}},text);
+   id=(await gf('/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id',{method:'POST',headers:{'Content-Type':m.ct},body:m.body})).id;
+   note('Saved in Drive: '+folderName+' / '+target.name+(as?'. Later Saves overwrite this copy.':''))}
+  S.driveId=id;S.fileName=target.name.replace(/\.json$/i,'');S.savedHash=hsh(proj());render();save();return true
+ }catch(e){note((e&&e.message||'Could not reach Google Drive.')+' A copy will be saved to your computer instead.');return null}
+ finally{driveBusy=false}}
+async function loadFromDrive(url,name,id){
+ try{if(!(await askSave()))return;
+  const r=await fetch(url,{headers:{Authorization:'Bearer '+gTok}});if(!r.ok)throw new Error('Drive error '+r.status);
+  loadProject(JSON.parse(await r.text()),name.replace(/\.json$/i,''));S.driveId=id;save()
+ }catch(e){note('Could not open '+name+': '+(e.message||'not an RC section project'))}}
+async function driveOpenRC(){
+ try{note('Loading Google Drive…');await gAuth();const root=await gFolder(),fl=(await walkRC(root)).sort((a,b)=>b.modifiedTime.localeCompare(a.modifiedTime));
+  if(!fl.length){note('No saved RC section projects in Drawing Checker yet. Use Save first.');return}
+  note('');pickDlg('Open from Google Drive',fl.map(f=>[f.name+'  ·  '+new Date(f.modifiedTime).toLocaleDateString(),f]),f=>loadFromDrive('https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media&supportsAllDrives=true',f.name,f.id))
+ }catch(e){note(e&&e.message||'Could not reach Google Drive.')}}
+async function driveHistoryRC(){
+ try{if(!S.driveId){note('This project is not saved in Google Drive yet. Use Save first.');return}
+  await gAuth();const id=S.driveId,rv=((await gf('/drive/v3/files/'+id+'/revisions?fields=revisions(id,modifiedTime,keepForever)')).revisions||[]).slice().reverse();
+  if(rv.length<2){note('No earlier versions yet. Each Save over the same file adds one.');return}
+  note('');pickDlg('History of '+(S.fileName||'this file')+' (click one to open it)',rv.map((r,i)=>[new Date(r.modifiedTime).toLocaleString()+(i===0?'  ·  latest':'')+(r.keepForever?'  ·  kept':''),r]),
+   r=>loadFromDrive('https://www.googleapis.com/drive/v3/files/'+id+'/revisions/'+r.id+'?alt=media',(S.fileName||'project')+'.json',id))
+ }catch(e){note(e&&e.message||'Could not reach Google Drive.')}}
+async function saveFile(as,local){
+ if(!local){const r=await driveSaveRC(as);if(r!==null)return r;as=false}
  let name=S.fileName;if(as||!name){name=await askName(defName());if(!name)return false}
  if(!dl){note('Saving needs the download permission — not available in this view');return false}
  const data=JSON.stringify({app:'RC section design EC2',format:1,saved:new Date().toISOString(),project:JSON.parse(proj())},null,1);
@@ -1031,8 +1152,11 @@ $('fileIn').addEventListener('change',async e=>{const f=e.target.files&&e.target
 async function fileCmd(c){
  if(c==='save'){if(!S.closed)await saveFile(false);return}
  if(c==='saveas'){if(!S.closed)await saveFile(true);return}
+ if(c==='savelocal'){if(!S.closed)await saveFile(true,true);return}
+ if(c==='history'){driveHistoryRC();return}
  if(!(await askSave()))return;
- if(c==='open'){$('fileIn').click();return}
+ if(c==='open'){driveOpenRC();return}
+ if(c==='openlocal'){$('fileIn').click();return}
  const ui={view:'screen',side:S.side,tab:S.tab};
  S=Object.assign(clone(DEF),ui);
  if(c==='new'){S.pname='Untitled project';S.pelem='';S.fileName=null;S.closed=false;note('New project')}
@@ -1044,7 +1168,7 @@ async function fileCmd(c){
 function reportText(){const was=S.view;S.view='preview';report();const t=$('report').innerText;S.view=was;return t}
 async function cmd(c){
  switch(c){
-  case'new':case'open':case'close':case'save':case'saveas':fileCmd(c);return;
+  case'new':case'open':case'openlocal':case'close':case'save':case'saveas':case'savelocal':case'history':fileCmd(c);return;
   case'copy':try{await navigator.clipboard.writeText(reportText());$('stat').textContent='Report copied to clipboard'}catch(e){$('stat').textContent='Clipboard blocked by the browser'}if(S.view!=='preview')render();return;
   case'pdf':exportPDF();return;
   case'addcase':S.cases.push({name:'LC'+(S.cases.length+1),N:0,M:0,Nq:0,Mq:0,V:0,T:0,Vy:0,Mz:0});S.cur=S.cases.length-1;fill();break;
