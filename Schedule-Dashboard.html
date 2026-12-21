@@ -394,7 +394,7 @@ async function loadAll(){
   });
   if (list.some(x => x.restricted) && !signedIn()) needSign = true;
   PROJ = [...byP.values()];
-  for (const p of PROJ) { for (const d of p.divisions) d.c = d.error ? null : calc(d.tasks); p.c = rollup(p.divisions.filter(d => d.c && d.c.n)); }
+  for (const p of PROJ) { for (const d of p.divisions) d.c = d.error ? null : calc(d.tasks, d.v2); p.c = rollup(p.divisions.filter(d => d.c && d.c.n)); }
   loading = false; loaded = new Date();
   render();
 }
@@ -426,15 +426,15 @@ function roll(list){
   [o.tm, o.dv] = timing(o.a, o.pl, o.s, o.f, o.af, o.st); return o;
 }
 function counts(leaves){ const c = {}; for (const r of leaves) c[r.st] = (c[r.st]||0) + 1; return c; }
-function calc(tasks){
+function calc(tasks, v2){
   const codes = tasks.map(t => t.c);
   const rows = tasks.map(t => {
     const lvl = t.c.split('.').length;
     if (codes.some(c => c.startsWith(t.c + '.')) || !t.s) return {t, lvl, g: true};
     const span = (t.f - t.s)/DAY, w = Math.max(1, span);
     const plc = span > 0 ? Math.max(0, Math.min(1, (today - t.s)/DAY/span)) : (today >= t.f ? 1 : 0);
-    const pl = t.pp != null ? t.pp : plc;   // Plan % from the sheet when it is filled in
-    const a = t.a != null ? t.a : (t.af ? 1 : pl);   // blank Actual % = on plan (100% when an Actual Finish is given)
+    const pl = plc;   // Plan % is always calculated from Plan Start / Plan Finish (the Days column) and today's date
+    const a = t.a != null ? t.a : (t.af ? 1 : (v2 ? 0 : pl));   // new layout: Actual % is filled by the division (blank = 0%, or 100% with an Actual Finish); old layout: blank = on plan
     const st = status(a, pl), [tm, dv] = timing(a, pl, t.s, t.f, t.af, st);
     return {t, lvl, s: t.s, f: t.f, w, pl, a, st, as: t.as, af: t.af, tm, dv, rm: t.rm};
   });
@@ -506,17 +506,26 @@ function monthChart(leaves){
   const W = 1000, H = 400, L = 64, Rr = 70, T = 30, B = 90, pw = W - L - Rr, ph = H - T - B, bw = pw/cnt;
   const y = v => T + ph - v/top*ph, y2 = v => T + ph - v*ph;
   let g = '', bars = '', x = '', hit = '', cp = 0, ca = 0; const pl = [], ac = [];
+  // true S-curve: planned fraction of every drawing at each month end (from Plan Start / Plan Finish),
+  // actual fraction rebuilt from Actual Start / Actual Finish / Actual % up to today
+  const fmax = Math.max(...leaves.map(r => +r.f));
+  const planAt = D => leaves.reduce((x, r) => { const sp = (r.f - r.s)/DAY; return x + r.w*(sp > 0 ? Math.max(0, Math.min(1, (D - r.s)/DAY/sp)) : (D >= r.f ? 1 : 0)); }, 0)/W0;
+  const actAt = D => leaves.reduce((x, r) => { const a0 = +(r.as || r.s); let fr;
+    if (r.af) fr = D >= r.af ? 1 : (+r.af > a0 ? Math.max(0, (D - a0)/(r.af - a0)) : 0);
+    else fr = r.a*(+today > a0 ? Math.max(0, Math.min(1, (D - a0)/(+today - a0))) : (D >= +today ? 1 : 0));
+    return x + r.w*fr; }, 0)/W0;
   for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)" stroke-dasharray="4 5"/><text x="${L - 10}" y="${y(v) + 4}" text-anchor="end" font-size="13">${v}</text>`;
   [0, .5, 1].forEach(v => g += `<text x="${W - Rr + 10}" y="${y2(v) + 4}" font-size="13">${v*100}%</text>`);
-  for (let i = 0; i < cnt; i++) { const b = bins[i], cx = L + i*bw + bw/2, bx = L + i*bw + bw*.12, w = bw*.76; cp += b.wp/W0; ca += b.wa/W0;
+  for (let i = 0; i < cnt; i++) { const b = bins[i], cx = L + i*bw + bw/2, bx = L + i*bw + bw*.12, w = bw*.76; const mS = new Date(base.getFullYear(), base.getMonth() + i, 1), mE = i == M ? new Date(fmax) : new Date(base.getFullYear(), base.getMonth() + i + 1, 1);
+    cp = planAt(Math.min(+mE, fmax)); const hasA = +mS <= +today; ca = hasA ? actAt(Math.min(+mE, +today)) : null;
     if (b.due) bars += `<rect x="${bx}" y="${y(b.due)}" width="${w}" height="${y(0) - y(b.due)}" rx="4" fill="#a9bde4"/><text x="${cx}" y="${y(b.due) - 7}" text-anchor="middle" font-size="14" style="fill:var(--ink)">${b.due}</text>`;
-    pl.push([cx, y2(cp)]); ac.push([cx, y2(ca)]);
+    pl.push([cx, y2(cp)]); if (hasA) ac.push([cx, y2(ca)]);
     x += cnt > 9 ? `<text transform="translate(${cx + 5} ${H - B + 18}) rotate(-40)" text-anchor="end" font-size="13">${esc(names[i])}</text>` : `<text x="${cx}" y="${H - B + 24}" text-anchor="middle" font-size="13">${esc(names[i])}</text>`;
-    hit += `<rect class="hit" x="${L + i*bw}" y="${T}" width="${bw}" height="${ph}" fill="transparent" data-tip="${esc(`<b>${names[i]}</b><br>${b.due} due · ${b.done} complete<br><span style='color:#e5484d'>${p1(Math.min(1, cp))} Planned</span><br><span style='color:#2f6bff'>${p1(Math.min(1, ca))} Actual</span>`)}"/>`; }
+    hit += `<rect class="hit" x="${L + i*bw}" y="${T}" width="${bw}" height="${ph}" fill="transparent" data-tip="${esc(`<b>${names[i]}</b><br>${b.due} due · ${b.done} complete<br><span style='color:#e5484d'>${p1(Math.min(1, cp))} Planned</span>${hasA ? `<br><span style='color:#2f6bff'>${p1(Math.min(1, ca))} Actual</span>` : ''}`)}"/>`; }
   const line = (pts, col, dash) => `<polyline points="${pts.map(q => q.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5" ${dash ? 'stroke-dasharray="7 5"' : ''}/>` + pts.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="${col}"/>`).join('');
   return `<div class="chartbox" id="mchart"><div class="ch-h"><h2>Drawings Due per Month and Planned S-Curve</h2><div class="ch-l"><span><i style="background:#a9bde4"></i>Monthly Due</span><span><u style="color:#e5484d"></u>Planned S-curve</span><span><u style="color:#2f6bff;border-top-style:dashed"></u>Actual Progress</span></div></div>
   <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Drawings due per month with planned and actual cumulative progress">
-  <text transform="translate(16 ${T + ph/2}) rotate(-90)" text-anchor="middle" font-size="13">Drawings Due (Bars)</text><text transform="translate(${W - 14} ${T + ph/2}) rotate(90)" text-anchor="middle" font-size="13">Cumulative Progress (weighted by duration)</text>
+  <text transform="translate(16 ${T + ph/2}) rotate(-90)" text-anchor="middle" font-size="13">Drawings Due (Bars)</text><text transform="translate(${W - 14} ${T + ph/2}) rotate(90)" text-anchor="middle" font-size="13">Cumulative Progress (weighted by days)</text>
   ${g}${bars}${line(pl, '#e5484d', false)}${line(ac, '#2f6bff', true)}${x}${hit}</svg><div class="tip" id="tip"></div></div>`;
 }
 function summary(c){
@@ -525,7 +534,7 @@ function summary(c){
   return `<div class="sum"><div class="card"><h2>Status Summary (Drawing Tasks)</h2><div class="scroll" style="border:0"><table class="stt"><thead><tr><th>Status</th><th class="n">Tasks</th><th class="n">% of Tasks</th><th class="n">Duration (days)</th><th class="n">% of Duration</th></tr></thead><tbody>
   ${rows.map(o => `<tr><td><span class="sp" style="background:${SUMP[o.s][0]};color:${SUMP[o.s][1]}">${o.s}</span></td><td class="n">${o.n}</td><td class="n">${p1(o.n/N)}</td><td class="n">${nf(o.d)} days</td><td class="n">${p1(o.d/D)}</td></tr>`).join('')}
   <tr class="tot"><td>Total</td><td class="n">${N}</td><td class="n">100.0%</td><td class="n">${nf(D)} days</td><td class="n">100.0%</td></tr></tbody></table></div>
-  <details class="how" open><summary>How to Read Status</summary><ul><li>Complete: actual progress is 100%</li><li>Ahead: actual is more than 0.5 point above plan</li><li>On progress: actual within 0.5 point of plan</li><li>Late: actual is more than 0.5 point below plan</li><li>Not started: 0% actual and 0% planned. Blank Actual % in the Drawing Schedule = on plan.</li></ul></details></div>
+  <details class="how" open><summary>How to Read Status</summary><ul><li>Complete: actual progress is 100%</li><li>Ahead: actual is more than 0.5 point above plan</li><li>On progress: actual within 0.5 point of plan</li><li>Late: actual is more than 0.5 point below plan</li><li>Not started: 0% actual and 0% planned. Planned % is calculated from Plan Start, Plan Finish (Days) and today's date. Actual % is filled in by each division.</li></ul></details></div>
   <div class="card"><h2>Drawing Tasks by Status</h2><div class="dn">${donut(rows, N)}<div class="lg">${rows.map(o => `<div><i style="background:${SUMC[o.s]}"></i><span>${o.s}</span><span class="n">${o.n}</span><span class="n m">${p1(o.n/N)}</span></div>`).join('')}</div></div></div></div>
   ${monthChart(L)}`;
 }
@@ -617,7 +626,7 @@ function gantt(rows, s, f, hasWho, first, opt){
   </tbody></table></div>
   <div class="legend">${legend}</div>`;
 }
-const note = `<p class="msg">Weeks: W1 1–7, W2 8–14, W3 15–21, W4 22–end of month. Plan % and totals are weighted by drawing duration. * blank Actual % counts as on plan, as in the Excel template.</p><div style="height:40px"></div>`;
+const note = `<p class="msg">Weeks: W1 1–7, W2 8–14, W3 15–21, W4 22–end of month. Plan % and totals are weighted by drawing duration. Plan % is calculated automatically from the Days between Plan Start and Plan Finish. Actual % is entered by the division (blank = 0%).</p><div style="height:40px"></div>`;
 
 // ---------- views
 let CUR = {name: 'schedule', leaves: []};
