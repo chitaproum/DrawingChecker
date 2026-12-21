@@ -79,6 +79,16 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 .src{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1.2fr) 44px;gap:8px;margin-bottom:8px}
 .src input,#shareUrl{font:inherit;font-size:16px;padding:8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
 .src button{padding:0}
+.sum{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px 24px;margin:4px 0 12px;align-items:start}
+.sum h2{margin:0 0 8px;font-size:17px;color:#1b365d;color:light-dark(#1b365d,#9fb6dd)}
+table.stt{width:100%;font-size:14px}.stt th{background:#1b365d;color:#fff;text-align:center;white-space:normal;font-size:13px}
+.stt td,.stt th{border:1px solid var(--rule);padding:4px 8px}.stt td.n{text-align:center}.stt tr.tot td{background:light-dark(#dce6f1,#2c3646);font-weight:700}
+.stt td.sn{font-weight:700}
+.how{font-size:13px;color:var(--mute);margin:10px 0 0}.how b{color:var(--ink)}.how div{margin:2px 0}
+.chartbox{background:var(--panel);border:1px solid var(--rule);padding:10px}
+.chartbox svg{display:block;width:100%;height:auto}
+.chartbox text{fill:var(--mute);font-family:inherit}
+@media(max-width:800px){.sum{grid-template-columns:1fr}}
 @media(max-width:600px){.ov a,.src{grid-template-columns:1fr}.pk{grid-template-columns:1fr 4em}.pk .bar{grid-column:1/-1;order:3}}
 </style>
 </head>
@@ -138,21 +148,71 @@ function gviz(id, tab, range){
 const cellDate = c => { if (!c || c.v == null) return null; const m = /^Date\((\d+),(\d+),(\d+)/.exec(c.v); return m ? new Date(+m[1], +m[2], +m[3]) : null; };
 const cellText = c => c == null || c.v == null ? '' : String(c.f != null && typeof c.v === 'number' && !/%$/.test(c.f) ? c.f : c.v).trim();
 
-// Projects tab: A Project, B Division, C Sheet link (blank = this sheet), D Tab, E Show (no = hide)
+// ---------- Restricted sheets: Google sign-in + Sheets API (the sheet is NOT shared by link)
+const G_CID = '205986224305-7u4m6lmppgkgvs81pgr4jbcdnl6bsjoq.apps.googleusercontent.com';
+const G_SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
+let gTok = null, gExp = 0, needSign = false;
+try { const k = JSON.parse(sessionStorage.getItem('sch_gtok') || 'null'); if (k && k.e > Date.now()) { gTok = k.t; gExp = k.e; } } catch(e) {}
+const signedIn = () => !!gTok && gExp - 60000 > Date.now();
+const gCid = () => { try { return JSON.parse(localStorage.getItem('dc_cid')) || G_CID; } catch(e) { return G_CID; } };
+function gsi(){ return new Promise((ok, no) => {
+  if (window.google && google.accounts) return ok();
+  let el = document.getElementById('gsi');
+  if (!el) { el = document.createElement('script'); el.id = 'gsi'; el.src = 'https://accounts.google.com/gsi/client'; el.async = true; document.head.append(el); }
+  el.addEventListener('load', ok); el.addEventListener('error', () => no(new Error('Could not load Google sign-in.')));
+}); }
+function gAuth(){ return gsi().then(() => new Promise((ok, no) => {
+  google.accounts.oauth2.initTokenClient({client_id: gCid(), scope: G_SCOPE,
+    callback: r => { if (r.error) return no(new Error('Google sign-in failed: ' + r.error)); gTok = r.access_token; gExp = Date.now() + (+r.expires_in || 3000)*1000; try { sessionStorage.setItem('sch_gtok', JSON.stringify({t: gTok, e: gExp})); } catch(e) {} ok(gTok); },
+    error_callback: e => no(new Error('Google sign-in was closed or blocked. Allow pop-ups for this site and try again.'))}).requestAccessToken({prompt: ''});
+})); }
+async function sheetsApi(id, tab, range, render){
+  if (!signedIn()) { needSign = true; throw new Error('Restricted sheet: click “Sign in with Google” (use an account the sheet is shared with).'); }
+  const u = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${encodeURIComponent("'" + tab.replace(/'/g, "''") + "'!" + range)}?valueRenderOption=${render}&dateTimeRenderOption=SERIAL_NUMBER`;
+  const r = await fetch(u, {headers: {Authorization: 'Bearer ' + gTok}});
+  if (r.status == 401) { gTok = null; try { sessionStorage.removeItem('sch_gtok'); } catch(e) {} needSign = true; throw new Error('Google session expired: click “Sign in with Google”.'); }
+  if (r.status == 403 || r.status == 404) { needSign = true; throw new Error('No access to this sheet or tab “' + tab + '”. Sign in with an account it is shared with, and check the Sheets API is enabled.'); }
+  if (!r.ok) throw new Error('Google Sheets error ' + r.status);
+  return (await r.json()).values || [];
+}
+const serialDate = n => { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(n)*DAY); return `Date(${d.getUTCFullYear()},${d.getUTCMonth()},${d.getUTCDate()})`; };
+// rows from the Sheets API in the same shape the gviz code expects
+function apiTable(fmt, unf, ncols, dateCols){
+  const rows = [], n = Math.max(fmt.length, unf.length);
+  for (let i = 0; i < n; i++) { const c = [];
+    for (let j = 0; j < ncols; j++) { const u = (unf[i] || [])[j], f = (fmt[i] || [])[j];
+      if (u === undefined || u === '') c.push({v: null});
+      else if (typeof u == 'number' && dateCols.includes(j)) c.push({v: serialDate(u)});
+      else c.push({v: u, f: f}); }
+    rows.push({c}); }
+  return {rows};
+}
+async function apiRead(src, range, ncols, dateCols){
+  const id = sheetId(src.sheet);
+  const [fmt, unf] = await Promise.all([sheetsApi(id, src.tab, range, 'FORMATTED_VALUE'), sheetsApi(id, src.tab, range, 'UNFORMATTED_VALUE')]);
+  return apiTable(fmt, unf, ncols, dateCols);
+}
+
+// Projects tab: A Project, B Division, C Sheet link (blank = this sheet), D Tab, E Show (no = hide), F Access (Restricted = private sheet)
 async function readConfig(){
-  const t = await gviz(sheetId(CFG.sheet), CFG.tab || 'Projects', 'A2:E500');
+  let t;
+  try { t = await gviz(sheetId(CFG.sheet), CFG.tab || 'Projects', 'A2:F500'); }
+  catch(e) { if (!signedIn()) { needSign = true; throw new Error(e.message + ' If this Projects sheet is Restricted, click “Sign in with Google”.'); }
+    t = await apiRead({sheet: CFG.sheet, tab: CFG.tab || 'Projects'}, 'A2:F500', 6, []); }
   const out = [];
   for (const r of t.rows || []) {
     const c = r.c || [];
     const project = cellText(c[0]), division = cellText(c[1]) || 'General', tab = cellText(c[3]);
     if (!project || !tab || /^(no|n|hide|false|0)$/i.test(cellText(c[4]))) continue;
-    out.push({project, division, sheet: cellText(c[2]) || CFG.sheet, tab});
+    out.push({project, division, sheet: cellText(c[2]) || CFG.sheet, tab, restricted: /^(restrict|private|yes|y|sign|login|lock)/i.test(cellText(c[5]))});
   }
   return out;
 }
 async function loadDivision(src){
   const L = window.LAYOUT;
-  const [head, body] = await Promise.all([gviz(sheetId(src.sheet), src.tab, 'A1:D3'), gviz(sheetId(src.sheet), src.tab, `A${L.first}:F${L.last}`)]);
+  const [head, body] = src.restricted
+    ? await Promise.all([apiRead(src, 'A1:D3', 4, []), apiRead(src, `A${L.first}:F${L.last}`, 6, [3, 4])])
+    : await Promise.all([gviz(sheetId(src.sheet), src.tab, 'A1:D3'), gviz(sheetId(src.sheet), src.tab, `A${L.first}:F${L.last}`)]);
   const hr = head.rows || [];
   const title = cellText(hr[1] && hr[1].c[0]) || cellText(hr[0] && hr[0].c[0]) || src.division;
   const tasks = [];
@@ -169,18 +229,19 @@ async function loadDivision(src){
 }
 async function loadAll(){
   if (loading || !CFG.sheet) return; loading = true; cfgError = ''; render();
-  let list = [];
+  let list = []; needSign = false;
   try { list = await readConfig(); } catch(e) { cfgError = e.message; loading = false; render(); return; }
   const res = await Promise.allSettled(list.map(loadDivision));
   const byP = new Map();
   list.forEach((src, i) => {
     if (!byP.has(src.project)) byP.set(src.project, {id: slug(src.project), name: src.project, divisions: []});
     const p = byP.get(src.project), r = res[i];
-    const d = {id: slug(src.division), name: src.division, url: sheetUrl(src.sheet), tab: src.tab, project: p};
+    const d = {id: slug(src.division), name: src.division, url: sheetUrl(src.sheet), tab: src.tab, project: p, restricted: !!src.restricted};
     if (p.divisions.some(x => x.id == d.id)) d.id += '-' + (p.divisions.length + 1);
     if (r.status === 'fulfilled') Object.assign(d, r.value); else d.error = r.reason.message;
     p.divisions.push(d);
   });
+  if (list.some(x => x.restricted) && !signedIn()) needSign = true;
   PROJ = [...byP.values()];
   for (const p of PROJ) { for (const d of p.divisions) d.c = d.error ? null : calc(d.tasks); p.c = rollup(p.divisions.filter(d => d.c && d.c.n)); }
   loading = false; loaded = new Date();
@@ -245,8 +306,57 @@ function headline(name, c){
 // ---------- building blocks
 const bar = (a, pl, st) => `<div class="bar"><i style="width:${a*100}%;background:${STC[st]}"></i><u style="left:${pl*100}%"></u></div>`;
 const chip = st => `<span class="st" style="background:${STC[st]}">${st}</span>`;
-const stamp = () => `<div class="tools"><button type="button" id="reload">Refresh from sheet</button><span class="msg">${loading ? 'Loading from Google Sheets…' : loaded ? 'Loaded ' + esc(loaded.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})) + '. Updates every 5 minutes. Edit progress in the Google Sheet.' : ''}</span></div>`;
+const stamp = () => `<div class="tools"><button type="button" id="reload">Refresh from sheet</button>${needSign && !signedIn() ? '<button type="button" class="pri" id="gsign">Sign in with Google</button>' : signedIn() && PROJ.some(p => p.divisions.some(d => d.restricted)) ? '<span class="msg">🔒 Signed in for restricted sheets.</span>' : ''}<span class="msg">${loading ? 'Loading from Google Sheets…' : loaded ? 'Loaded ' + esc(loaded.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})) + '. Updates every 5 minutes. Edit progress in the Google Sheet.' : ''}</span></div>`;
 const errBox = (name, msg) => `<div class="err"><strong>${esc(name)}:</strong> ${esc(msg)}</div>`;
+const SORD = ['Complete', 'Ahead', 'On progress', 'Late', 'Not started'];
+const SUMC = {'Complete':'#4caf50','Ahead':'#2196f3','On progress':'#ffb300','Late':'#e53935','Not started':'#9e9e9e'};
+const SUMT = {'Complete':['#c6efce','#0b6b1e'],'Ahead':['#ddebf7','#1f4e79'],'On progress':['#fff2cc','#7f6000'],'Late':['#ffc7ce','#9c0006'],'Not started':['#eeeeee','#444']};
+const p1 = x => (x*100).toFixed(1) + '%';
+function donut(rows, N){
+  const R = 100, CX = 160, CY = 150, SW = 46, r = R - SW/2, C = 2*Math.PI*r; let acc = 0, segs = '', lab = '';
+  for (const o of rows) { if (!o.n) continue; const fr = o.n/N, len = fr*C;
+    segs += `<circle cx="${CX}" cy="${CY}" r="${r}" fill="none" stroke="${SUMC[o.s]}" stroke-width="${SW}" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-acc}" transform="rotate(-90 ${CX} ${CY})"/>`;
+    const mid = (acc + len/2)/C*2*Math.PI - Math.PI/2;
+    if (fr >= .03) lab += `<text x="${CX + Math.cos(mid)*r}" y="${CY + Math.sin(mid)*r + 5}" text-anchor="middle" font-size="14" style="fill:#000">${p1(fr)}</text>`;
+    acc += len; }
+  const leg = rows.map((o, i) => `<circle cx="285" cy="${112 + i*24}" r="6" fill="${SUMC[o.s]}"/><text x="298" y="${117 + i*24}" font-size="13">${o.s}</text>`).join('');
+  return `<svg viewBox="0 0 400 300" role="img" aria-label="Drawing tasks by status"><text x="200" y="30" text-anchor="middle" font-size="19" font-weight="700">Drawing tasks by status</text>${segs}${lab}${leg}</svg>`;
+}
+function monthChart(leaves){
+  const N = leaves.length, mk = d => d.getFullYear()*12 + d.getMonth();
+  const m0 = Math.min(...leaves.map(r => mk(r.f))), M = 15;
+  const bins = Array.from({length: M + 1}, () => ({due: 0, done: 0}));
+  for (const r of leaves) { const i = Math.min(M, mk(r.f) - m0); bins[i].due++; if (r.st == 'Complete') bins[i].done++; }
+  const lastM = mk(new Date(Math.max(...leaves.map(r => r.f)))) - m0, cnt = bins[M].due ? M + 1 : Math.min(M, lastM + 1);
+  const names = [], base = new Date(Math.floor(m0/12), m0 % 12, 1);
+  for (let i = 0; i < cnt; i++) { const d = new Date(base.getFullYear(), base.getMonth() + i, 1); names.push(i == M ? 'Later (' + d.getFullYear() + '+)' : d.toLocaleDateString('en-GB', {month: 'short', year: '2-digit'}).replace(' ', '-')); }
+  const mx = Math.max(1, ...bins.slice(0, cnt).map(b => b.due)), step = mx <= 10 ? 2 : mx <= 20 ? 5 : mx <= 50 ? 10 : 20, top = Math.ceil(mx/step)*step;
+  const W = 900, H = 400, L = 56, Rr = 60, T = 56, B = 96, pw = W - L - Rr, ph = H - T - B, bw = pw/cnt;
+  const y = v => T + ph - v/top*ph, y2 = v => T + ph - v*ph;
+  let g = '', bars = '', x = '', cum = 0, pts = [];
+  for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="13">${v}</text>`;
+  [0, .25, .5, .75, 1].forEach(v => g += `<text x="${W - Rr + 8}" y="${y2(v) + 4}" font-size="13">${v*100}%</text>`);
+  for (let i = 0; i < cnt; i++) { const b = bins[i], bx = L + i*bw + bw*.14, w = bw*.72; cum += b.due;
+    bars += `<rect x="${bx}" y="${y(b.due)}" width="${w}" height="${y(0) - y(b.due)}" fill="#8da4c8"><title>${names[i]}: ${b.due} due, ${b.done} complete</title></rect>`;
+    if (b.done) bars += `<rect x="${bx}" y="${y(b.done)}" width="${w}" height="${y(0) - y(b.done)}" fill="#4caf50"/>`;
+    pts.push([L + i*bw + bw/2, y2(cum/N)]);
+    x += `<text transform="translate(${L + i*bw + bw/2 + 4} ${H - B + 14}) rotate(-45)" text-anchor="end" font-size="12.5">${esc(names[i])}</text>`; }
+  const ly = H - 18, lg = `<line x1="250" x2="274" y1="${ly}" y2="${ly}" stroke="#e53935" stroke-width="3"/><text x="280" y="${ly + 4}" font-size="13">Planned cum. %</text><rect x="400" y="${ly - 6}" width="14" height="12" fill="#8da4c8"/><text x="420" y="${ly + 4}" font-size="13">Open</text><rect x="480" y="${ly - 6}" width="14" height="12" fill="#4caf50"/><text x="500" y="${ly + 4}" font-size="13">Completed</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Drawings due per month and planned S-curve"><text x="${W/2}" y="28" text-anchor="middle" font-size="20" font-weight="700">Drawings due per month and planned S-curve</text>
+  <text transform="translate(16 ${T + ph/2}) rotate(-90)" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--ink)">Tasks</text><text transform="translate(${W - 10} ${T + ph/2}) rotate(90)" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--ink)">Planned cumulative %</text>
+  ${g}${bars}<polyline points="${pts.map(q => q.join(',')).join(' ')}" fill="none" stroke="#e53935" stroke-width="2.5"/>${x}${lg}</svg>`;
+}
+function summary(c){
+  const L = c.leaves, N = L.length, D = L.reduce((x, r) => x + r.w, 0);
+  const rows = SORD.map(s => { const l = L.filter(r => r.st == s); return {s, n: l.length, d: l.reduce((x, r) => x + r.w, 0)}; });
+  const nf = v => Math.round(v).toLocaleString('en-US');
+  return `<div class="sum"><div><h2>STATUS SUMMARY (drawing tasks)</h2><div class="scroll"><table class="stt"><thead><tr><th>Status</th><th>Tasks</th><th>% of tasks</th><th>Duration (days)</th><th>% of duration</th></tr></thead><tbody>
+  ${rows.map(o => `<tr><td class="sn" style="background:${SUMT[o.s][0]};color:${SUMT[o.s][1]}">${o.s}</td><td class="n">${o.n}</td><td class="n">${p1(o.n/N)}</td><td class="n">${nf(o.d)}</td><td class="n">${p1(o.d/D)}</td></tr>`).join('')}
+  <tr class="tot"><td>Total</td><td class="n">${N}</td><td class="n">100.0%</td><td class="n">${nf(D)}</td><td class="n">100.0%</td></tr></tbody></table></div>
+  <div class="how"><b>How to read the status</b><div>Complete: actual progress is 100%</div><div>Ahead: actual is more than 0.5 point above plan</div><div>On progress: actual within 0.5 point of plan</div><div>Late: actual is more than 0.5 point below plan</div><div>Not started: 0% actual and 0% planned. Blank Actual % in the Drawing Schedule = on plan.</div></div></div>
+  <div class="chartbox">${donut(rows, N)}</div></div>
+  <div class="chartbox" style="margin-bottom:12px">${monthChart(L)}</div>`;
+}
 function kpis(c, unit){
   return `<div class="kpis">
     <div><span>Actual progress</span><strong>${pct(c.tot.a)}</strong>${bar(c.tot.a, c.tot.pl, c.tot.st)}</div>
@@ -254,7 +364,7 @@ function kpis(c, unit){
     <div><span>Complete</span><strong>${c.cnt['Complete']||0}</strong><span>of ${c.n} ${unit}</span></div>
     <div><span>Late</span><strong style="color:var(--late)">${c.cnt['Late']||0}</strong></div>
     <div><span>In progress or ahead</span><strong>${(c.cnt['On progress']||0)+(c.cnt['Ahead']||0)}</strong></div>
-    <div><span>Not started</span><strong>${c.cnt['Not started']||0}</strong></div></div>`;
+    <div><span>Not started</span><strong>${c.cnt['Not started']||0}</strong></div></div>${summary(c)}`;
 }
 const pkRow = (title, sub, o, href) => `<div class="pk"><div><strong>${href ? `<a href="${href}" style="color:inherit">${esc(title)}</a>` : esc(title)}</strong><small>${esc(sub)}</small></div>${bar(o.a, o.pl, o.st)}<span class="n">${pct(o.a)}</span></div>`;
 function people(leaves){
@@ -354,6 +464,7 @@ document.addEventListener('click', e => {
   if (t.id == 'copy') navigator.clipboard?.writeText($('shareUrl').value).then(() => t.textContent = 'Copied', () => $('shareUrl').select());
   if (t.id == 'apply') { CFG = {sheet: $('cfgSheet').value.trim(), tab: $('cfgTab').value.trim() || 'Projects'}; try { localStorage.setItem(LS, JSON.stringify(CFG)); } catch(e) {} $('set').close(); PROJ = []; loadAll(); render(); }
   if (t.id == 'reload') loadAll();
+  if (t.id == 'gsign') gAuth().then(() => { loading = false; loadAll(); }, err => { cfgError = err.message; render(); });
 });
 document.addEventListener('input', e => { if (e.target.id == 'cfgSheet' || e.target.id == 'cfgTab') $('shareUrl').value = shareLink({sheet: $('cfgSheet').value.trim(), tab: $('cfgTab').value.trim()}); });
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
