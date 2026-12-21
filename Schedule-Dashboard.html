@@ -195,7 +195,11 @@ dialog::backdrop{background:rgb(10 16 30/.55)}
  .sum,.two{gap:10px;margin-bottom:10px}
  .scroll{overflow:visible;border:1px solid var(--rule)}
  table{font-size:10px;width:100%}th,td{padding:3px 5px;white-space:normal}
- .gcard table{width:100%}.gcard th,.gcard td{white-space:nowrap;padding:2px 4px}.gcard .name{max-width:150px;overflow:hidden;text-overflow:ellipsis}.gcard .gc{display:none}.gcard td.tlc,.gcard th.tlh{min-width:0!important;width:42%}.gcard .tg span{font-size:0;border:0}.gcard .tg.m span{font-size:8px;border-left:1px solid #ccc}.gcard .tlr b{height:8px;margin-top:-4px}.gcard .st{font-size:8px;padding:1px 6px}
+ .gcard table{width:100%}.gcard th,.gcard td{white-space:nowrap;padding:2px 4px}.gcard .name{max-width:150px;overflow:hidden;text-overflow:ellipsis}body.pg #app>:not(.gcard){display:none!important}
+ body.pg .gcard{box-shadow:none;border:0;padding:0}
+ .gcard .scroll{max-height:none!important;overflow:visible}
+ .gcard thead{display:table-header-group}.gcard tr{break-inside:avoid}
+ .gcard .gc{display:none}.gcard td.tlc,.gcard th.tlh{min-width:0!important;width:42%}.gcard .tg span{font-size:0;border:0}.gcard .tg.m span{font-size:8px;border-left:1px solid #ccc}.gcard .tlr b{height:8px;margin-top:-4px}.gcard .st{font-size:8px;padding:1px 6px}
  .stt .name{max-width:none}
  .chartbox{margin-bottom:10px}.chartbox svg{max-height:70mm}.dn svg{max-height:62mm}
  details.how{display:block}
@@ -532,7 +536,7 @@ function buckets(s, f, sc){
   return out;
 }
 function ganttHead(title){
-  return `<div class="gh"><h2>${title}</h2><div class="gc"><button type="button" class="btn" id="fit" title="Resize every column to fit its text (drag a header edge to resize by hand)">↔ Fit columns to text</button><div class="seg" role="group" aria-label="Time scale">${['day', 'week', 'month'].map(k => `<button type="button" data-scale="${k}" aria-pressed="${SCALE == k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div></div>`;
+  return `<div class="gh"><h2>${title}</h2><div class="gc"><button type="button" class="btn" id="gpdf" title="Save this schedule as a PDF (choose Save as PDF in the print dialog)">${IC.pdf} PDF Export</button><div class="seg" role="group" aria-label="Time scale">${['day', 'week', 'month'].map(k => `<button type="button" data-scale="${k}" aria-pressed="${SCALE == k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div></div>`;
 }
 // Gantt table: rows = [{code, name, lvl, g, s, f, a, pl, st, who, blank}]
 function gantt(rows, s, f, hasWho, first){
@@ -672,9 +676,10 @@ function addFreeze(){
     top.classList.add('fz', 'fzl'); top.style.left = '0px';
     [head, ...t.tBodies[0].rows].forEach(r => { for (let i = 0; i < N && i < r.cells.length; i++) { r.cells[i].classList.add('fz'); if (i == N - 1) r.cells[i].classList.add('fzl'); } });
     setLefts(t);
-    ths.forEach((th, i) => { if (th.classList.contains('tlh')) return; const h = document.createElement('span'); h.className = 'rz'; h.title = 'Drag to resize'; h.dataset.i = i; th.append(h); });
+    ths.forEach((th, i) => { if (th.classList.contains('tlh')) return; const h = document.createElement('span'); h.className = 'rz'; h.title = 'Drag to resize · double-click to fit this table to its text'; h.dataset.i = i; th.append(h); });
   });
 }
+document.addEventListener('dblclick', e => { const h = e.target.closest && e.target.closest('.rz'); if (h) fitCols(h.closest('table')); });
 document.addEventListener('pointerdown', e => {
   const h = e.target.closest && e.target.closest('.rz'); if (!h) return;
   e.preventDefault(); const t = h.closest('table'); lockWidths(t);
@@ -708,7 +713,8 @@ document.addEventListener('click', e => {
   if (t.id == 'apply') { CFG = {sheet: $('cfgSheet').value.trim(), tab: $('cfgTab').value.trim() || 'Projects'}; try { localStorage.setItem(LS, JSON.stringify(CFG)); } catch(e) {} $('set').close(); PROJ = []; loadAll(); render(); }
   if (t.closest('#reload')) loadAll();
   if (t.closest('#dl')) csvDownload();
-  if (t.closest('#fit')) document.querySelectorAll('.gcard table').forEach(fitCols);
+  if (t.closest('#gpdf')) { const old = document.title; document.body.classList.add('pg'); document.title = (CUR.name || 'Schedule') + ' schedule ' + today.toISOString().slice(0, 10);
+    const back = () => { document.title = old; document.body.classList.remove('pg'); removeEventListener('afterprint', back); }; addEventListener('afterprint', back); setTimeout(() => window.print(), 50); }
   const sb = t.closest('[data-scale]'); if (sb) { SCALE = sb.dataset.scale; try { localStorage.setItem('schedule-dashboard-scale', SCALE); } catch(err) {} render(); }
   if (t.closest('#pdf')) { const old = document.title; document.title = (CUR.name || 'Schedule') + ' progress ' + today.toISOString().slice(0, 10); const back = () => { document.title = old; removeEventListener('afterprint', back); }; addEventListener('afterprint', back); setTimeout(() => window.print(), 50); }
   if (t.closest('#gsign')) gAuth().then(() => { loading = false; loadAll(); }, err => { cfgError = err.message; render(); });
