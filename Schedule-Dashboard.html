@@ -769,6 +769,10 @@ function applyCols(){
     ths.forEach((th, i) => { if (th.classList.contains('tlh')) return;
       const name = th.querySelector('.ht')?.textContent; names.push(name); const on = COLH.has(name);
       th.classList.toggle('cc', on); [...t.tBodies[0].rows].forEach(r => r.cells[i] && r.cells[i].classList.toggle('cc', on)); });
+    { const N = frozenN(t), r0 = t.tHead.rows[0].cells, nc = ths.filter(x => !x.classList.contains('tlh')).length;   // keep the top header row in step with the visible columns
+      const vis = (lo, hi) => ths.slice(lo, hi).filter(x => !x.classList.contains('cc')).length;
+      if (N && r0.length >= 3) { r0[0].colSpan = Math.max(1, vis(0, N)); r0[0].style.display = vis(0, N) ? '' : 'none'; r0[1].colSpan = Math.max(1, vis(N, nc)); r0[1].style.display = vis(N, nc) ? '' : 'none'; }
+      else if (r0.length >= 2) r0[0].colSpan = Math.max(1, vis(0, nc)); }
     const m = card.querySelector('#cmenu');
     if (m && !m.dataset.built) { m.dataset.built = 1; m.innerHTML = '<h4>Tick a column to hide it</h4>' + names.map(n => `<label><input type="checkbox" data-col="${esc(n)}"> ${esc(n)}</label>`).join('') + '<button type="button" id="cshow">Show all columns</button>'; }
     if (m) m.querySelectorAll('input').forEach(c => c.checked = COLH.has(c.dataset.col));
