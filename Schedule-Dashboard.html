@@ -81,6 +81,10 @@ h2{font-size:19px;margin:0 0 14px;letter-spacing:-.01em}
 /* cards */
 .card,.two>div,.chartbox{background:var(--panel);border:1px solid var(--rule);border-radius:16px;box-shadow:var(--sh);padding:22px 24px}
 .card h2,.two>div>h2{margin-top:0}
+.two>div>h2{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cx{width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--acc);cursor:pointer;display:grid;place-items:center;flex:none}
+.cx:hover{background:var(--accbg)}.cx svg{width:18px;height:18px;transition:transform .15s}
+.two>div.collapsed>:not(h2){display:none}.two>div.collapsed{align-self:start}.two>div.collapsed>h2{margin-bottom:0}.two>div.collapsed .cx svg{transform:rotate(-90deg)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:18px}
 .kc{background:var(--panel);border:1px solid var(--rule);border-radius:16px;box-shadow:var(--sh);padding:18px 20px}
 .kc .t{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);font-weight:500}
@@ -553,8 +557,26 @@ function render(){
     : cfgError ? `<div class="tr"><div><h1>Can't read the Projects tab</h1></div></div>${errBox(CFG.tab, cfgError)}${stamp()}`
     : !PROJ.length ? (loading ? '<p class="sub">Loading schedules from Google Sheets…</p>' : `<div class="tr"><div><h1>No projects yet</h1><p class="sub">Add rows to the ${esc(CFG.tab)} tab: Project, Division, Sheet link, Tab.</p></div></div>${stamp()}`)
     : p ? (d ? divisionView(p, d) : projectView(p)) : PROJ.length == 1 ? projectView(PROJ[0]) : overview();
+  addToggles();
 }
 
+const HID = (() => { try { return new Set(JSON.parse(localStorage.getItem('schedule-dashboard-hidden') || '[]')); } catch(e) { return new Set(); } })();
+function addToggles(){
+  document.querySelectorAll('.two > div').forEach(box => {
+    const h = box.querySelector(':scope > h2'); if (!h) return;
+    const key = h.textContent.replace(/\(\d+\)/, '').trim();
+    box.dataset.key = key; box.classList.toggle('collapsed', HID.has(key));
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cx'; b.title = HID.has(key) ? 'Show' : 'Hide'; b.setAttribute('aria-label', 'Show or hide ' + key); b.setAttribute('aria-expanded', !HID.has(key));
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16l-8 10z"/></svg>'; h.append(b);
+  });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.cx'); if (!b) return;
+  const box = b.closest('.two > div'), key = box.dataset.key, hide = !box.classList.contains('collapsed');
+  box.classList.toggle('collapsed', hide); hide ? HID.add(key) : HID.delete(key);
+  b.title = hide ? 'Show' : 'Hide'; b.setAttribute('aria-expanded', !hide);
+  try { localStorage.setItem('schedule-dashboard-hidden', JSON.stringify([...HID])); } catch(err) {}
+});
 function csvDownload(){
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', iso = d => d ? d.toISOString().slice(0, 10) : '';
   const lines = [['Division', 'Code', 'Drawing', 'Draftsman', 'Start', 'Finish', 'Plan %', 'Actual %', 'Status'].map(q).join(',')]
