@@ -1589,7 +1589,7 @@ td.bad { color: var(--err); font-weight: 700; }
 <body class="locked">
 
 <!-- LOGIN SCREEN (username + password, or Google) -->
-<div id="verTag" title="Version">ver.0.0.2</div>
+<div id="verTag" title="Version">ver.0.0.3</div>
 <div id="lock">
   <div class="lockbox">
     <div class="lock-owner-badge">Authorized Owner</div>
@@ -1653,6 +1653,7 @@ td.bad { color: var(--err); font-weight: 700; }
     </div>
 
     <div class="topbar-actions">
+      <a class="btn" id="schLink" href="Schedule-Dashboard.html" target="_blank" rel="noopener" title="Open the Drawing Schedule Dashboard (reads your Google Sheet) in a new tab" style="text-decoration:none;background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700;"><svg class="tb-ic" viewBox="0 0 24 24" style="stroke:#fff"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 5v-2M15 5v-2M8 14h4M8 17h7"/></svg> Schedule</a>
       <a class="btn" id="rcLink" href="RC-Section-Design.html" target="_blank" rel="noopener" title="Open the RC Section Design (EC2) tool in a new tab" style="text-decoration:none;background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700;"><svg class="tb-ic" viewBox="0 0 24 24" style="stroke:#fff"><rect x="5" y="4" width="14" height="16" rx="1"/><circle cx="9" cy="16" r="1.2"/><circle cx="15" cy="16" r="1.2"/><circle cx="9" cy="8" r="1.2"/><circle cx="15" cy="8" r="1.2"/></svg>RC Design</a>
       <a class="btn" id="calcLink" href="CalcPrime.html" target="_blank" rel="noopener" title="Open CalcPrime, the engineering worksheet notebook, in a new tab" style="text-decoration:none;background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700;"><svg class="tb-ic" viewBox="0 0 24 24" style="stroke:#fff"><path d="M18 5H6l6 7-6 7h12"/></svg>CalcPrime</a>
       <button class="btn btn-icon" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"></button>
@@ -4642,6 +4643,7 @@ $("#fsb").onclick = fs; $("#fsExitFloat").onclick = fs;
 })();
 
 // Always fetch the newest Timeline-Gantt.html (a cached older copy would miss new buttons such as Save As)
+$("#schLink").addEventListener("click", e => { e.currentTarget.href = "Schedule-Dashboard.html?v=" + Date.now(); });
 $("#rcLink").addEventListener("click", e => { e.currentTarget.href = "RC-Section-Design.html?v=" + Date.now(); });
 $("#calcLink").addEventListener("click", e => { e.currentTarget.href = "CalcPrime.html?v=" + Date.now(); });
 $("#timelineLink").addEventListener("click", e => { e.currentTarget.href = "Timeline-Gantt.html?v=" + Date.now(); });
@@ -4662,6 +4664,7 @@ let TOK_E = 0;            // Drive-token expiry
 const lmsg = t => { $("#lockmsg").textContent = t; };
 // show a message where the person can actually see it (lock screen vs. sidebar)
 const say = t => document.body.classList.contains("locked") ? lmsg(t) : gmsg(t);
+
 // ---- nothing ---
 const CRED = { v: 1, iter: 310000, salt: "df4d457582cdbc801a97cc3f155a183c", hash: "6c6d60f51cdd6b4c2544ceda153d1a84dfa4d28933d8c3a4611782f21f5115e2" };
 

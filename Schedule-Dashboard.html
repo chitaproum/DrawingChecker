@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drawing schedule dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<script>
+/* ===================== EDIT HERE BEFORE YOU HOST THE FILE =====================
+   Link of the Google Sheet that holds the "Projects" list (shared as
+   "Anyone with the link: Viewer"). Add projects and divisions in that tab,
+   not here.                                                                    */
+window.CONFIG_SHEET = '';            // e.g. 'https://docs.google.com/spreadsheets/d/AAAA.../edit'
+window.CONFIG_TAB = 'Projects';
+/* Division tabs use the template layout: tasks from row 13, columns A Code,
+   B Work item, C Draftsman, D Start, E Finish, F Actual %. Title in A2.        */
+window.LAYOUT = {first: 13, last: 412};
+/* ============================================================================ */
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#111,#eeeae4);--mute:light-dark(#5d5850,#a9a298);--rule:light-dark(#d6d1c9,#38332e);--acc:#c8371e;
+--done:light-dark(#2f7d4f,#4fae76);--ahead:light-dark(#1f5fa8,#5b9be0);--onp:light-dark(#6b7078,#9aa0a8);--late:#c8371e;--ns:light-dark(#b9b4ac,#5a544d);--grp:light-dark(#111,#eeeae4)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--ink);color:var(--bg)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-block:12px}
+header b{font-size:18px}
+nav{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+nav a{color:inherit;text-decoration:none;padding:10px 14px;border-radius:6px;font-weight:600;min-height:44px;display:flex;align-items:center}
+nav a[aria-current]{background:var(--acc);color:#fff}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1{font-size:clamp(30px,4.5vw,48px);line-height:1.05;margin:28px 0 6px}
+h2{font-size:22px;margin:32px 0 10px}
+.sub{color:var(--mute);margin:0 0 20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-bottom:12px}
+.kpis div{background:var(--panel);padding:14px 16px}
+.kpis span{display:block;color:var(--mute);font-size:14px}
+.kpis strong{font-size:32px;line-height:1.1}
+.bar{height:10px;background:var(--rule);border-radius:5px;overflow:hidden;position:relative;margin-top:8px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--done)}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.msg{color:var(--mute);font-size:14px}
+.err{background:light-dark(#fbe3dc,#3a201a);border-left:4px solid var(--acc);padding:12px 16px;margin:16px 0}
+.scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--rule)}
+table{border-collapse:collapse;font-size:14px;width:max-content;min-width:100%}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;white-space:nowrap}
+thead th{background:var(--panel);font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.g td{font-weight:700}tr.l1 td{background:light-dark(#f4f1ec,#29251f)}tr.l1 .name{color:var(--acc)}
+.name{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.st{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700;color:#fff}
+.wk{padding:0;width:22px;min-width:22px;border-left:1px solid var(--rule)}
+th.wk{text-align:center;font-size:11px;padding:4px 0}
+th.mo{text-align:center;border-left:1px solid var(--rule);color:var(--ink)}
+.wk.now{background:light-dark(#fbe3dc,#3a201a)}
+.wk b{display:block;height:12px;margin:0 -1px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:10px 0}
+.legend i{display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:middle}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 24px}
+.pk{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 4.5em;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.pk small{color:var(--mute);display:block}
+.ov{display:grid;gap:12px;margin-bottom:40px}
+.ov a{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--rule);padding:16px;color:inherit;text-decoration:none}
+.ov a:hover{border-color:var(--ink)}
+.ov small{display:block;color:var(--mute)}
+.crumb{margin:20px 0 0;font-size:14px}.crumb a{color:inherit}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.tabs a{padding:8px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--panel);color:inherit;text-decoration:none;font-weight:600;min-height:44px;display:flex;align-items:center}
+.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cfg{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+.cfg input{font:inherit;font-size:16px;padding:8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
+dialog{border:1px solid var(--rule);background:var(--panel);color:var(--ink);max-width:min(900px,96vw);width:100%;padding:20px}
+dialog::backdrop{background:rgb(0 0 0/.4)}
+.src{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1.2fr) 44px;gap:8px;margin-bottom:8px}
+.src input,#shareUrl{font:inherit;font-size:16px;padding:8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
+.src button{padding:0}
+@media(max-width:600px){.ov a,.src{grid-template-columns:1fr}.pk{grid-template-columns:1fr 4em}.pk .bar{grid-column:1/-1;order:3}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><b>Drawing schedule</b><nav id="nav"></nav><button id="openSet" type="button">Settings</button></div></header>
+<main class="wrap" id="app"><p>Loading schedules from Google Sheets…</p></main>
+<dialog id="set">
+  <h2 style="margin-top:0">Projects list</h2>
+  <p class="msg">Paste the link of the Google Sheet that has your Projects tab. Add projects and divisions in that tab; the page picks them up on the next refresh.</p>
+  <div class="cfg"><input id="cfgSheet" aria-label="Google Sheet link" placeholder="https://docs.google.com/spreadsheets/d/…"><input id="cfgTab" aria-label="Tab name" placeholder="Projects"></div>
+  <p class="msg">Share link with this setting built in:</p>
+  <div class="tools"><input id="shareUrl" readonly><button type="button" id="copy">Copy</button></div>
+  <div class="tools"><button class="pri" type="button" id="apply">Save and load</button><button type="button" id="close">Cancel</button></div>
+</dialog>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY = 864e5;
+const today = (() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); })();
+const fmt = d => d ? d.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'2-digit'}) : '';
+const pct = x => (x*100).toFixed(x > 0 && x < .1 ? 1 : 0) + '%';
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
+const STC = {'Complete':'var(--done)','Ahead':'var(--ahead)','On progress':'var(--onp)','Late':'var(--late)','Not started':'var(--ns)'};
+const LS = 'schedule-dashboard-config';
+let CFG = {sheet: '', tab: 'Projects'}, PROJ = [], loading = false, loaded = null, cfgError = '';
+
+// ---------- setting: ?config=… in the link, then this browser, then CONFIG_SHEET in the file
+function readCfg(){
+  const q = new URLSearchParams(location.search);
+  if (q.get('config')) return {sheet: q.get('config'), tab: q.get('tab') || 'Projects'};
+  try { const l = JSON.parse(localStorage.getItem(LS) || 'null'); if (l && l.sheet) return l; } catch(e) {}
+  return {sheet: window.CONFIG_SHEET || '', tab: window.CONFIG_TAB || 'Projects'};
+}
+const sheetId = s => (String(s).match(/\/d\/([a-zA-Z0-9_-]{20,})/) || [, String(s).trim()])[1];
+const sheetUrl = s => 'https://docs.google.com/spreadsheets/d/' + sheetId(s) + '/edit';
+function shareLink(c){
+  const u = new URL(location.href); u.hash = ''; u.search = '';
+  if (c.sheet) { u.searchParams.set('config', sheetId(c.sheet)); if (c.tab && c.tab != 'Projects') u.searchParams.set('tab', c.tab); }
+  return u.toString();
+}
+
+// ---------- Google Sheets (gviz JSONP: works from any web page or a local file)
+let seq = 0;
+function gviz(id, tab, range){
+  return new Promise((ok, fail) => {
+    const cb = '__gv' + (++seq) + Date.now();
+    const el = document.createElement('script');
+    const done = () => { delete window[cb]; el.remove(); clearTimeout(t); };
+    const t = setTimeout(() => { done(); fail(new Error('No answer from Google Sheets. Check that the sheet is shared as “Anyone with the link: Viewer” and that tab “' + tab + '” exists.')); }, 20000);
+    window[cb] = r => { done(); r.status === 'error' ? fail(new Error((r.errors && r.errors[0] && (r.errors[0].detailed_message || r.errors[0].message)) || 'Google Sheets returned an error.')) : ok(r.table); };
+    el.onerror = () => { done(); fail(new Error('Could not reach Google Sheets.')); };
+    el.src = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/gviz/tq?tqx=out:json;responseHandler:${cb}&headers=0&sheet=${encodeURIComponent(tab)}&range=${range}&_=${Date.now()}`;
+    document.head.append(el);
+  });
+}
+const cellDate = c => { if (!c || c.v == null) return null; const m = /^Date\((\d+),(\d+),(\d+)/.exec(c.v); return m ? new Date(+m[1], +m[2], +m[3]) : null; };
+const cellText = c => c == null || c.v == null ? '' : String(c.f != null && typeof c.v === 'number' && !/%$/.test(c.f) ? c.f : c.v).trim();
+
+// Projects tab: A Project, B Division, C Sheet link (blank = this sheet), D Tab, E Show (no = hide)
+async function readConfig(){
+  const t = await gviz(sheetId(CFG.sheet), CFG.tab || 'Projects', 'A2:E500');
+  const out = [];
+  for (const r of t.rows || []) {
+    const c = r.c || [];
+    const project = cellText(c[0]), division = cellText(c[1]) || 'General', tab = cellText(c[3]);
+    if (!project || !tab || /^(no|n|hide|false|0)$/i.test(cellText(c[4]))) continue;
+    out.push({project, division, sheet: cellText(c[2]) || CFG.sheet, tab});
+  }
+  return out;
+}
+async function loadDivision(src){
+  const L = window.LAYOUT;
+  const [head, body] = await Promise.all([gviz(sheetId(src.sheet), src.tab, 'A1:D3'), gviz(sheetId(src.sheet), src.tab, `A${L.first}:F${L.last}`)]);
+  const hr = head.rows || [];
+  const title = cellText(hr[1] && hr[1].c[0]) || cellText(hr[0] && hr[0].c[0]) || src.division;
+  const tasks = [];
+  for (const r of body.rows || []) {
+    const c = r.c || [];
+    const code = cellText(c[0]); if (!code) continue;
+    const t = {c: code, n: cellText(c[1]), who: cellText(c[2]), s: cellDate(c[3]), f: cellDate(c[4])};
+    const a = c[5] && typeof c[5].v === 'number' ? c[5].v : null;
+    t.a = a == null ? null : Math.max(0, Math.min(1, a > 1 ? a/100 : a));
+    if (t.s && !t.f) t.f = t.s; if (t.f && !t.s) t.s = t.f;
+    tasks.push(t);
+  }
+  return {title, tasks};
+}
+async function loadAll(){
+  if (loading || !CFG.sheet) return; loading = true; cfgError = ''; render();
+  let list = [];
+  try { list = await readConfig(); } catch(e) { cfgError = e.message; loading = false; render(); return; }
+  const res = await Promise.allSettled(list.map(loadDivision));
+  const byP = new Map();
+  list.forEach((src, i) => {
+    if (!byP.has(src.project)) byP.set(src.project, {id: slug(src.project), name: src.project, divisions: []});
+    const p = byP.get(src.project), r = res[i];
+    const d = {id: slug(src.division), name: src.division, url: sheetUrl(src.sheet), tab: src.tab, project: p};
+    if (p.divisions.some(x => x.id == d.id)) d.id += '-' + (p.divisions.length + 1);
+    if (r.status === 'fulfilled') Object.assign(d, r.value); else d.error = r.reason.message;
+    p.divisions.push(d);
+  });
+  PROJ = [...byP.values()];
+  for (const p of PROJ) { for (const d of p.divisions) d.c = d.error ? null : calc(d.tasks); p.c = rollup(p.divisions.filter(d => d.c && d.c.n)); }
+  loading = false; loaded = new Date();
+  render();
+}
+
+// ---------- schedule maths (same rules as the Excel template)
+function status(a, pl){
+  if (a >= 1) return 'Complete';
+  if (a <= 0 && pl <= 0) return 'Not started';
+  if (a - pl > .005) return 'Ahead';
+  if (a - pl < -.005) return 'Late';
+  return 'On progress';
+}
+function roll(list){
+  const W = list.reduce((x, r) => x + r.w, 0);
+  const o = {s: new Date(Math.min(...list.map(r => r.s))), f: new Date(Math.max(...list.map(r => r.f))), w: W,
+    pl: list.reduce((x, r) => x + r.w*r.pl, 0)/W, a: list.reduce((x, r) => x + r.w*r.a, 0)/W};
+  o.st = status(o.a, o.pl); return o;
+}
+function counts(leaves){ const c = {}; for (const r of leaves) c[r.st] = (c[r.st]||0) + 1; return c; }
+function calc(tasks){
+  const codes = tasks.map(t => t.c);
+  const rows = tasks.map(t => {
+    const lvl = t.c.split('.').length;
+    if (codes.some(c => c.startsWith(t.c + '.')) || !t.s) return {t, lvl, g: true};
+    const span = (t.f - t.s)/DAY, w = Math.max(1, span);
+    const pl = span > 0 ? Math.max(0, Math.min(1, (today - t.s)/DAY/span)) : (today >= t.f ? 1 : 0);
+    const a = t.a == null ? pl : t.a;   // blank Actual % = on plan
+    return {t, lvl, s: t.s, f: t.f, w, pl, a, st: status(a, pl)};
+  });
+  const leaves = rows.filter(r => !r.g);
+  if (!leaves.length) return {n: 0};
+  for (const r of rows) if (r.g) {
+    const kids = leaves.filter(x => x.t.c.startsWith(r.t.c + '.'));
+    if (!kids.length) { r.empty = true; continue; }
+    Object.assign(r, roll(kids)); r.kids = kids.length;
+  }
+  return {rows: rows.filter(r => !r.empty), leaves, tot: roll(leaves), cnt: counts(leaves), n: leaves.length};
+}
+function rollup(divs){
+  const leaves = divs.flatMap(d => d.c.leaves.map(r => Object.assign({div: d}, r)));
+  if (!leaves.length) return {n: 0};
+  return {leaves, tot: roll(leaves), cnt: counts(leaves), n: leaves.length};
+}
+function weeks(s, f){
+  const out = []; let y = s.getFullYear(), m = s.getMonth();
+  while (new Date(y, m, 1) <= f) {
+    const end = new Date(y, m+1, 0);
+    [1,8,15,22].forEach((d, i) => out.push({m: new Date(y, m, 1), i, a: new Date(y, m, d), b: i == 3 ? end : new Date(y, m, d+6)}));
+    if (++m > 11) { m = 0; y++; }
+  }
+  return out;
+}
+function headline(name, c){
+  const g = (c.tot.a - c.tot.pl)*100;
+  if (c.tot.a >= 1) return name + ' is complete';
+  if (Math.abs(g) < .5) return name + ' is on plan at ' + pct(c.tot.a);
+  return name + ' is ' + Math.abs(g).toFixed(1) + ' points ' + (g > 0 ? 'ahead of' : 'behind') + ' plan';
+}
+
+// ---------- building blocks
+const bar = (a, pl, st) => `<div class="bar"><i style="width:${a*100}%;background:${STC[st]}"></i><u style="left:${pl*100}%"></u></div>`;
+const chip = st => `<span class="st" style="background:${STC[st]}">${st}</span>`;
+const stamp = () => `<div class="tools"><button type="button" id="reload">Refresh from sheet</button><span class="msg">${loading ? 'Loading from Google Sheets…' : loaded ? 'Loaded ' + esc(loaded.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})) + '. Updates every 5 minutes. Edit progress in the Google Sheet.' : ''}</span></div>`;
+const errBox = (name, msg) => `<div class="err"><strong>${esc(name)}:</strong> ${esc(msg)}</div>`;
+function kpis(c, unit){
+  return `<div class="kpis">
+    <div><span>Actual progress</span><strong>${pct(c.tot.a)}</strong>${bar(c.tot.a, c.tot.pl, c.tot.st)}</div>
+    <div><span>Planned by today</span><strong>${pct(c.tot.pl)}</strong></div>
+    <div><span>Complete</span><strong>${c.cnt['Complete']||0}</strong><span>of ${c.n} ${unit}</span></div>
+    <div><span>Late</span><strong style="color:var(--late)">${c.cnt['Late']||0}</strong></div>
+    <div><span>In progress or ahead</span><strong>${(c.cnt['On progress']||0)+(c.cnt['Ahead']||0)}</strong></div>
+    <div><span>Not started</span><strong>${c.cnt['Not started']||0}</strong></div></div>`;
+}
+const pkRow = (title, sub, o, href) => `<div class="pk"><div><strong>${href ? `<a href="${href}" style="color:inherit">${esc(title)}</a>` : esc(title)}</strong><small>${esc(sub)}</small></div>${bar(o.a, o.pl, o.st)}<span class="n">${pct(o.a)}</span></div>`;
+function people(leaves){
+  const by = {};
+  for (const r of leaves) { const k = r.t.who || 'Unassigned'; (by[k] = by[k] || []).push(r); }
+  const keys = Object.keys(by); if (keys.length < 2 && keys[0] == 'Unassigned') return '';
+  return `<div><h2>Progress by draftsman</h2>${keys.sort().map(k => { const o = roll(by[k]);
+    return pkRow(k, `${by[k].length} drawings · ${by[k].filter(r => r.st == 'Late').length} late`, o); }).join('')}</div>`;
+}
+function lists(leaves, showDiv){
+  const late = leaves.filter(r => r.st == 'Late').sort((x, y) => (x.a - x.pl) - (y.a - y.pl));
+  const soon = leaves.filter(r => r.st != 'Complete' && r.st != 'Late' && r.s <= new Date(+today + 14*DAY) && r.f >= today).sort((x, y) => x.f - y.f);
+  const tbl = (l, none) => l.length ? `<div class="scroll"><table><thead><tr>${showDiv ? '<th>Division</th>' : ''}<th>Code</th><th>Drawing</th><th>Draftsman</th><th>Finish</th><th class="n">Plan</th><th class="n">Actual</th></tr></thead><tbody>${l.map(r => `<tr>${showDiv ? `<td>${esc(r.div.name)}</td>` : ''}<td>${esc(r.t.c)}</td><td class="name">${esc(r.t.n)}</td><td>${esc(r.t.who)}</td><td>${esc(fmt(r.f))}</td><td class="n">${pct(r.pl)}</td><td class="n">${pct(r.a)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="msg">${none}</p>`;
+  return `<div class="two"><div><h2>Late drawings (${late.length})</h2>${tbl(late, 'Nothing is late.')}</div><div><h2>Due in the next 14 days (${soon.length})</h2>${tbl(soon, 'Nothing else is due in the next 14 days.')}</div></div>`;
+}
+// Gantt table: rows = [{code, name, lvl, g, s, f, a, pl, st, who, blank}]
+function gantt(rows, s, f, hasWho, first){
+  const W = weeks(s, f), months = W.filter(w => w.i == 0).map(w => w.m);
+  const cell = r => W.map(w => {
+    const now = today >= w.a && today <= w.b ? ' now' : '';
+    if (!(r.s <= w.b && r.f >= w.a)) return `<td class="wk${now}"></td>`;
+    const doneTo = r.s.getTime() + (r.f - r.s)*r.a;
+    const col = r.g ? (r.lvl <= 1 ? 'var(--acc)' : 'var(--grp)') : (r.a > 0 && w.a.getTime() <= doneTo ? 'var(--done)' : r.st == 'Not started' ? 'var(--ns)' : r.st == 'Late' ? 'var(--late)' : 'var(--ahead)');
+    return `<td class="wk${now}"><b style="background:${col}"></b></td>`;
+  }).join('');
+  return `<div class="scroll"><table>
+  <thead><tr><th colspan="${hasWho ? 9 : 8}"></th>${months.map(m => `<th class="mo" colspan="4">${esc(m.toLocaleDateString('en-GB',{month:'short',year:'numeric'}))}</th>`).join('')}</tr>
+  <tr><th>${first}</th><th>Work item</th>${hasWho ? '<th>Draftsman</th>' : ''}<th>Start</th><th>Finish</th><th class="n">Days</th><th class="n">Plan</th><th class="n">Actual</th><th>Status</th>${W.map(w => `<th class="wk${today >= w.a && today <= w.b ? ' now' : ''}">W${w.i+1}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(r => `<tr class="${r.g ? 'g l' + Math.max(1, r.lvl) : ''}"><td>${r.href ? `<a href="${r.href}" style="color:inherit">${esc(r.code)}</a>` : esc(r.code)}</td><td class="name" style="padding-left:${8 + Math.max(0, r.lvl-1)*16}px" title="${esc(r.name)}">${esc(r.name)}</td>${hasWho ? `<td>${esc(r.who)}</td>` : ''}
+    <td>${esc(fmt(r.s))}</td><td>${esc(fmt(r.f))}</td><td class="n">${Math.round((r.f-r.s)/DAY)}</td><td class="n">${pct(r.pl)}</td><td class="n">${pct(r.a)}${r.blank ? '*' : ''}</td><td>${chip(r.st)}</td>${cell(r)}</tr>`).join('')}
+  </tbody></table></div>
+  <div class="legend"><span><i style="background:var(--done)"></i>Done part</span><span><i style="background:var(--ahead)"></i>Remaining</span><span><i style="background:var(--late)"></i>Late</span><span><i style="background:var(--ns)"></i>Not started</span><span><i style="background:var(--acc)"></i>Total / system</span><span><i style="background:var(--grp)"></i>Sub-system</span><span><i style="background:light-dark(#fbe3dc,#3a201a)"></i>This week</span></div>`;
+}
+const note = `<p class="msg">Weeks: W1 1–7, W2 8–14, W3 15–21, W4 22–end of month. Plan % and totals are weighted by drawing duration. * blank Actual % counts as on plan, as in the Excel template.</p><div style="height:40px"></div>`;
+
+// ---------- views
+function overview(){
+  return `<h1>Drawing progress, ${esc(fmt(today))}</h1><p class="sub">${PROJ.length} project${PROJ.length == 1 ? '' : 's'}, ${PROJ.reduce((x, p) => x + p.divisions.length, 0)} divisions, read live from Google Sheets.</p>${stamp()}
+  <div class="ov">${PROJ.map(p => { const errs = p.divisions.filter(d => d.error);
+    if (!p.c.n) return errs.map(d => errBox(p.name + ' · ' + d.name, d.error)).join('') || errBox(p.name, 'No dated tasks yet.');
+    return `<a href="#${esc(p.id)}"><div><strong>${esc(p.name)}</strong><small>${p.divisions.map(d => esc(d.name)).join(' · ')}</small><small>${esc(fmt(p.c.tot.s))} to ${esc(fmt(p.c.tot.f))}</small></div>
+    <div><small>Actual ${pct(p.c.tot.a)} · planned ${pct(p.c.tot.pl)}</small>${bar(p.c.tot.a, p.c.tot.pl, p.c.tot.st)}</div>${chip(p.c.tot.st)}</a>${errs.map(d => errBox(p.name + ' · ' + d.name, d.error)).join('')}`; }).join('')}</div>`;
+}
+const crumbs = (p, d) => `<p class="crumb"><a href="#">All projects</a>${p ? ` › ${d ? `<a href="#${esc(p.id)}">${esc(p.name)}</a> › ${esc(d.name)}` : esc(p.name)}` : ''}</p>`;
+const divTabs = (p, cur) => p.divisions.length > 1 ? `<div class="tabs"><a href="#${esc(p.id)}"${cur ? '' : ' aria-current="page"'}>All divisions</a>${p.divisions.map(d => `<a href="#${esc(p.id)}--${esc(d.id)}"${cur == d ? ' aria-current="page"' : ''}>${esc(d.name)}</a>`).join('')}</div>` : '';
+function projectView(p){
+  if (p.divisions.length == 1) return divisionView(p, p.divisions[0]);
+  const c = p.c, ok = p.divisions.filter(d => d.c && d.c.n);
+  const errs = p.divisions.filter(d => d.error).map(d => errBox(d.name, d.error)).join('');
+  if (!c.n) return `${crumbs(p)}<h1>${esc(p.name)}</h1>${divTabs(p)}${errs}<p class="sub">No dated tasks yet.</p>${stamp()}`;
+  const rows = [{...c.tot, code: '', name: 'Project total', lvl: 0, g: true}];
+  for (const d of ok) {
+    rows.push({...d.c.tot, code: d.name, name: d.title, lvl: 1, g: true, href: `#${p.id}--${d.id}`});
+    for (const r of d.c.rows.filter(r => r.g && r.lvl == 1)) rows.push({...r, code: r.t.c, name: r.t.n, lvl: 2, g: true});
+  }
+  return `${crumbs(p)}<h1>${esc(headline(p.name, c))}</h1>
+  <p class="sub">${ok.length} divisions · ${esc(fmt(c.tot.s))} to ${esc(fmt(c.tot.f))} · status date ${esc(fmt(today))}</p>
+  ${divTabs(p)}${errs}${kpis(c, 'drawings')}${stamp()}
+  <div class="two"><div><h2>Progress by division</h2>${ok.map(d => pkRow(d.name, `${fmt(d.c.tot.s)} to ${fmt(d.c.tot.f)} · ${d.c.n} drawings · ${d.c.cnt['Late']||0} late`, d.c.tot, `#${esc(p.id)}--${esc(d.id)}`)).join('')}</div>${people(c.leaves)}</div>
+  ${lists(c.leaves, true)}
+  <h2>Division schedule</h2>${gantt(rows, c.tot.s, c.tot.f, false, 'Division')}${note}`;
+}
+function divisionView(p, d){
+  const head = `${crumbs(p, p.divisions.length > 1 ? d : null)}`;
+  if (d.error) return `${head}<h1>${esc(p.name)} · ${esc(d.name)}</h1>${divTabs(p, d)}${errBox(d.name, d.error)}${stamp()}`;
+  const c = d.c;
+  if (!c.n) return `${head}<h1>${esc(p.name)} · ${esc(d.name)}</h1>${divTabs(p, d)}<p class="sub">No tasks with Start and Finish dates on tab “${esc(d.tab)}”.</p>${stamp()}`;
+  const hasWho = c.leaves.some(r => r.t.who);
+  const rows = [{...c.tot, code: '', name: 'Division total', lvl: 0, g: true}].concat(c.rows.map(r => ({...r, code: r.t.c, name: r.t.n, who: r.t.who, blank: !r.g && r.t.a == null})));
+  const pk = c.rows.filter(r => r.g && r.lvl == 1);
+  return `${head}<h1>${esc(headline(p.divisions.length > 1 ? p.name + ' ' + d.name : p.name, c))}</h1>
+  <p class="sub">${esc(d.title)} · ${esc(fmt(c.tot.s))} to ${esc(fmt(c.tot.f))} · status date ${esc(fmt(today))} · <a href="${esc(d.url)}" target="_blank" rel="noopener">Open the Google Sheet</a></p>
+  ${divTabs(p, d)}${kpis(c, 'drawings')}${stamp()}
+  <div class="two">${pk.length ? `<div><h2>Progress by work package</h2>${pk.map(r => pkRow(r.t.c + ' ' + r.t.n, `${fmt(r.s)} to ${fmt(r.f)} · ${r.kids} drawings`, r)).join('')}</div>` : ''}${people(c.leaves)}</div>
+  ${lists(c.leaves.map(r => Object.assign({div: d}, r)), false)}
+  <h2>Schedule</h2>${gantt(rows, c.tot.s, c.tot.f, hasWho, 'Code')}${note}`;
+}
+function emptyView(){
+  return `<h1>Connect your Projects sheet</h1><p class="sub">Click Settings and paste the link of the Google Sheet that holds your Projects tab.</p>`;
+}
+function render(){
+  const [pid, did] = location.hash.slice(1).split('--');
+  const p = PROJ.find(x => x.id == pid), d = p && did ? p.divisions.find(x => x.id == did) : null;
+  $('nav').innerHTML = (PROJ.length > 1 ? [['', 'All projects']] : []).concat(PROJ.map(x => [x.id, x.name]))
+    .map(([id, n]) => `<a href="#${esc(id)}"${(p ? p.id : '') == id ? ' aria-current="page"' : ''}>${esc(n)}</a>`).join('');
+  $('app').innerHTML = !CFG.sheet ? emptyView()
+    : cfgError ? `<h1>Can't read the Projects tab</h1>${errBox(CFG.tab, cfgError)}${stamp()}`
+    : !PROJ.length ? (loading ? '<p>Loading schedules from Google Sheets…</p>' : `<h1>No projects yet</h1><p class="sub">Add rows to the ${esc(CFG.tab)} tab: Project, Division, Sheet link, Tab.</p>${stamp()}`)
+    : p ? (d ? divisionView(p, d) : projectView(p)) : PROJ.length == 1 ? projectView(PROJ[0]) : overview();
+}
+
+// ---------- settings dialog
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.id == 'openSet') { $('cfgSheet').value = CFG.sheet; $('cfgTab').value = CFG.tab; $('shareUrl').value = shareLink(CFG); $('set').showModal(); }
+  if (t.id == 'close') $('set').close();
+  if (t.id == 'copy') navigator.clipboard?.writeText($('shareUrl').value).then(() => t.textContent = 'Copied', () => $('shareUrl').select());
+  if (t.id == 'apply') { CFG = {sheet: $('cfgSheet').value.trim(), tab: $('cfgTab').value.trim() || 'Projects'}; try { localStorage.setItem(LS, JSON.stringify(CFG)); } catch(e) {} $('set').close(); PROJ = []; loadAll(); render(); }
+  if (t.id == 'reload') loadAll();
+});
+document.addEventListener('input', e => { if (e.target.id == 'cfgSheet' || e.target.id == 'cfgTab') $('shareUrl').value = shareLink({sheet: $('cfgSheet').value.trim(), tab: $('cfgTab').value.trim()}); });
+addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+
+CFG = readCfg();
+render();
+loadAll();
+setInterval(() => { if (!document.hidden) loadAll(); }, 5*60*1000);
+}
+</script>
+
+</body>
+</html>
