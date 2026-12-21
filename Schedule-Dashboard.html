@@ -137,7 +137,9 @@ th.mo{text-align:center;border-left:1px solid var(--rule);color:var(--ink)}
 .wk b{display:block;height:12px;margin:0 -1px;border-radius:2px}
 .gcard .name{max-width:none;overflow:visible;text-overflow:clip}
 .gcard td,.gcard th{white-space:nowrap}
-.gcard .scroll{max-height:80vh}
+.gcard .scroll{max-height:calc(100vh - 140px)}
+.gcard thead th{position:sticky;background:var(--soft);z-index:2}
+.gcard thead tr:nth-child(2) th{border-bottom:2px solid var(--ink)}
 .gcard th.fz,.gcard td.fz{position:sticky;z-index:2;background:var(--panel)}
 .gcard thead th.fz{background:var(--soft);z-index:3}
 .gcard tr.l1 td.fz{background:var(--soft)}
@@ -619,6 +621,8 @@ function addFreeze(){
     const ths = [...head.cells], fi = ths.findIndex(c => c.textContent.trim() == 'Finish'); if (fi < 0) return;
     const N = fi + 1, top = t.tHead.rows[0].cells[0];
     if (top && top.colSpan > N) { const rest = document.createElement('th'); rest.colSpan = top.colSpan - N; top.colSpan = N; top.after(rest); }
+    const h0 = t.tHead.rows[0].getBoundingClientRect().height;
+    [...t.tHead.rows[0].cells].forEach(c => c.style.top = '0px'); ths.forEach(c => c.style.top = h0 + 'px');
     const rows = [t.tHead.rows[0], head, ...t.tBodies[0].rows];
     const left = []; let x = 0; for (let i = 0; i < N; i++) { left.push(x); x += ths[i].getBoundingClientRect().width; }
     rows.forEach((r, ri) => {
