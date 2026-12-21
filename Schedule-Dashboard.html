@@ -135,6 +135,13 @@ th.wk{text-align:center;font-size:11px;padding:4px 0}
 th.mo{text-align:center;border-left:1px solid var(--rule);color:var(--ink)}
 .wk.now{background:light-dark(#e7eeff,#22315a)}
 .wk b{display:block;height:12px;margin:0 -1px;border-radius:2px}
+.gcard .name{max-width:none;overflow:visible;text-overflow:clip}
+.gcard td,.gcard th{white-space:nowrap}
+.gcard .scroll{max-height:80vh}
+.gcard th.fz,.gcard td.fz{position:sticky;z-index:2;background:var(--panel)}
+.gcard thead th.fz{background:var(--soft);z-index:3}
+.gcard tr.l1 td.fz{background:var(--soft)}
+.gcard .fzl{box-shadow:inset -2px 0 0 var(--acc),6px 0 8px -6px rgb(16 24 40/.3)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:12px 0 0}
 .legend i{display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:middle;border-radius:2px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-bottom:18px}
@@ -585,7 +592,7 @@ function render(){
     : cfgError ? `<div class="tr"><div><h1>Can't read the Projects tab</h1></div></div>${errBox(CFG.tab, cfgError)}${stamp()}`
     : !PROJ.length ? (loading ? '<p class="sub">Loading schedules from Google Sheets…</p>' : `<div class="tr"><div><h1>No projects yet</h1><p class="sub">Add rows to the ${esc(CFG.tab)} tab: Project, Division, Sheet link, Tab.</p></div></div>${stamp()}`)
     : p ? (d ? divisionView(p, d) : projectView(p)) : PROJ.length == 1 ? projectView(PROJ[0]) : overview();
-  addToggles();
+  addToggles(); addFreeze();
 }
 
 const HID = (() => { try { return new Set(JSON.parse(localStorage.getItem('schedule-dashboard-hidden') || '[]')); } catch(e) { return new Set(); } })();
@@ -605,6 +612,21 @@ document.addEventListener('click', e => {
   b.title = hide ? 'Show' : 'Hide'; b.setAttribute('aria-expanded', !hide);
   try { localStorage.setItem('schedule-dashboard-hidden', JSON.stringify([...HID])); } catch(err) {}
 });
+// freeze the text columns (Code … Finish) so the weekly bars scroll underneath them
+function addFreeze(){
+  document.querySelectorAll('.gcard table').forEach(t => {
+    const head = t.tHead && t.tHead.rows[1]; if (!head) return;
+    const ths = [...head.cells], fi = ths.findIndex(c => c.textContent.trim() == 'Finish'); if (fi < 0) return;
+    const N = fi + 1, top = t.tHead.rows[0].cells[0];
+    if (top && top.colSpan > N) { const rest = document.createElement('th'); rest.colSpan = top.colSpan - N; top.colSpan = N; top.after(rest); }
+    const rows = [t.tHead.rows[0], head, ...t.tBodies[0].rows];
+    const left = []; let x = 0; for (let i = 0; i < N; i++) { left.push(x); x += ths[i].getBoundingClientRect().width; }
+    rows.forEach((r, ri) => {
+      if (ri == 0) { top.classList.add('fz', 'fzl'); top.style.left = '0px'; return; }
+      for (let i = 0; i < N && i < r.cells.length; i++) { const c = r.cells[i]; c.classList.add('fz'); c.style.left = left[i] + 'px'; if (i == N - 1) c.classList.add('fzl'); }
+    });
+  });
+}
 function csvDownload(){
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', iso = d => d ? d.toISOString().slice(0, 10) : '';
   const lines = [['Division', 'Code', 'Drawing', 'Draftsman', 'Start', 'Finish', 'Plan %', 'Actual %', 'Status'].map(q).join(',')]
