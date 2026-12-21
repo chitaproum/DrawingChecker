@@ -212,6 +212,14 @@ dialog::backdrop{background:rgb(10 16 30/.55)}
  .two>div.collapsed>:not(h2){display:none}
  a{color:inherit;text-decoration:none}
 }
+
+.btn.sm{min-height:44px}#gcol[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.gx{border:0;background:transparent;color:var(--acc);cursor:pointer;padding:2px 4px;margin-left:8px;vertical-align:middle;line-height:0;border-radius:4px}.gx:hover{background:rgb(47 107 255/.12)}.gx svg{width:16px;height:16px;transition:transform .15s}.gx[aria-expanded=false] svg{transform:rotate(-90deg)}
+tr.hid{display:none}
+.gcard .ck{display:none;text-align:center;line-height:1;margin-bottom:6px}.gcard.colmode .ck{display:block}.gcard .ck input{width:15px;height:15px;cursor:pointer;accent-color:var(--acc)}
+.gcard.colmode th.cc,.gcard.colmode td.cc{width:26px;min-width:26px;max-width:26px;padding:0!important;overflow:hidden;font-size:0;white-space:nowrap}
+.gcard.colmode th.cc .ht,.gcard.colmode th.cc .rz,.gcard.colmode td.cc>*{display:none}
+@media print{.gcard .ck{display:none!important}.gcard th.cc,.gcard td.cc{display:none!important}.gx{display:none}}
 </style>
 </head>
 <body>
@@ -582,7 +590,7 @@ const timingChip = r => r.tm ? `<span class="tm ${TMK[r.tm]}">${r.tm}${r.dv ? ' 
 function timingCounts(leaves){ const c = {'On time': 0, 'Ahead': 0, 'Late': 0}; for (const r of leaves) if (r.tm) c[r.tm]++; return c; }
 function ganttHead(title, leaves){
   const tc = leaves ? timingCounts(leaves) : null;
-  return `<div class="gh"><h2>${title}</h2><div class="gc">${tc ? `<span class="tmsum"><span class="tm ontime">On time ${tc['On time']}</span><span class="tm ahead">Ahead ${tc['Ahead']}</span><span class="tm late">Late ${tc['Late']}</span></span>` : ''}<button type="button" class="btn" id="gpdf" title="Save this schedule as a PDF (choose Save as PDF in the print dialog)">${IC.pdf} PDF Export</button><div class="seg" role="group" aria-label="Time scale">${['day', 'week', 'month'].map(k => `<button type="button" data-scale="${k}" aria-pressed="${SCALE == k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div></div>`;
+  return `<div class="gh"><h2>${title}</h2><div class="gc">${tc ? `<span class="tmsum"><span class="tm ontime">On time ${tc['On time']}</span><span class="tm ahead">Ahead ${tc['Ahead']}</span><span class="tm late">Late ${tc['Late']}</span></span>` : ''}<button type="button" class="btn" id="gcol" aria-pressed="false" title="Hide columns: tick the box above a column to hide it. Click again to show all columns.">Hide</button><button type="button" class="btn" id="gpdf" title="Save this schedule as a PDF (choose Save as PDF in the print dialog)">${IC.pdf} PDF Export</button><div class="seg" role="group" aria-label="Time scale">${['day', 'week', 'month'].map(k => `<button type="button" data-scale="${k}" aria-pressed="${SCALE == k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div></div>`;
 }
 // Gantt table. opt = {v2, nameH, whoH, rem}: v2 = sheet has Plan/Actual dates
 function gantt(rows, s, f, hasWho, first, opt){
@@ -610,7 +618,7 @@ function gantt(rows, s, f, hasWho, first, opt){
   };
   const fd = d => d ? esc(fmt(d)) : '';
   const codeC = r => r.href ? `<a href="${r.href}" style="color:inherit">${esc(r.code)}</a>` : esc(r.code);
-  const cols = [{h: first, c: codeC}, {h: opt.nameH || 'Work item', c: r => esc(r.name), cls: 'name', at: r => `style="padding-left:${8 + Math.max(0, r.lvl-1)*16}px" title="${esc(r.name)}"`}];
+  const cols = [{h: first, c: codeC}, {h: opt.nameH || 'Work item', c: r => esc(r.name) + (r.g && r.lvl >= 1 && !r.href && r.code ? `<button type="button" class="gx" data-code="${esc(r.code)}" aria-expanded="true" title="Hide / show the tasks under this main task" aria-label="Hide or show ${esc(r.name)}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16l-8 10z"/></svg></button>` : ''), cls: 'name', at: r => `style="padding-left:${8 + Math.max(0, r.lvl-1)*16}px" title="${esc(r.name)}"`}];
   if (hasWho) cols.push({h: opt.whoH || 'Draftsman', c: r => esc(r.who)});
   cols.push({h: V2 ? 'Plan Start' : 'Start', c: r => fd(r.s)}, {h: V2 ? 'Plan Finish' : 'Finish', c: r => fd(r.f)}, {h: 'Days', n: 1, c: r => Math.round((r.f - r.s)/DAY)}, {h: V2 ? 'Plan %' : 'Plan', n: 1, c: r => pct(r.pl)});
   if (V2) cols.push({h: 'Actual Start', c: r => fd(r.as)}, {h: 'Actual Finish', c: r => fd(r.af)});
@@ -621,8 +629,8 @@ function gantt(rows, s, f, hasWho, first, opt){
     : `<span><i style="background:var(--done)"></i>Done part</span><span><i style="background:var(--ahead)"></i>Remaining</span><span><i style="background:var(--late)"></i>Late</span><span><i style="background:var(--ns)"></i>Not started</span><span><i style="background:var(--acc)"></i>Total / system</span><span><i style="background:var(--grp)"></i>Sub-system</span><span><i style="background:var(--accbg)"></i>This week</span><span><i style="border-left:2px dashed #e5484d;width:0;height:12px"></i>Today</span>`;
   return `<div class="scroll"><table>
   <thead><tr><th colspan="${cols.length}"></th><th class="tlh" style="min-width:${TOT}px"><div class="tg m">${groups.map(g => `<span style="flex:${g.n}">${esc(g.l)}</span>`).join('')}</div></th></tr>
-  <tr>${cols.map(c => `<th${c.n ? ' class="n"' : ''}>${esc(c.h)}</th>`).join('')}<th class="tlh"><div class="tg" style="position:relative">${ti < 0 ? '' : `<i class="tdy" title="Today" style="left:${(tx/U*100).toFixed(3)}%"></i>`}${B.map((b, i) => `<span${i == ti ? ' class="now"' : ''} style="flex:1">${b.l}</span>`).join('')}</div></th></tr></thead>
-  <tbody>${rows.map(r => `<tr class="${r.g ? 'g l' + Math.max(1, r.lvl) : ''}">${cols.map(c => `<td class="${(c.n ? 'n ' : '') + (c.cls || '')}"${c.at ? ' ' + c.at(r) : ''}>${c.c(r)}</td>`).join('')}<td class="tlc" style="min-width:${TOT}px;background-size:${100/U}% 100%"><div class="tlr">${nowI}${bars(r)}</div></td></tr>`).join('')}
+  <tr>${cols.map(c => `<th${c.n ? ' class="n"' : ''}><label class="ck" title="Tick to hide this column"><input type="checkbox" data-col="${esc(c.h)}" aria-label="Hide column ${esc(c.h)}"></label><span class="ht">${esc(c.h)}</span></th>`).join('')}<th class="tlh"><div class="tg" style="position:relative">${ti < 0 ? '' : `<i class="tdy" title="Today" style="left:${(tx/U*100).toFixed(3)}%"></i>`}${B.map((b, i) => `<span${i == ti ? ' class="now"' : ''} style="flex:1">${b.l}</span>`).join('')}</div></th></tr></thead>
+  <tbody>${rows.map(r => `<tr class="${r.g ? 'g l' + Math.max(1, r.lvl) : ''}"${r.code && !r.href ? ` data-code="${esc(r.code)}"` : ''}>${cols.map(c => `<td class="${(c.n ? 'n ' : '') + (c.cls || '')}"${c.at ? ' ' + c.at(r) : ''}>${c.c(r)}</td>`).join('')}<td class="tlc" style="min-width:${TOT}px;background-size:${100/U}% 100%"><div class="tlr">${nowI}${bars(r)}</div></td></tr>`).join('')}
   </tbody></table></div>
   <div class="legend">${legend}</div>`;
 }
@@ -695,7 +703,7 @@ function render(){
     : cfgError ? `<div class="tr"><div><h1>Can't read the Projects tab</h1></div></div>${errBox(CFG.tab, cfgError)}${stamp()}`
     : !PROJ.length ? (loading ? '<p class="sub">Loading schedules from Google Sheets…</p>' : `<div class="tr"><div><h1>No projects yet</h1><p class="sub">Add rows to the ${esc(CFG.tab)} tab: Project, Division, Sheet link, Tab.</p></div></div>${stamp()}`)
     : p ? (d ? divisionView(p, d) : projectView(p)) : PROJ.length == 1 ? projectView(PROJ[0]) : overview();
-  addToggles(); addFreeze();
+  addToggles(); addFreeze(); applyColl(); applyCols();
 }
 
 const HID = (() => { try { return new Set(JSON.parse(localStorage.getItem('schedule-dashboard-hidden') || '[]')); } catch(e) { return new Set(); } })();
@@ -743,6 +751,38 @@ function addFreeze(){
     ths.forEach((th, i) => { if (th.classList.contains('tlh')) return; const h = document.createElement('span'); h.className = 'rz'; h.title = 'Drag to resize · double-click to fit this table to its text'; h.dataset.i = i; th.append(h); });
   });
 }
+// ---- hide / show the tasks under a main task, and hide chosen columns
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+const COLL = new Set(lsGet('schedule-dashboard-collapsed', [])), COLH = new Set(lsGet('schedule-dashboard-hidecols', []));
+let COLMODE = !!lsGet('schedule-dashboard-hidemode', false);
+const collKey = c => location.hash + '|' + c;
+function applyColl(){
+  document.querySelectorAll('.gcard table').forEach(t => {
+    const open = [...t.tBodies[0].rows].filter(r => r.dataset.code && COLL.has(collKey(r.dataset.code))).map(r => r.dataset.code);
+    t.querySelectorAll('.gx').forEach(b => b.setAttribute('aria-expanded', !COLL.has(collKey(b.dataset.code))));
+    [...t.tBodies[0].rows].forEach(r => { const c = r.dataset.code; r.classList.toggle('hid', !!c && open.some(o => c.startsWith(o + '.'))); });
+  });
+}
+function applyCols(){
+  document.querySelectorAll('.gcard').forEach(card => {
+    const t = card.querySelector('table'); if (!t) return;
+    card.classList.toggle('colmode', COLMODE); const b = card.querySelector('#gcol'); if (b) b.setAttribute('aria-pressed', COLMODE);
+    const ths = [...t.tHead.rows[1].cells];
+    ths.forEach((th, i) => { if (th.classList.contains('tlh')) return;
+      const name = th.querySelector('.ht')?.textContent, on = COLMODE && COLH.has(name), ck = th.querySelector('input'); if (ck) ck.checked = COLH.has(name);
+      th.classList.toggle('cc', on); [...t.tBodies[0].rows].forEach(r => r.cells[i] && r.cells[i].classList.toggle('cc', on)); });
+    fitCols(t);
+  });
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest && e.target.closest('.gx');
+  if (g) { const k = collKey(g.dataset.code); COLL.has(k) ? COLL.delete(k) : COLL.add(k); lsSet('schedule-dashboard-collapsed', [...COLL]); applyColl(); return; }
+  if (e.target.closest && e.target.closest('#gcol')) { COLMODE = !COLMODE; lsSet('schedule-dashboard-hidemode', COLMODE); applyCols(); }
+});
+document.addEventListener('change', e => {
+  const c = e.target; if (!(c.matches && c.matches('.ck input'))) return;
+  c.checked ? COLH.add(c.dataset.col) : COLH.delete(c.dataset.col); lsSet('schedule-dashboard-hidecols', [...COLH]); applyCols();
+});
 document.addEventListener('dblclick', e => { const h = e.target.closest && e.target.closest('.rz'); if (h) fitCols(h.closest('table')); });
 document.addEventListener('pointerdown', e => {
   const h = e.target.closest && e.target.closest('.rz'); if (!h) return;
