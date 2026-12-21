@@ -138,6 +138,18 @@ th.mo{text-align:center;border-left:1px solid var(--rule);color:var(--ink)}
 .gcard .name{max-width:none;overflow:visible;text-overflow:clip}
 .gcard td,.gcard th{white-space:nowrap}
 .gcard .scroll{max-height:calc(100vh - 140px)}
+.gh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}.gh h2{margin:0}
+.gc{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;padding:3px;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:7px 16px;border-radius:7px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.tg{display:flex}.tg span{text-align:center;overflow:hidden;font-size:11px;border-left:1px solid var(--rule);padding:2px 0;min-width:0}.tg.m span{font-size:13px;font-weight:600;color:var(--ink)}.tg span.now{background:var(--accbg);color:var(--acc);font-weight:700}
+.gcard th.tlh{padding:0}
+.gcard td.tlc{padding:0;position:relative;background-image:linear-gradient(to right,var(--rule) 1px,transparent 1px)}
+.tlr{position:absolute;inset:0}.tlr b{position:absolute;top:50%;height:12px;margin-top:-6px;border-radius:3px}
+.tlr i.now{position:absolute;top:0;bottom:0;background:var(--accbg);opacity:.7}
+.gcard table.fixed{table-layout:fixed;min-width:0}.gcard table.fixed td,.gcard table.fixed th{overflow:hidden;text-overflow:ellipsis}
+.rz{position:absolute;top:0;right:-3px;bottom:0;width:8px;cursor:col-resize;z-index:5}.rz:hover{background:var(--acc);opacity:.35}
 .gcard thead th{position:sticky;background:var(--soft);z-index:2}
 .gcard thead tr:nth-child(2) th{border-bottom:2px solid var(--ink)}
 .gcard th.fz,.gcard td.fz{position:sticky;z-index:2;background:var(--panel)}
@@ -183,7 +195,7 @@ dialog::backdrop{background:rgb(10 16 30/.55)}
  .sum,.two{gap:10px;margin-bottom:10px}
  .scroll{overflow:visible;border:1px solid var(--rule)}
  table{font-size:10px;width:100%}th,td{padding:3px 5px;white-space:normal}
- .gcard table{width:100%}.gcard th,.gcard td{white-space:nowrap;padding:2px 4px}.gcard .name{max-width:150px;overflow:hidden;text-overflow:ellipsis}.gcard .wk{width:5px;min-width:5px;padding:0}.gcard th.wk{font-size:0;padding:0}.gcard .st{font-size:8px;padding:1px 6px}.gcard th.mo{font-size:8px;padding:2px 0;overflow:hidden}
+ .gcard table{width:100%}.gcard th,.gcard td{white-space:nowrap;padding:2px 4px}.gcard .name{max-width:150px;overflow:hidden;text-overflow:ellipsis}.gcard .gc{display:none}.gcard td.tlc,.gcard th.tlh{min-width:0!important;width:42%}.gcard .tg span{font-size:0;border:0}.gcard .tg.m span{font-size:8px;border-left:1px solid #ccc}.gcard .tlr b{height:8px;margin-top:-4px}.gcard .st{font-size:8px;padding:1px 6px}
  .stt .name{max-width:none}
  .chartbox{margin-bottom:10px}.chartbox svg{max-height:70mm}.dn svg{max-height:62mm}
  details.how{display:block}
@@ -508,20 +520,41 @@ function lists(leaves, showDiv){
   return `<div class="two"><div><h2>Late drawings (${late.length})</h2>${tbl(late, 'Nothing is late.')}</div><div><h2>Due in the next 14 days (${soon.length})</h2>${tbl(soon, 'Nothing else is due in the next 14 days.')}</div></div>`;
 }
 // Gantt table: rows = [{code, name, lvl, g, s, f, a, pl, st, who, blank}]
+let SCALE = (() => { try { return localStorage.getItem('schedule-dashboard-scale') || 'week'; } catch(e) { return 'week'; } })();
+if (!['day', 'week', 'month'].includes(SCALE)) SCALE = 'week';
+function buckets(s, f, sc){
+  const out = [], mon = d => d.toLocaleDateString('en-GB', {month: 'short', year: 'numeric'});
+  const sd = new Date(s.getFullYear(), s.getMonth(), s.getDate()), fd = new Date(f.getFullYear(), f.getMonth(), f.getDate());
+  if (sc == 'month') { let y = s.getFullYear(), m = s.getMonth();
+    while (new Date(y, m, 1) <= fd) { const a = new Date(y, m, 1); out.push({a, b: new Date(y, m + 1, 0), l: a.toLocaleDateString('en-GB', {month: 'short'}), g: String(y)}); if (++m > 11) { m = 0; y++; } } }
+  else if (sc == 'day') { for (let d = sd; d <= fd; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) out.push({a: d, b: d, l: String(d.getDate()), g: mon(d)}); }
+  else weeks(s, f).forEach(w => out.push({a: w.a, b: w.b, l: 'W' + (w.i + 1), g: mon(w.m)}));
+  return out;
+}
+function ganttHead(title){
+  return `<div class="gh"><h2>${title}</h2><div class="gc"><button type="button" class="btn" id="fit" title="Resize every column to fit its text (drag a header edge to resize by hand)">↔ Fit columns to text</button><div class="seg" role="group" aria-label="Time scale">${['day', 'week', 'month'].map(k => `<button type="button" data-scale="${k}" aria-pressed="${SCALE == k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div></div>`;
+}
+// Gantt table: rows = [{code, name, lvl, g, s, f, a, pl, st, who, blank}]
 function gantt(rows, s, f, hasWho, first){
-  const W = weeks(s, f), months = W.filter(w => w.i == 0).map(w => w.m);
-  const cell = r => W.map(w => {
-    const now = today >= w.a && today <= w.b ? ' now' : '';
-    if (!(r.s <= w.b && r.f >= w.a)) return `<td class="wk${now}"></td>`;
-    const doneTo = r.s.getTime() + (r.f - r.s)*r.a;
-    const col = r.g ? (r.lvl <= 1 ? 'var(--acc)' : 'var(--grp)') : (r.a > 0 && w.a.getTime() <= doneTo ? 'var(--done)' : r.st == 'Not started' ? 'var(--ns)' : r.st == 'Late' ? 'var(--late)' : 'var(--ahead)');
-    return `<td class="wk${now}"><b style="background:${col}"></b></td>`;
-  }).join('');
+  const B = buckets(s, f, SCALE), U = B.length, UW = {day: 22, week: 22, month: 56}[SCALE], TOT = U*UW;
+  const bx = d => { const t = +d; for (let i = 0; i < U; i++) { const a = +B[i].a, e = +B[i].b + DAY; if (t < e) return i + Math.max(0, t - a)/(e - a); } return U; };
+  const groups = []; B.forEach(b => { const g = groups[groups.length - 1]; if (g && g.l == b.g) g.n++; else groups.push({l: b.g, n: 1}); });
+  const ti = B.findIndex(b => today >= b.a && today <= b.b);
+  const nowI = ti < 0 ? '' : `<i class="now" style="left:${ti/U*100}%;width:${100/U}%"></i>`;
+  const pc = v => (v/U*100).toFixed(3) + '%';
+  const seg = (x0, x1, col) => x1 > x0 ? `<b style="left:${pc(x0)};width:${pc(x1 - x0)};background:${col}"></b>` : '';
+  const bars = r => {
+    const x0 = bx(r.s), x1 = Math.max(bx(new Date(+r.f + DAY)), x0 + 3/UW);
+    if (r.g) return seg(x0, x1, r.lvl <= 1 ? 'var(--acc)' : 'var(--grp)');
+    const dx = r.a > 0 ? Math.min(x1, bx(new Date(r.s.getTime() + (r.f - r.s + DAY)*r.a))) : x0;
+    return seg(x0, dx, 'var(--done)') + seg(dx, x1, r.st == 'Not started' ? 'var(--ns)' : r.st == 'Late' ? 'var(--late)' : 'var(--ahead)');
+  };
+  const nc = hasWho ? 9 : 8;
   return `<div class="scroll"><table>
-  <thead><tr><th colspan="${hasWho ? 9 : 8}"></th>${months.map(m => `<th class="mo" colspan="4">${esc(m.toLocaleDateString('en-GB',{month:'short',year:'numeric'}))}</th>`).join('')}</tr>
-  <tr><th>${first}</th><th>Work item</th>${hasWho ? '<th>Draftsman</th>' : ''}<th>Start</th><th>Finish</th><th class="n">Days</th><th class="n">Plan</th><th class="n">Actual</th><th>Status</th>${W.map(w => `<th class="wk${today >= w.a && today <= w.b ? ' now' : ''}">W${w.i+1}</th>`).join('')}</tr></thead>
+  <thead><tr><th colspan="${nc}"></th><th class="tlh" style="min-width:${TOT}px"><div class="tg m">${groups.map(g => `<span style="flex:${g.n}">${esc(g.l)}</span>`).join('')}</div></th></tr>
+  <tr><th>${first}</th><th>Work item</th>${hasWho ? '<th>Draftsman</th>' : ''}<th>Start</th><th>Finish</th><th class="n">Days</th><th class="n">Plan</th><th class="n">Actual</th><th>Status</th><th class="tlh"><div class="tg">${B.map((b, i) => `<span${i == ti ? ' class="now"' : ''} style="flex:1">${b.l}</span>`).join('')}</div></th></tr></thead>
   <tbody>${rows.map(r => `<tr class="${r.g ? 'g l' + Math.max(1, r.lvl) : ''}"><td>${r.href ? `<a href="${r.href}" style="color:inherit">${esc(r.code)}</a>` : esc(r.code)}</td><td class="name" style="padding-left:${8 + Math.max(0, r.lvl-1)*16}px" title="${esc(r.name)}">${esc(r.name)}</td>${hasWho ? `<td>${esc(r.who)}</td>` : ''}
-    <td>${esc(fmt(r.s))}</td><td>${esc(fmt(r.f))}</td><td class="n">${Math.round((r.f-r.s)/DAY)}</td><td class="n">${pct(r.pl)}</td><td class="n">${pct(r.a)}${r.blank ? '*' : ''}</td><td>${chip(r.st)}</td>${cell(r)}</tr>`).join('')}
+    <td>${esc(fmt(r.s))}</td><td>${esc(fmt(r.f))}</td><td class="n">${Math.round((r.f-r.s)/DAY)}</td><td class="n">${pct(r.pl)}</td><td class="n">${pct(r.a)}${r.blank ? '*' : ''}</td><td>${chip(r.st)}</td><td class="tlc" style="min-width:${TOT}px;background-size:${100/U}% 100%"><div class="tlr">${nowI}${bars(r)}</div></td></tr>`).join('')}
   </tbody></table></div>
   <div class="legend"><span><i style="background:var(--done)"></i>Done part</span><span><i style="background:var(--ahead)"></i>Remaining</span><span><i style="background:var(--late)"></i>Late</span><span><i style="background:var(--ns)"></i>Not started</span><span><i style="background:var(--acc)"></i>Total / system</span><span><i style="background:var(--grp)"></i>Sub-system</span><span><i style="background:light-dark(#fbe3dc,#3a201a)"></i>This week</span></div>`;
 }
@@ -563,7 +596,7 @@ function projectView(p){
   ${divTabs(p)}${errs}${kpis(c, 'drawings')}
   <div class="two"><div><h2>Progress by division</h2>${ok.map(d => pkRow(d.name, `${fmt(d.c.tot.s)} to ${fmt(d.c.tot.f)} · ${d.c.n} drawings · ${d.c.cnt['Late']||0} late`, d.c.tot, `#${esc(p.id)}--${esc(d.id)}`)).join('')}</div>${people(c.leaves)}</div>
   ${lists(c.leaves, true)}
-  <div class="card gcard"><h2>Division schedule</h2>${gantt(rows, c.tot.s, c.tot.f, false, 'Division')}${note}</div>${stamp()}`;
+  <div class="card gcard">${ganttHead('Division schedule')}${gantt(rows, c.tot.s, c.tot.f, false, 'Division')}${note}</div>${stamp()}`;
 }
 function divisionView(p, d){
   if (d.error) return `<div class="tr"><div><h1>${esc(p.name)} · ${esc(d.name)}</h1></div></div>${divTabs(p, d)}${errBox(d.name, d.error)}${stamp()}`;
@@ -576,7 +609,7 @@ function divisionView(p, d){
   ${divTabs(p, d)}${kpis(c, 'drawings')}
   <div class="two">${pk.length ? `<div><h2>Progress by work package</h2>${pk.map(r => pkRow(r.t.c + ' ' + r.t.n, `${fmt(r.s)} to ${fmt(r.f)} · ${r.kids} drawings`, r)).join('')}</div>` : ''}${people(c.leaves)}</div>
   ${lists(c.leaves.map(r => Object.assign({div: d}, r)), false)}
-  <div class="card gcard"><h2>Schedule</h2>${gantt(rows, c.tot.s, c.tot.f, hasWho, 'Code')}${note}</div>${stamp()}`;
+  <div class="card gcard">${ganttHead('Schedule')}${gantt(rows, c.tot.s, c.tot.f, hasWho, 'Code')}${note}</div>${stamp()}`;
 }
 function emptyView(){
   return `<div class="tr"><div><h1>Connect your Projects sheet</h1><p class="sub">Click Settings and paste the link of the Google Sheet that holds your Projects tab.</p></div></div>`;
@@ -615,22 +648,41 @@ document.addEventListener('click', e => {
   try { localStorage.setItem('schedule-dashboard-hidden', JSON.stringify([...HID])); } catch(err) {}
 });
 // freeze the text columns (Code … Finish) so the weekly bars scroll underneath them
+function frozenN(t){ const ths = [...t.tHead.rows[1].cells], fi = ths.findIndex(c => c.textContent.trim() == 'Finish'); return fi < 0 ? 0 : fi + 1; }
+function setLefts(t){
+  const N = frozenN(t); if (!N) return; const ths = [...t.tHead.rows[1].cells], left = []; let x = 0;
+  for (let i = 0; i < N; i++) { left.push(x); x += ths[i].getBoundingClientRect().width; }
+  [t.tHead.rows[1], ...t.tBodies[0].rows].forEach(r => { for (let i = 0; i < N && i < r.cells.length; i++) r.cells[i].style.left = left[i] + 'px'; });
+}
+function lockWidths(t){
+  if (t.classList.contains('fixed')) return;
+  const w = [...t.tHead.rows[1].cells].map(c => c.getBoundingClientRect().width), cg = document.createElement('colgroup');
+  w.forEach(v => { const c = document.createElement('col'); c.style.width = v + 'px'; cg.append(c); });
+  t.querySelector('colgroup')?.remove(); t.prepend(cg); t.style.width = w.reduce((a, b) => a + b, 0) + 'px'; t.classList.add('fixed');
+}
+function fitCols(t){ t.querySelector('colgroup')?.remove(); t.classList.remove('fixed'); t.style.width = ''; setLefts(t); }
+// freeze the text columns (Code … Finish) and the two header rows; columns can be dragged, "Fit columns to text" resets them
 function addFreeze(){
   document.querySelectorAll('.gcard table').forEach(t => {
-    const head = t.tHead && t.tHead.rows[1]; if (!head) return;
-    const ths = [...head.cells], fi = ths.findIndex(c => c.textContent.trim() == 'Finish'); if (fi < 0) return;
-    const N = fi + 1, top = t.tHead.rows[0].cells[0];
+    const N = frozenN(t); if (!N) return;
+    const head = t.tHead.rows[1], ths = [...head.cells], top = t.tHead.rows[0].cells[0];
     if (top && top.colSpan > N) { const rest = document.createElement('th'); rest.colSpan = top.colSpan - N; top.colSpan = N; top.after(rest); }
     const h0 = t.tHead.rows[0].getBoundingClientRect().height;
     [...t.tHead.rows[0].cells].forEach(c => c.style.top = '0px'); ths.forEach(c => c.style.top = h0 + 'px');
-    const rows = [t.tHead.rows[0], head, ...t.tBodies[0].rows];
-    const left = []; let x = 0; for (let i = 0; i < N; i++) { left.push(x); x += ths[i].getBoundingClientRect().width; }
-    rows.forEach((r, ri) => {
-      if (ri == 0) { top.classList.add('fz', 'fzl'); top.style.left = '0px'; return; }
-      for (let i = 0; i < N && i < r.cells.length; i++) { const c = r.cells[i]; c.classList.add('fz'); c.style.left = left[i] + 'px'; if (i == N - 1) c.classList.add('fzl'); }
-    });
+    top.classList.add('fz', 'fzl'); top.style.left = '0px';
+    [head, ...t.tBodies[0].rows].forEach(r => { for (let i = 0; i < N && i < r.cells.length; i++) { r.cells[i].classList.add('fz'); if (i == N - 1) r.cells[i].classList.add('fzl'); } });
+    setLefts(t);
+    ths.forEach((th, i) => { if (th.classList.contains('tlh')) return; const h = document.createElement('span'); h.className = 'rz'; h.title = 'Drag to resize'; h.dataset.i = i; th.append(h); });
   });
 }
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('.rz'); if (!h) return;
+  e.preventDefault(); const t = h.closest('table'); lockWidths(t);
+  const i = +h.dataset.i, col = t.querySelector('colgroup').children[i], x0 = e.clientX, w0 = parseFloat(col.style.width), tw0 = parseFloat(t.style.width);
+  const mv = ev => { const w = Math.max(36, w0 + ev.clientX - x0); col.style.width = w + 'px'; t.style.width = (tw0 + w - w0) + 'px'; setLefts(t); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+});
 function csvDownload(){
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', iso = d => d ? d.toISOString().slice(0, 10) : '';
   const lines = [['Division', 'Code', 'Drawing', 'Draftsman', 'Start', 'Finish', 'Plan %', 'Actual %', 'Status'].map(q).join(',')]
@@ -656,6 +708,8 @@ document.addEventListener('click', e => {
   if (t.id == 'apply') { CFG = {sheet: $('cfgSheet').value.trim(), tab: $('cfgTab').value.trim() || 'Projects'}; try { localStorage.setItem(LS, JSON.stringify(CFG)); } catch(e) {} $('set').close(); PROJ = []; loadAll(); render(); }
   if (t.closest('#reload')) loadAll();
   if (t.closest('#dl')) csvDownload();
+  if (t.closest('#fit')) document.querySelectorAll('.gcard table').forEach(fitCols);
+  const sb = t.closest('[data-scale]'); if (sb) { SCALE = sb.dataset.scale; try { localStorage.setItem('schedule-dashboard-scale', SCALE); } catch(err) {} render(); }
   if (t.closest('#pdf')) { const old = document.title; document.title = (CUR.name || 'Schedule') + ' progress ' + today.toISOString().slice(0, 10); const back = () => { document.title = old; removeEventListener('afterprint', back); }; addEventListener('afterprint', back); setTimeout(() => window.print(), 50); }
   if (t.closest('#gsign')) gAuth().then(() => { loading = false; loadAll(); }, err => { cfgError = err.message; render(); });
 });
