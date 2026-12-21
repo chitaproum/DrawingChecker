@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Design and Drafting Schedule Progress</title>
+<title>Project Management</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
@@ -234,11 +234,41 @@ aside h3{display:flex;align-items:center;justify-content:space-between}.pinb{bor
  body.sbf #sbTab{display:flex;position:fixed;left:0;top:140px;z-index:39;align-items:center;gap:6px;border:1px solid var(--rule);border-left:0;background:var(--panel);color:var(--acc);font:inherit;font-weight:700;font-size:13px;padding:10px 8px;border-radius:0 10px 10px 0;cursor:pointer;writing-mode:vertical-rl;box-shadow:var(--sh)}
  body.sbf.sbo #sbTab{display:none}}
 @media print{#sbTab{display:none!important}}
+
+.pm-k{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:6px 0 16px}.pm-kc{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:16px;box-shadow:var(--sh);text-align:left;font:inherit;color:inherit}
+.pm-click{cursor:pointer}.pm-click:hover{box-shadow:0 6px 18px rgb(16 24 40/.12)}.pm-kc.al{background:#fdf1f1;border-color:#f3c1c3}
+.pm-kt{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13px;font-weight:600}.pm-pill{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.pm-kv{display:flex;align-items:baseline;gap:8px;margin:8px 0 10px;flex-wrap:wrap}.pm-kv strong{font-size:30px;line-height:1.1}.pm-kv span{color:var(--mute);font-size:13px}.pm-kv span b{color:var(--ink)}
+.pm-bar{position:relative;background:var(--soft);border-radius:99px;overflow:visible;border:1px solid var(--rule)}.pm-bar i{display:block;height:100%;border-radius:99px}.pm-bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 1px var(--panel);text-decoration:none}
+.pm-chips{display:flex;gap:6px;flex-wrap:wrap}.pm-dc{display:inline-flex;justify-content:center;min-width:38px;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800}
+.pm-hl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}.pm-hl span{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:8px;font-size:12.5px;font-weight:700}.pm-hl i,.pm-badge i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.pm-stack{display:flex;gap:2px;height:7px;border-radius:99px;overflow:hidden}.pm-stack i{display:block}
+.pm-note{margin:0;font-size:12.5px;color:var(--mute);font-weight:600}.pm-note.w{color:#a15c00}.pm-note.a{color:#b3262c}
+.pm-tool{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:10px 12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px;box-shadow:var(--sh)}
+.pm-tabs{display:flex;gap:4px;flex-wrap:wrap}.pm-tabs button,.pm-sp{border:1px solid transparent;background:transparent;font:inherit;font-weight:600;font-size:13px;padding:7px 12px;border-radius:9px;cursor:pointer;color:var(--mute)}.pm-tabs button:hover{background:var(--soft)}.pm-tabs button.on{background:var(--ink);color:var(--bg)}
+.pm-r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pm-sl{font-size:12px;color:var(--mute);font-weight:600}.pm-sp{border-color:var(--rule);border-radius:99px;padding:4px 11px;font-size:12.5px;background:var(--panel)}.pm-sp.on{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)}
+.pm-r .seg{margin-left:8px}.pm-r .seg button{padding:6px 12px;font-size:13px}
+.pm-main{display:grid;gap:14px;margin-bottom:16px}.pm-card{background:var(--panel);border:1px solid var(--rule);border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
+.pm-ph{display:grid;grid-template-columns:minmax(220px,4fr) 5fr minmax(200px,3fr);gap:18px;align-items:center;padding:14px 18px}.pm-tg{display:flex;gap:10px;align-items:center;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:0}.pm-tg svg{transition:transform .15s;color:var(--mute);flex:none}.pm-card.open .pm-tg svg{transform:rotate(90deg)}.pm-tg b{display:block;font-size:15px}.pm-tg small{display:flex;gap:5px;align-items:center;color:var(--mute);font-size:12px}.pm-tg small svg{width:12px;height:12px;transform:none!important}
+.pm-pl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-bottom:5px}.pm-pl b{color:var(--ink)}.pm-pl em{font-style:normal;opacity:.8}
+.pm-pr{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.pm-pr small{color:var(--mute)}.pm-open{font-size:13px;font-weight:700;color:var(--acc);text-decoration:none}
+.pm-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700}.pm-badge.lg{font-size:13px;padding:4px 12px}
+.pm-sub{display:none;border-top:1px solid var(--rule);background:var(--soft)}.pm-card.open .pm-sub{display:block}
+.pm-dr{display:grid;grid-template-columns:minmax(220px,4fr) 5fr minmax(200px,3fr);gap:18px;align-items:center;padding:11px 18px;border-top:1px solid var(--rule)}.pm-dr:first-child{border-top:0}.pm-dn{display:flex;gap:10px;align-items:center;min-width:0}.pm-dn b{display:block;font-size:13.5px}.pm-dn small{color:var(--mute);font-size:12px}.pm-ds{display:flex;justify-content:flex-end}
+.pm-mx table{width:100%}.pm-mx th.c,.pm-mx td.c{text-align:center}.pm-mx td small{display:block;color:var(--mute)}.pm-mx td a{color:inherit;text-decoration:none}.pm-cell{display:inline-flex;flex-direction:column;padding:6px 12px;border-radius:9px;min-width:104px}.pm-cell span{font-weight:400;opacity:.75}.pm-cell small{color:inherit!important;font-weight:700}.mu{color:var(--mute)}
+.pm-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}.pm-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:12px}.pm-h h2{margin:0 0 2px}.pm-h .sub{margin:0}.pm-h select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.pm-lg{display:flex;gap:12px;font-size:12px;font-weight:600;color:var(--mute);flex-wrap:wrap}.pm-lg span{display:inline-flex;align-items:center;gap:6px}.pm-lg i{width:10px;height:10px;border-radius:3px;display:inline-block}.pm-lg u{width:18px;height:0;border-top:2px dashed #94a3b8;display:inline-block}.pm-lg u.s{border-top:3px solid #2f6bff}
+.pm-wr{margin-bottom:13px}.pm-wl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}.pm-wl span{color:var(--mute)}.pm-wb{display:flex;height:20px;background:var(--soft);border-radius:6px;overflow:hidden}.pm-wb i,.pm-wb u{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;text-decoration:none;font-style:normal}.pm-wb i{background:#2f6bff}.pm-wb u{background:#e5484d}
+.pm-ft{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--rule);margin-top:12px;padding-top:10px;font-size:12.5px;color:var(--mute)}
+.pm-un{background:var(--panel);border:1px solid #f0bcbe;border-radius:14px;overflow:hidden;margin-bottom:24px}.pm-uh{display:flex;width:100%;justify-content:space-between;align-items:center;padding:14px 18px;border:0;background:#fdf1f1;font:inherit;color:#8c1d22;cursor:pointer;text-align:left}.pm-ub{display:none;padding:14px 18px}.pm-un.open .pm-ub{display:block}
+.pm-ug{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:8px}.pm-ug a{display:block;padding:9px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--soft);color:inherit;text-decoration:none}.pm-ug small{display:block;color:var(--mute);font-size:12px}
+@media(max-width:1200px){.pm-k{grid-template-columns:repeat(2,1fr)}.pm-ph,.pm-dr{grid-template-columns:1fr}.pm-pr,.pm-ds{justify-content:flex-start}.pm-two{grid-template-columns:1fr}}
+@media print{.pm-tool{display:none}.pm-sub{display:block!important}.pm-ub{display:block!important}.pm-k{grid-template-columns:repeat(5,1fr);gap:6px}.pm-kc{padding:8px;box-shadow:none}.pm-kv strong{font-size:20px}.pm-card,.pm-two>.card,.pm-un{break-inside:avoid;box-shadow:none}.pm-two{grid-template-columns:1fr 1fr}.pm-ph,.pm-dr{padding:6px 10px;gap:10px}}
 </style>
 </head>
 <body>
 <header><div class="wrap hd">
-  <a class="brand" href="#"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Design and Drafting Schedule Progress</a>
+  <a class="brand" href="#"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Project Management</a>
   <span style="flex:1"></span>
   <div class="hr">
     <a class="hbtn" id="openSheet" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#5ee08f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Open Google Sheet</span></a>
@@ -661,14 +691,115 @@ function titleRow(h, sub, c, url, csvName, leaves){
   else { cls = 'late'; txt = Math.abs(g).toFixed(1) + ' pts Behind Plan'; }
   return `<div class="tr"><div><h1>${esc(h)}</h1><p class="sub">${sub}</p></div><div class="tacts">${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${IC.sheet} View Google Sheet</a>` : ''}<button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button><button type="button" class="btn ic" id="dl" title="Download as CSV" aria-label="Download as CSV">${IC.dl}</button></div></div>`;
 }
+// ---------- Project Management front page (all projects)
+const OV = {div: 'ALL', st: 'ALL', view: 'grouped', open: null, curve: 'ALL', unsched: false};
+const CAT = {'On Track': ['#e6f7ee', '#117a3b', '#22b35e'], 'At Risk': ['#fff4d6', '#8a5a00', '#f5b301'], 'Late': ['#fde0e1', '#b3262c', '#e5484d']};
+const catOf = (a, pl) => { const g = (a - pl)*100; return a >= 1 || g >= -.5 ? 'On Track' : g >= -5 ? 'At Risk' : 'Late'; };
+const worst = cs => cs.includes('Late') ? 'Late' : cs.includes('At Risk') ? 'At Risk' : 'On Track';
+const DIVK = {ARC: '#e8efff|#1d48b8', STR: '#efe9ff|#5b34c4', MEP: '#e0f6fa|#0b6b82', QS: '#e3f6ec|#117a3b'};
+function dAbbr(n){ n = String(n || ''); return /arch/i.test(n) ? 'ARC' : /struct/i.test(n) ? 'STR' : /mep|mech|elec|plumb/i.test(n) ? 'MEP' : /\bqs\b|quant|cost/i.test(n) ? 'QS' : /client/i.test(n) ? 'CLI' : (n.trim().split(/\s+/)[0] || '?').slice(0, 3).toUpperCase(); }
+const dChip = n => { const k = dAbbr(n), c = (DIVK[k] || '#eef1f6|#4a5670').split('|'); return `<span class="pm-dc" style="background:${c[0]};color:${c[1]}">${esc(k)}</span>`; };
+const divKey = r => (r.div && r.div.v2 && r.t.who) ? r.t.who : (r.div ? r.div.name : 'Division');
+function pmBar(a, pl, col, h){ return `<div class="pm-bar" style="height:${h || 8}px"><i style="width:${Math.min(100, a*100)}%;background:${col}"></i><u style="left:${Math.min(100, pl*100)}%" title="Planned ${pct(pl)}"></u></div>`; }
+const pmBadge = (c, big) => `<span class="pm-badge${big ? ' lg' : ''}" style="background:${CAT[c][0]};color:${CAT[c][1]}"><i style="background:${CAT[c][2]}"></i>${c}</span>`;
+function pmGroups(p){
+  const m = new Map(); for (const r of p.c.leaves) { const k = divKey(r); (m.get(k) || m.set(k, []).get(k)).push(r); }
+  return [...m].map(([k, l]) => { const o = roll(l); return {k, n: l.length, late: l.filter(r => r.st == 'Late').length, o, cat: catOf(o.a, o.pl)}; });
+}
+function curveFns(L){
+  const W0 = L.reduce((x, r) => x + r.w, 0) || 1;
+  return {
+    planAt: D => L.reduce((x, r) => { const sp = (r.f - r.s)/DAY; return x + r.w*(sp > 0 ? Math.max(0, Math.min(1, (D - r.s)/DAY/sp)) : (D >= r.f ? 1 : 0)); }, 0)/W0,
+    actAt: D => L.reduce((x, r) => { const a0 = +(r.as || r.s); let fr;
+      if (r.af) fr = D >= r.af ? 1 : (+r.af > a0 ? Math.max(0, (D - a0)/(r.af - a0)) : 0);
+      else fr = r.a*(+today > a0 ? Math.max(0, Math.min(1, (D - a0)/(+today - a0))) : (D >= +today ? 1 : 0));
+      return x + r.w*fr; }, 0)/W0};
+}
+function pmCurve(L){
+  if (!L.length) return '<p class="msg">No dated tasks.</p>';
+  const {planAt, actAt} = curveFns(L), s0 = new Date(Math.min(...L.map(r => +r.s))), f0 = new Date(Math.max(...L.map(r => +r.f)));
+  const t0 = new Date(s0.getFullYear(), s0.getMonth(), 1), t1 = new Date(f0.getFullYear(), f0.getMonth() + 1, 1), span = t1 - t0;
+  const W = 560, H = 210, pl = 40, pr = 14, pt = 14, pb = 30, pw = W - pl - pr, ph = H - pt - pb, X = d => pl + (d - t0)/span*pw, Y = v => pt + ph - Math.max(0, Math.min(1, v))*ph;
+  const bs = []; for (let d = new Date(t0); d <= t1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) bs.push(new Date(d));
+  const step = Math.ceil(bs.length/10);
+  const pp = bs.map(d => [X(d), Y(planAt(Math.min(+d, +f0)))]);
+  const ab = bs.filter(d => +d <= +today).map(d => [X(d), Y(actAt(d))]); if (+today >= +t0 && +today <= +t1) ab.push([X(today), Y(actAt(+today))]);
+  const path = a => a.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+  const tx = X(today), ty = Y(actAt(+today));
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Planned and actual cumulative progress" style="width:100%;height:auto;overflow:visible">
+  ${[0, .25, .5, .75, 1].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${pl - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="10" style="fill:var(--mute)">${v*100}%</text>`).join('')}
+  ${tx >= pl && tx <= W - pr ? `<line x1="${tx}" x2="${tx}" y1="${pt}" y2="${H - pb}" stroke="#e5484d" stroke-dasharray="3 3"/>` : ''}
+  <path d="${path(pp)}" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-dasharray="6 4"/>
+  ${ab.length > 1 ? `<path d="${path(ab)}" fill="none" stroke="#2f6bff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+  ${tx >= pl && tx <= W - pr ? `<circle cx="${tx}" cy="${ty}" r="4.5" fill="#e5484d" stroke="#fff" stroke-width="2"/>` : ''}
+  ${bs.map((d, i) => i % step ? '' : `<text x="${X(d)}" y="${H - 9}" text-anchor="middle" font-size="10" style="fill:var(--mute)">${d.toLocaleDateString('en-GB', {month: 'short'})}${d.getMonth() == 0 || i == 0 ? " '" + String(d.getFullYear()).slice(2) : ''}</text>`).join('')}</svg>`;
+}
+function ovInner(){
+  const ok = PROJ.filter(p => p.c && p.c.n), all = ok.flatMap(p => p.c.leaves), T = all.length ? roll(all) : null;
+  if (!OV.open) OV.open = new Set(ok.map(p => p.id));
+  const uns = []; PROJ.forEach(p => p.divisions.forEach(d => { if (d.error || !d.c || !d.c.n) uns.push({p, d}); }));
+  if (!T) return `<p class="msg">No dated tasks yet.</p>` + unsDrawer(uns, true);
+  // division keys across all projects
+  const cnt = new Map(); all.forEach(r => cnt.set(divKey(r), (cnt.get(divKey(r)) || 0) + 1));
+  const divs = [...cnt].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 8);
+  const pc = ok.map(p => catOf(p.c.tot.a, p.c.tot.pl)), nc = c => pc.filter(x => x == c).length;
+  const gap = (T.a - T.pl)*100, lateRows = all.filter(r => r.st == 'Late'), od7 = all.filter(r => r.tm == 'Late' && r.dv > 7).length;
+  const kpi = `<section class="pm-k">
+   <div class="pm-kc"><div class="pm-kt"><span>Overall Progress</span><span class="pm-pill" style="background:${gap >= -.5 ? '#e6f7ee' : '#fde0e1'};color:${gap >= -.5 ? '#117a3b' : '#b3262c'}">${gap > 0 ? '+' : ''}${gap.toFixed(1)} pts</span></div><div class="pm-kv"><strong>${pct(T.a)}</strong><span>Actual vs <b>${pct(T.pl)}</b> Plan</span></div>${pmBar(T.a, T.pl, '#2f6bff', 8)}</div>
+   <div class="pm-kc"><div class="pm-kt"><span>Active Projects</span></div><div class="pm-kv"><strong>${ok.length}</strong><span>Projects across ${cnt.size} divisions</span></div><div class="pm-chips">${divs.slice(0, 5).map(dChip).join('')}</div></div>
+   <div class="pm-kc"><div class="pm-kt"><span>Schedule Health</span></div><div class="pm-hl">${['On Track', 'At Risk', 'Late'].map(c => `<span style="background:${CAT[c][0]};color:${CAT[c][1]}"><i style="background:${CAT[c][2]}"></i>${nc(c)} ${c}</span>`).join('')}</div><div class="pm-stack">${['On Track', 'At Risk', 'Late'].map(c => nc(c) ? `<i style="flex:${nc(c)};background:${CAT[c][2]}"></i>` : '').join('')}</div></div>
+   <button type="button" class="pm-kc pm-click" data-act="st:Late"><div class="pm-kt"><span>Late Drawings</span></div><div class="pm-kv"><strong style="color:${lateRows.length ? 'var(--late,#e5484d)' : 'inherit'}">${lateRows.length}</strong><span>of ${all.length} drawings</span></div><p class="pm-note ${od7 ? 'w' : ''}">${od7} late by more than 7 days · Click to review</p></button>
+   <button type="button" class="pm-kc pm-click ${uns.length ? 'al' : ''}" data-act="unsched"><div class="pm-kt"><span>Unscheduled Alert</span></div><div class="pm-kv"><strong style="color:${uns.length ? '#b3262c' : 'inherit'}">${uns.length}</strong><span>Divisions missing dates</span></div><p class="pm-note ${uns.length ? 'a' : ''}">${uns.length ? 'Jump to action drawer ▾' : 'All divisions scheduled'}</p></button></section>`;
+  const tool = `<section class="pm-tool"><div class="pm-tabs">${['ALL', ...divs].map(d => `<button type="button" data-act="div:${esc(d)}" class="${OV.div == d ? 'on' : ''}">${d == 'ALL' ? 'All Divisions' : esc(d)}</button>`).join('')}</div>
+   <div class="pm-r"><span class="pm-sl">Status:</span>${['ALL', 'Late', 'At Risk', 'On Track', 'Unscheduled'].map(s => `<button type="button" data-act="st:${s}" class="pm-sp ${OV.st == s ? 'on' : ''}" ${s != 'ALL' && s != 'Unscheduled' ? `style="color:${CAT[s][1]}"` : ''}>${s == 'ALL' ? 'All' : s}</button>`).join('')}
+   <div class="seg" role="group" aria-label="View"><button type="button" data-act="view:grouped" aria-pressed="${OV.view == 'grouped'}">Project-Grouped</button><button type="button" data-act="view:matrix" aria-pressed="${OV.view == 'matrix'}">Division Matrix</button></div></div></section>`;
+  let main;
+  if (OV.st == 'Unscheduled') main = `<div class="card" style="text-align:center"><b>Showing unscheduled divisions below</b><p class="sub">${uns.length} division${uns.length == 1 ? '' : 's'} with no dated tasks are listed in the Action Required drawer.</p><button class="btn" data-act="st:ALL">Show all projects</button></div>`;
+  else if (OV.view == 'matrix') {
+    const cols = OV.div == 'ALL' ? divs : [OV.div];
+    main = `<div class="card pm-mx"><h2>Project × Division Health Matrix</h2><p class="sub">Actual % / Planned % per division, and the worst status in each cell.</p><div class="scroll"><table><thead><tr><th>Project</th>${cols.map(c => `<th class="c">${esc(c)}</th>`).join('')}<th class="c">Overall</th></tr></thead><tbody>${ok.map(p => { const g = pmGroups(p), oc = catOf(p.c.tot.a, p.c.tot.pl);
+      if (OV.st != 'ALL' && !g.some(x => x.cat == OV.st)) return '';
+      return `<tr><td><a href="#${esc(p.id)}"><b>${esc(p.name)}</b></a><small>${esc(fmt(p.c.tot.s))} to ${esc(fmt(p.c.tot.f))}</small></td>${cols.map(c => { const x = g.find(y => y.k == c); if (!x || (OV.st != 'ALL' && x.cat != OV.st)) return '<td class="c"><span class="mu">—</span></td>'; return `<td class="c"><div class="pm-cell" style="background:${CAT[x.cat][0]};color:${CAT[x.cat][1]}"><b>${pct(x.o.a)} <span>/ ${pct(x.o.pl)}</span></b><small>${x.cat}</small></div></td>`; }).join('')}<td class="c"><b>${pct(p.c.tot.a)}</b><br>${pmBadge(oc)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+  } else {
+    const cards = ok.map(p => { const g = pmGroups(p).filter(x => (OV.div == 'ALL' || x.k == OV.div) && (OV.st == 'ALL' || x.cat == OV.st)); if (!g.length) return '';
+      const t = p.c.tot, c = catOf(t.a, t.pl), v = (t.a - t.pl)*100, open = OV.open.has(p.id);
+      return `<div class="pm-card${open ? ' open' : ''}"><div class="pm-ph"><button type="button" class="pm-tg" data-act="tog:${esc(p.id)}" aria-expanded="${open}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 5l7 7-7 7"/></svg><span><b>${esc(p.name)}</b><small>${IC.cal} ${esc(fmt(t.s))} to ${esc(fmt(t.f))}</small></span></button>
+       <div class="pm-po"><div class="pm-pl"><span>Overall Actual <b>${pct(t.a)}</b> <em>• Planned ${pct(t.pl)}</em></span><span style="color:${v >= -.5 ? '#117a3b' : '#b3262c'};font-weight:700">${v >= 0 ? '+' : ''}${v.toFixed(1)}% ${v >= 0 ? 'ahead' : 'behind'}</span></div>${pmBar(t.a, t.pl, CAT[c][2], 10)}</div>
+       <div class="pm-pr"><small>${g.length} sub-rows</small>${pmBadge(c, 1)}<a class="pm-open" href="#${esc(p.id)}" title="Open this project">Open ›</a></div></div>
+       <div class="pm-sub">${g.map(x => `<div class="pm-dr"><div class="pm-dn">${dChip(x.k)}<span><b>${esc(x.k)}</b><small>${x.n} drawings · ${x.late} late · ${esc(fmt(x.o.s))} to ${esc(fmt(x.o.f))}</small></span></div><div class="pm-dp"><div class="pm-pl"><span>Actual <b>${pct(x.o.a)}</b></span><span>Planned <b>${pct(x.o.pl)}</b></span></div>${pmBar(x.o.a, x.o.pl, CAT[x.cat][2], 8)}</div><div class="pm-ds">${pmBadge(x.cat)}</div></div>`).join('')}</div></div>`; }).join('');
+    main = cards || `<div class="card" style="text-align:center"><b>No projects match the current filter.</b><p><button class="btn" data-act="reset">Reset filters</button></p></div>`;
+  }
+  // workload per division
+  const wk = divs.map(k => { const l = all.filter(r => divKey(r) == k), act = l.filter(r => r.st != 'Complete').length, od = l.filter(r => r.st == 'Late').length; return {k, act, od}; }), wm = Math.max(1, ...wk.map(x => x.act));
+  const bott = [...wk].sort((a, b) => b.od - a.od)[0];
+  const sel = OV.curve == 'ALL' ? all : (ok.find(p => p.id == OV.curve) || {c: {leaves: all}}).c.leaves, cf = curveFns(sel), cg = (cf.actAt(+today) - cf.planAt(+today))*100;
+  const bottom = `<section class="pm-two"><div class="card"><div class="pm-h"><div><h2>Division Workload &amp; Overdue Tasks</h2><p class="sub">Open vs. late drawings per division, all projects.</p></div><div class="pm-lg"><span><i style="background:#2f6bff"></i>Open</span><span><i style="background:#e5484d"></i>Late</span></div></div>
+    ${wk.map(x => `<div class="pm-wr"><div class="pm-wl"><b>${esc(x.k)}</b><span><b>${x.act}</b> open · <b style="color:#e5484d">${x.od}</b> late</span></div><div class="pm-wb"><i style="width:${x.act/wm*100}%">${x.act}</i>${x.od ? `<u style="width:${x.od/wm*100}%">${x.od}</u>` : ''}</div></div>`).join('')}
+    <div class="pm-ft"><span>${bott && bott.od ? `Primary bottleneck: <b style="color:#e5484d">${esc(bott.k)} (${bott.od} late drawings)</b>` : 'No late drawings'}</span><b>${all.filter(r => r.st != 'Complete').length} open drawings</b></div></div>
+   <div class="card"><div class="pm-h"><div><h2>Progress S-Curve (Cumulative)</h2><p class="sub">Planned baseline vs. actual completion, weighted by days.</p></div><select id="pmSel" aria-label="S-curve project"><option value="ALL"${OV.curve == 'ALL' ? ' selected' : ''}>All projects</option>${ok.map(p => `<option value="${esc(p.id)}"${OV.curve == p.id ? ' selected' : ''}>${esc(p.name)} (${catOf(p.c.tot.a, p.c.tot.pl)})</option>`).join('')}</select></div>
+    <div id="pmCurve">${pmCurve(sel)}</div>
+    <div class="pm-ft"><div class="pm-lg"><span><u class="d"></u>Planned</span><span><u class="s"></u>Actual</span><span><i style="background:#e5484d;border-radius:50%"></i>Status date (${esc(fmt(today))})</span></div><b style="color:${cg >= -.5 ? '#117a3b' : '#b3262c'}">${cg >= 0 ? '+' : ''}${cg.toFixed(1)} pts ${cg >= 0 ? 'ahead of' : 'behind'} baseline</b></div></div></section>`;
+  return kpi + tool + `<section class="pm-main">${main}</section>` + bottom + unsDrawer(uns, false);
+}
+function unsDrawer(uns, open){
+  if (!uns.length) return '';
+  return `<section class="pm-un${open || OV.unsched ? ' open' : ''}" id="pmUn"><button type="button" class="pm-uh" data-act="unsched"><b>Action Required: ${uns.length} Division${uns.length == 1 ? '' : 's'} Missing Schedule Dates</b><span>${uns.length} items ▾</span></button>
+   <div class="pm-ub"><div class="pm-ug">${uns.map(({p, d}) => `<a href="#${esc(p.id)}"><b>${esc(p.name)}${p.divisions.length > 1 ? ' · ' + esc(d.name) : ''}</b><small>${d.error ? esc(String(d.error).slice(0, 90)) : 'No dated tasks yet'}</small></a>`).join('')}</div><p class="sub">Add Plan Start / Plan Finish dates in the Google Sheet to activate progress tracking.</p></div></section>`;
+}
 function overview(){
   CUR = {name: 'all-projects', leaves: []};
-  return `<div class="tr"><div><h1>Drawing progress</h1><p class="sub">${PROJ.length} project${PROJ.length == 1 ? '' : 's'}, ${PROJ.reduce((x, p) => x + p.divisions.length, 0)} divisions, read live from Google Sheets.</p></div></div>${stamp()}
-  <div class="ov">${PROJ.map(p => { const errs = p.divisions.filter(d => d.error);
-    if (!p.c.n) return errs.map(d => errBox(p.name + ' · ' + d.name, d.error)).join('') || errBox(p.name, 'No dated tasks yet.');
-    return `<a href="#${esc(p.id)}"><div><strong>${esc(p.name)}</strong><small>${p.divisions.map(d => esc(d.name)).join(' · ')}</small><small>${esc(fmt(p.c.tot.s))} to ${esc(fmt(p.c.tot.f))}</small></div>
-    <div><small>Actual ${pct(p.c.tot.a)} · planned ${pct(p.c.tot.pl)}</small>${bar(p.c.tot.a, p.c.tot.pl, p.c.tot.st)}</div>${chip(p.c.tot.st)}</a>${errs.map(d => errBox(p.name + ' · ' + d.name, d.error)).join('')}`; }).join('')}</div>`;
+  return `<div class="tr"><div><h1>Project Management</h1><p class="sub">${PROJ.length} project${PROJ.length == 1 ? '' : 's'}, ${PROJ.reduce((x, p) => x + p.divisions.length, 0)} divisions · Status Date: ${esc(fmt(today))} · read live from Google Sheets.</p></div><div class="tacts"><button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button></div></div><div id="pm">${ovInner()}</div>${stamp()}`;
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#pm [data-act]'); if (!b) return;
+  const [a, v] = b.dataset.act.split(/:(.*)/);
+  if (a == 'div') OV.div = v; else if (a == 'st') { OV.st = v; if (v == 'Unscheduled') OV.unsched = true; } else if (a == 'view') OV.view = v;
+  else if (a == 'reset') { OV.div = 'ALL'; OV.st = 'ALL'; } else if (a == 'tog') { OV.open.has(v) ? OV.open.delete(v) : OV.open.add(v); }
+  else if (a == 'unsched') { OV.unsched = !OV.unsched; }
+  const y = scrollY; $('pm').innerHTML = ovInner(); scrollTo(0, y);
+  if (a == 'unsched' && OV.unsched) $('pmUn')?.scrollIntoView({behavior: 'smooth', block: 'center'});
+});
+document.addEventListener('change', e => { if (e.target.id == 'pmSel') { OV.curve = e.target.value; const y = scrollY; $('pm').innerHTML = ovInner(); scrollTo(0, y); } });
 const crumbs = (p, d) => `<p class="crumb"><a href="#">All projects</a>${p ? ` <span>›</span> ${d ? `<a href="#${esc(p.id)}">${esc(p.name)}</a> <span>›</span> <b>${esc(d.name)}</b>` : `<b>${esc(p.name)}</b>`}` : ''}</p>`;
 const divTabs = (p, cur) => p.divisions.length > 1 ? `<div class="tabs"><a href="#${esc(p.id)}"${cur ? '' : ' aria-current="page"'}>All divisions</a>${p.divisions.map(d => `<a href="#${esc(p.id)}--${esc(d.id)}"${cur == d ? ' aria-current="page"' : ''}>${esc(d.name)}</a>`).join('')}</div>` : '';
 const sheetBtnUrl = () => CFG.sheet ? sheetUrl(CFG.sheet) : '';
@@ -710,7 +841,7 @@ function render(){
   $('side').innerHTML = PROJ.length ? `<h3><span>Projects</span><button type="button" class="pinb" id="pinb" aria-pressed="true" title="Pinned: click to hide the list (it slides out when you point at the left edge)" aria-label="Pin or hide the project list"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16 3l5 5-2 1-3.5 3.5.5 4.5-1.5 1.5-3.5-3.5L6 20l-1-1 4.5-5L6 10.5 7.5 9l4.5.5L15.5 6z"/></svg></button></h3>` + (PROJ.length > 1 ? `<a class="pi" href="#"${!p ? ' aria-current="page"' : ''}><b>All projects</b><small><span>${PROJ.length} projects</span></small></a>` : '')
     + PROJ.map(x => `<a class="pi" href="#${esc(x.id)}"${p == x ? ' aria-current="page"' : ''}><b>${esc(x.name)}</b>${x.c && x.c.n ? `<small><span>${pct(x.c.tot.a)} done</span><span>${x.c.n} drawings</span></small>${bar(x.c.tot.a, x.c.tot.pl, x.c.tot.st)}` : '<small><span>no data yet</span></small>'}</a>`).join('') : '';
   const sh = sheetBtnUrl(); $('openSheet').hidden = !sh; if (sh) $('openSheet').href = sh;
-  $('ph').innerHTML = `<b>Design and Drafting Schedule Progress</b><span>${esc(p ? p.name + (d && p.divisions.length > 1 ? ' · ' + d.name : '') : 'All projects')} · Status Date: ${esc(today.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}))}</span>`;
+  $('ph').innerHTML = `<b>Project Management</b><span>${esc(p ? p.name + (d && p.divisions.length > 1 ? ' · ' + d.name : '') : 'All projects')} · Status Date: ${esc(today.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}))}</span>`;
   $('who').classList.toggle('on', signedIn()); $('who').title = signedIn() ? 'Signed in with Google' : '';
   $('cbar').innerHTML = `${crumbs(p && PROJ.length > 0 ? p : null, p && p.divisions.length > 1 ? d : null)}<span class="chip-d">${IC.cal} Status Date: ${esc(today.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}))}</span>`;
   $('app').innerHTML = !CFG.sheet ? emptyView()
