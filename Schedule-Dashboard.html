@@ -211,9 +211,14 @@ async function readConfig(){
 }
 async function loadDivision(src){
   const L = window.LAYOUT;
-  const [head, body] = src.restricted
-    ? await Promise.all([apiRead(src, 'A1:D3', 4, []), apiRead(src, `A${L.first}:F${L.last}`, 6, [3, 4])])
-    : await Promise.all([gviz(sheetId(src.sheet), src.tab, 'A1:D3'), gviz(sheetId(src.sheet), src.tab, `A${L.first}:F${L.last}`)]);
+  const viaApi = () => Promise.all([apiRead(src, 'A1:D3', 4, []), apiRead(src, `A${L.first}:F${L.last}`, 6, [3, 4])]);
+  let head, body;
+  if (src.restricted) [head, body] = await viaApi();
+  else {
+    try { [head, body] = await Promise.all([gviz(sheetId(src.sheet), src.tab, 'A1:D3'), gviz(sheetId(src.sheet), src.tab, `A${L.first}:F${L.last}`)]); }
+    catch(e) { if (!/oauth|not publicly|permission|sign.?in|requires/i.test(e.message)) throw e;
+      src.restricted = true; [head, body] = await viaApi(); }   // private sheet: read it with Google sign-in automatically
+  }
   const hr = head.rows || [];
   const title = cellText(hr[1] && hr[1].c[0]) || cellText(hr[0] && hr[0].c[0]) || src.division;
   const tasks = [];
