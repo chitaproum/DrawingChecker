@@ -205,7 +205,12 @@ dialog::backdrop{background:rgb(10 16 30/.55)}
  body.pg .gcard{box-shadow:none;border:0;padding:0}
  .gcard .scroll{max-height:none!important;overflow:visible}
  .gcard thead{display:table-header-group}.gcard tr{break-inside:avoid}
- .gcard .gc{display:none}.gcard td.tlc,.gcard th.tlh{min-width:0!important;width:42%}.gcard .tg span{font-size:0;border:0}.gcard .tg.m span{font-size:8px;border-left:1px solid #ccc}.gcard .tlr b{height:8px;margin-top:-4px}.gcard .st{font-size:8px;padding:1px 6px}
+ .gcard .gc{display:none}.gcard table{width:100%!important;table-layout:auto!important}.gcard colgroup{display:none}
+ .gcard thead th,.gcard td.fz{position:static!important;left:auto!important;top:auto!important;box-shadow:none!important}.gcard td.tlc{position:relative!important}
+ .gcard td.tlc,.gcard th.tlh{width:100%;min-width:200px!important}.gcard table[data-sc=month] td.tlc,.gcard table[data-sc=month] th.tlh{min-width:150px!important}.gcard table[data-sc=day] td.tlc,.gcard table[data-sc=day] th.tlh{min-width:280px!important}
+ .gcard .rz{display:none}.gcard .tg span{font-size:0;border:0;overflow:hidden;padding:0;text-align:center}.gcard .tg.m span{font-size:8px;border-left:1px solid #ccc}
+ .gcard table[data-sc=week] .tg:not(.m) span{font-size:5.5px;border-left:1px solid #ddd}.gcard table[data-sc=month] .tg:not(.m) span{font-size:8px;border-left:1px solid #ddd}
+ body.pg.dense .gcard table{font-size:8px}body.pg.dense .gcard th,body.pg.dense .gcard td{padding:2px 3px}body.pg.dense .gcard .name{max-width:120px}.gcard .tlr b{height:8px;margin-top:-4px}.gcard .st{font-size:8px;padding:1px 6px}
  .stt .name{max-width:none}
  .chartbox{margin-bottom:10px}.chartbox svg{max-height:70mm}.dn svg{max-height:62mm}
  details.how{display:block}
@@ -627,7 +632,7 @@ function gantt(rows, s, f, hasWho, first, opt){
   const legend = V2
     ? `<span><i style="background:var(--ns);height:5px"></i>Plan</span><span><i style="background:var(--done)"></i>Actual on time</span><span><i style="background:var(--ahead)"></i>Actual ahead</span><span><i style="background:var(--late)"></i>Actual late</span><span><i style="background:var(--acc)"></i>Total / system</span><span><i style="background:var(--grp)"></i>Sub-system</span><span><i style="background:var(--accbg)"></i>This week</span><span><i style="border-left:2px dashed #e5484d;width:0;height:12px"></i>Today</span>`
     : `<span><i style="background:var(--done)"></i>Done part</span><span><i style="background:var(--ahead)"></i>Remaining</span><span><i style="background:var(--late)"></i>Late</span><span><i style="background:var(--ns)"></i>Not started</span><span><i style="background:var(--acc)"></i>Total / system</span><span><i style="background:var(--grp)"></i>Sub-system</span><span><i style="background:var(--accbg)"></i>This week</span><span><i style="border-left:2px dashed #e5484d;width:0;height:12px"></i>Today</span>`;
-  return `<div class="scroll"><table>
+  return `<div class="scroll"><table data-sc="${SCALE}">
   <thead><tr><th colspan="${cols.length}"></th><th class="tlh" style="min-width:${TOT}px"><div class="tg m">${groups.map(g => `<span style="flex:${g.n}">${esc(g.l)}</span>`).join('')}</div></th></tr>
   <tr>${cols.map(c => `<th${c.n ? ' class="n"' : ''}><span class="ht">${esc(c.h)}</span></th>`).join('')}<th class="tlh"><div class="tg" style="position:relative">${ti < 0 ? '' : `<i class="tdy" title="Today" style="left:${(tx/U*100).toFixed(3)}%"></i>`}${B.map((b, i) => `<span${i == ti ? ' class="now"' : ''} style="flex:1">${b.l}</span>`).join('')}</div></th></tr></thead>
   <tbody>${rows.map(r => `<tr class="${r.g ? 'g l' + Math.max(1, r.lvl) : ''}"${r.code && !r.href ? ` data-code="${esc(r.code)}"` : ''}>${cols.map(c => `<td class="${(c.n ? 'n ' : '') + (c.cls || '')}"${c.at ? ' ' + c.at(r) : ''}>${c.c(r)}</td>`).join('')}<td class="tlc" style="min-width:${TOT}px;background-size:${100/U}% 100%"><div class="tlr">${nowI}${bars(r)}</div></td></tr>`).join('')}
@@ -826,8 +831,8 @@ document.addEventListener('click', e => {
   if (t.id == 'apply') { CFG = {sheet: $('cfgSheet').value.trim(), tab: $('cfgTab').value.trim() || 'Projects'}; try { localStorage.setItem(LS, JSON.stringify(CFG)); } catch(e) {} $('set').close(); PROJ = []; loadAll(); render(); }
   if (t.closest('#reload')) loadAll();
   if (t.closest('#dl')) csvDownload();
-  if (t.closest('#gpdf')) { const old = document.title; document.body.classList.add('pg'); document.title = (CUR.name || 'Schedule') + ' schedule ' + today.toISOString().slice(0, 10);
-    const back = () => { document.title = old; document.body.classList.remove('pg'); removeEventListener('afterprint', back); }; addEventListener('afterprint', back); setTimeout(() => window.print(), 50); }
+  if (t.closest('#gpdf')) { const old = document.title; document.body.classList.add('pg'); document.body.classList.toggle('dense', document.querySelectorAll('.gcard thead tr:nth-child(2) th:not(.tlh):not(.cc)').length > 10); document.title = (CUR.name || 'Schedule') + ' schedule ' + today.toISOString().slice(0, 10);
+    const back = () => { document.title = old; document.body.classList.remove('pg', 'dense'); removeEventListener('afterprint', back); }; addEventListener('afterprint', back); setTimeout(() => window.print(), 50); }
   const sb = t.closest('[data-scale]'); if (sb) { SCALE = sb.dataset.scale; try { localStorage.setItem('schedule-dashboard-scale', SCALE); } catch(err) {} render(); }
   if (t.closest('#pdf')) { const old = document.title; document.title = (CUR.name || 'Schedule') + ' progress ' + today.toISOString().slice(0, 10); const back = () => { document.title = old; removeEventListener('afterprint', back); }; addEventListener('afterprint', back); setTimeout(() => window.print(), 50); }
   if (t.closest('#gsign')) gAuth().then(() => { loading = false; loadAll(); }, err => { cfgError = err.message; render(); });
