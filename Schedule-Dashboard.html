@@ -269,6 +269,7 @@ aside h3{display:flex;align-items:center;justify-content:space-between}.pinb{bor
 .tm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.tm-c{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:14px;box-shadow:var(--sh)}.tm-c.idle{opacity:.72}
 .tm-t{display:flex;gap:10px;align-items:center;margin-bottom:8px}.tm-t>span:nth-child(2){flex:1;min-width:0}.tm-t b{display:block;font-size:14px}.tm-t small{display:block;color:var(--mute);font-size:12px}.tm-av{width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
 .pm-r input[type=search],.pm-r select{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.subsel{display:flex;align-items:center;gap:10px;margin:2px 0 14px}.subsel label{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}.subsel select,.pm-r select{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--rule);border-radius:9px;background:var(--panel);color:var(--ink);max-width:260px}.subsel select{font-size:14px;font-weight:600;min-width:240px}
 </style>
 </head>
 <body>
@@ -391,14 +392,14 @@ async function readConfig(){
     t = await apiRead({sheet: CFG.sheet, tab: CFG.tab || 'Projects'}, 'A1:J500', 10, []); }
   const rows = t.rows || [], H = ((rows[0] && rows[0].c) || []).map(c => cellText(c)), ix = rx => H.findIndex(h => rx.test(h));
   // columns are found by their header names: Project, Division, Base, Sheet link, Tab, Show, Access (old fixed layout as fallback)
-  let M = {p: ix(/^project/i), d: ix(/^division/i), b: ix(/^(base|site|location)/i), l: ix(/link|url/i), t: ix(/^tab/i), s: ix(/^show/i), a: ix(/^access/i)};
-  if (M.p < 0 || M.t < 0) M = {p: 0, d: 1, b: -1, l: 2, t: 3, s: 4, a: 5};
+  let M = {p: ix(/^project/i), u: ix(/^sub[- ]?project/i), d: ix(/^division/i), b: ix(/^(base|site|location)/i), l: ix(/link|url/i), t: ix(/^tab/i), s: ix(/^show/i), a: ix(/^access/i)};
+  if (M.p < 0 || M.t < 0) M = {p: 0, u: -1, d: 1, b: -1, l: 2, t: 3, s: 4, a: 5};
   const out = [];
   for (const r of rows.slice(M.p >= 0 && /project/i.test(H[M.p] || '') ? 1 : 0)) {
     const c = r.c || [], g = i => i < 0 ? '' : cellText(c[i]);
-    const project = g(M.p), division = g(M.d) || 'General', tab = g(M.t);
+    const project = g(M.p), division = g(M.d) || 'General', sub = g(M.u) || division, tab = g(M.t);
     if (!project || !tab || /^(no|n|hide|false|0)$/i.test(g(M.s))) continue;
-    out.push({project, division, base: g(M.b), sheet: g(M.l) || CFG.sheet, tab, restricted: /^(restrict|private|yes|y|sign|login|lock)/i.test(g(M.a))});
+    out.push({project, sub, division, base: g(M.b), sheet: g(M.l) || CFG.sheet, tab, restricted: /^(restrict|private|yes|y|sign|login|lock)/i.test(g(M.a))});
   }
   return out;
 }
@@ -472,13 +473,13 @@ async function loadAll(){
   list.forEach((src, i) => {
     if (!byP.has(src.project)) byP.set(src.project, {id: slug(src.project), name: src.project, divisions: []});
     const p = byP.get(src.project), r = res[i];
-    const d = {id: slug(src.division), name: src.division, base: src.base, url: sheetUrl(src.sheet), tab: src.tab, project: p, restricted: !!src.restricted};
+    const d = {id: slug(src.sub || src.division), name: src.sub || src.division, division: src.division, base: src.base, url: sheetUrl(src.sheet), tab: src.tab, project: p, restricted: !!src.restricted};
     if (p.divisions.some(x => x.id == d.id)) d.id += '-' + (p.divisions.length + 1);
     if (r.status === 'fulfilled') Object.assign(d, r.value); else d.error = r.reason.message;
     p.divisions.push(d);
   });
   if (list.some(x => x.restricted) && !signedIn()) needSign = true;
-  PROJ = [...byP.values()]; PROJ.forEach(p => { p.base = (p.divisions.find(d => d.base) || {}).base || ''; });
+  PROJ = [...byP.values()]; PROJ.forEach(p => { const bs = new Set(p.divisions.map(d => d.base).filter(Boolean)); p.base = bs.size == 1 ? [...bs][0] : ''; });
   for (const p of PROJ) { for (const d of p.divisions) d.c = d.error ? null : calc(d.tasks, d.v2); p.c = rollup(p.divisions.filter(d => d.c && d.c.n)); }
   loading = false; loaded = new Date();
   render();
@@ -647,7 +648,7 @@ function people(leaves){
 function lists(leaves, showDiv){
   const late = leaves.filter(r => r.st == 'Late').sort((x, y) => (x.a - x.pl) - (y.a - y.pl));
   const soon = leaves.filter(r => r.st != 'Complete' && r.st != 'Late' && r.s <= new Date(+today + 14*DAY) && r.f >= today).sort((x, y) => x.f - y.f);
-  const tbl = (l, none) => l.length ? `<div class="scroll"><table><thead><tr>${showDiv ? '<th>Division</th>' : ''}<th>Code</th><th>Drawing</th><th>Draftsman</th><th>Finish</th><th class="n">Plan</th><th class="n">Actual</th></tr></thead><tbody>${l.map(r => `<tr>${showDiv ? `<td>${esc(r.div.name)}</td>` : ''}<td>${esc(r.t.c)}</td><td class="name">${esc(r.t.n)}</td><td>${esc(r.t.who)}</td><td>${esc(fmt(r.f))}</td><td class="n">${pct(r.pl)}</td><td class="n">${pct(r.a)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="msg">${none}</p>`;
+  const tbl = (l, none) => l.length ? `<div class="scroll"><table><thead><tr>${showDiv ? '<th>Sub-Project</th>' : ''}<th>Code</th><th>Drawing</th><th>Draftsman</th><th>Finish</th><th class="n">Plan</th><th class="n">Actual</th></tr></thead><tbody>${l.map(r => `<tr>${showDiv ? `<td>${esc(r.div.name)}</td>` : ''}<td>${esc(r.t.c)}</td><td class="name">${esc(r.t.n)}</td><td>${esc(r.t.who)}</td><td>${esc(fmt(r.f))}</td><td class="n">${pct(r.pl)}</td><td class="n">${pct(r.a)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="msg">${none}</p>`;
   return `<div class="two"><div><h2>Late drawings (${late.length})</h2>${tbl(late, 'Nothing is late.')}</div><div><h2>Due in the next 14 days (${soon.length})</h2>${tbl(soon, 'Nothing else is due in the next 14 days.')}</div></div>`;
 }
 // Gantt table: rows = [{code, name, lvl, g, s, f, a, pl, st, who, blank}]
@@ -726,20 +727,20 @@ function titleRow(h, sub, c, url, csvName, leaves){
   return `<div class="tr"><div><h1>${esc(h)}</h1><p class="sub">${sub}</p></div><div class="tacts">${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${IC.sheet} View Google Sheet</a>` : ''}<button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button><button type="button" class="btn ic" id="dl" title="Download as CSV" aria-label="Download as CSV">${IC.dl}</button></div></div>`;
 }
 // ---------- Project Management front page (all projects)
-const OV = {div: 'ALL', st: 'ALL', view: 'grouped', open: null, curve: 'ALL', unsched: false, by: 'div'};
-const BYL = {div: ['Division', 'Divisions'], base: ['Base', 'Bases']};
+const OV = {div: 'ALL', st: 'ALL', view: 'grouped', open: null, curve: 'ALL', unsched: false, by: 'sub', proj: '', sub: ''};
+const BYL = {sub: ['Sub-Project', 'Sub-Projects'], div: ['Division', 'Divisions'], base: ['Base', 'Bases']};
 const CAT = {'On Track': ['#e6f7ee', '#117a3b', '#22b35e'], 'At Risk': ['#fff4d6', '#8a5a00', '#f5b301'], 'Late': ['#fde0e1', '#b3262c', '#e5484d']};
 const catOf = (a, pl) => { const g = (a - pl)*100; return a >= 1 || g >= -.5 ? 'On Track' : g >= -5 ? 'At Risk' : 'Late'; };
 const worst = cs => cs.includes('Late') ? 'Late' : cs.includes('At Risk') ? 'At Risk' : 'On Track';
 const DIVK = {ARC: '#e8efff|#1d48b8', STR: '#efe9ff|#5b34c4', MEP: '#e0f6fa|#0b6b82', QS: '#e3f6ec|#117a3b'};
 function dAbbr(n){ n = String(n || ''); return /arch/i.test(n) ? 'ARC' : /struct/i.test(n) ? 'STR' : /mep|mech|elec|plumb/i.test(n) ? 'MEP' : /\bqs\b|quant|cost/i.test(n) ? 'QS' : /client/i.test(n) ? 'CLI' : (n.trim().split(/\s+/)[0] || '?').slice(0, 3).toUpperCase(); }
 const dChip = n => { const k = dAbbr(n), c = (DIVK[k] || '#eef1f6|#4a5670').split('|'); return `<span class="pm-dc" style="background:${c[0]};color:${c[1]}">${esc(k)}</span>`; };
-const divKey = r => OV.by == 'base' ? (r.t.bs || 'No base') : (r.t.dv || (r.div ? r.div.name : '') || 'Unassigned');
+const divKey = r => OV.by == 'base' ? (r.t.bs || 'No base') : OV.by == 'sub' ? ((r.div && r.div.name) || 'Sub-project') : (r.t.dv || (r.div ? r.div.division || r.div.name : '') || 'Unassigned');
 function pmBar(a, pl, col, h){ return `<div class="pm-bar" style="height:${h || 8}px"><i style="width:${Math.min(100, a*100)}%;background:${col}"></i><u style="left:${Math.min(100, pl*100)}%" title="Planned ${pct(pl)}"></u></div>`; }
 const pmBadge = (c, big) => `<span class="pm-badge${big ? ' lg' : ''}" style="background:${CAT[c][0]};color:${CAT[c][1]}"><i style="background:${CAT[c][2]}"></i>${c}</span>`;
 function pmGroups(p){
   const m = new Map(); for (const r of p.c.leaves) { const k = divKey(r); (m.get(k) || m.set(k, []).get(k)).push(r); }
-  return [...m].map(([k, l]) => { const o = roll(l); return {k, n: l.length, late: l.filter(r => r.st == 'Late').length, o, cat: catOf(o.a, o.pl)}; });
+  return [...m].map(([k, l]) => { const o = roll(l); return {k, dvn: (l[0].div && l[0].div.division) || '', n: l.length, late: l.filter(r => r.st == 'Late').length, o, cat: catOf(o.a, o.pl)}; });
 }
 function curveFns(L){
   const W0 = L.reduce((x, r) => x + r.w, 0) || 1;
@@ -770,7 +771,10 @@ function pmCurve(L){
   ${bs.map((d, i) => i % step ? '' : `<text x="${X(d)}" y="${H - 9}" text-anchor="middle" font-size="10" style="fill:var(--mute)">${d.toLocaleDateString('en-GB', {month: 'short'})}${d.getMonth() == 0 || i == 0 ? " '" + String(d.getFullYear()).slice(2) : ''}</text>`).join('')}</svg>`;
 }
 function ovInner(){
-  const ok = PROJ.filter(p => p.c && p.c.n), all = ok.flatMap(p => p.c.leaves), T = all.length ? roll(all) : null;
+  const okAll = PROJ.filter(p => p.c && p.c.n); let ok = okAll;
+  if (OV.proj && okAll.some(p => p.id == OV.proj)) ok = okAll.filter(p => p.id == OV.proj); else { OV.proj = ''; OV.sub = ''; }
+  if (OV.sub && ok.length == 1) { const sd = ok[0].divisions.find(x => x.id == OV.sub && x.c && x.c.n); if (sd) ok = [{...ok[0], c: sd.c, name: ok[0].name + ' › ' + sd.name, href: '#' + ok[0].id + '--' + sd.id}]; else OV.sub = ''; } else OV.sub = '';
+  const all = ok.flatMap(p => p.c.leaves), T = all.length ? roll(all) : null;
   if (!OV.open) OV.open = new Set(ok.map(p => p.id));
   const uns = []; PROJ.forEach(p => p.divisions.forEach(d => { if (d.error || !d.c || !d.c.n) uns.push({p, d}); }));
   if (!T) return `<p class="msg">No dated tasks yet.</p>` + unsDrawer(uns, true);
@@ -786,7 +790,7 @@ function ovInner(){
    <button type="button" class="pm-kc pm-click" data-act="st:Late"><div class="pm-kt"><span>Late Drawings</span></div><div class="pm-kv"><strong style="color:${lateRows.length ? 'var(--late,#e5484d)' : 'inherit'}">${lateRows.length}</strong><span>of ${all.length} drawings</span></div><p class="pm-note ${od7 ? 'w' : ''}">${od7} late by more than 7 days · Click to review</p></button>
    <button type="button" class="pm-kc pm-click ${uns.length ? 'al' : ''}" data-act="unsched"><div class="pm-kt"><span>Unscheduled Alert</span></div><div class="pm-kv"><strong style="color:${uns.length ? '#b3262c' : 'inherit'}">${uns.length}</strong><span>Divisions missing dates</span></div><p class="pm-note ${uns.length ? 'a' : ''}">${uns.length ? 'Jump to action drawer ▾' : 'All divisions scheduled'}</p></button></section>`;
   const tool = `<section class="pm-tool"><div class="pm-tabs">${['ALL', ...divs].map(d => `<button type="button" data-act="div:${esc(d)}" class="${OV.div == d ? 'on' : ''}">${d == 'ALL' ? 'All ' + BYL[OV.by][1] : esc(d)}</button>`).join('')}</div>
-   <div class="pm-r"><span class="pm-sl">Group by:</span><div class="seg" role="group" aria-label="Group by">${Object.keys(BYL).map(k => `<button type="button" data-act="by:${k}" aria-pressed="${OV.by == k}">${BYL[k][0]}</button>`).join('')}</div><span class="pm-sl" style="margin-left:8px">Status:</span>${['ALL', 'Late', 'At Risk', 'On Track', 'Unscheduled'].map(s => `<button type="button" data-act="st:${s}" class="pm-sp ${OV.st == s ? 'on' : ''}" ${s != 'ALL' && s != 'Unscheduled' ? `style="color:${CAT[s][1]}"` : ''}>${s == 'ALL' ? 'All' : s}</button>`).join('')}
+   <div class="pm-r"><span class="pm-sl">Project:</span><select id="ovProj" aria-label="Project"><option value="">All projects</option>${okAll.map(q => `<option value="${esc(q.id)}"${OV.proj == q.id ? ' selected' : ''}>${esc(q.name)}</option>`).join('')}</select><span class="pm-sl">Sub-Project:</span><select id="ovSub" aria-label="Sub-Project"><option value="">All sub-projects</option>${(OV.proj ? okAll.filter(q => q.id == OV.proj) : okAll).map(q => q.divisions.filter(x => x.c && x.c.n).map(x => `<option value="${esc(q.id)}|${esc(x.id)}"${OV.proj == q.id && OV.sub == x.id ? ' selected' : ''}>${OV.proj ? '' : esc(q.name) + ' › '}${esc(x.name)}</option>`).join('')).join('')}</select><span class="pm-sl" style="margin-left:8px">Group by:</span><div class="seg" role="group" aria-label="Group by">${Object.keys(BYL).map(k => `<button type="button" data-act="by:${k}" aria-pressed="${OV.by == k}">${BYL[k][0]}</button>`).join('')}</div><span class="pm-sl" style="margin-left:8px">Status:</span>${['ALL', 'Late', 'At Risk', 'On Track', 'Unscheduled'].map(s => `<button type="button" data-act="st:${s}" class="pm-sp ${OV.st == s ? 'on' : ''}" ${s != 'ALL' && s != 'Unscheduled' ? `style="color:${CAT[s][1]}"` : ''}>${s == 'ALL' ? 'All' : s}</button>`).join('')}
    <div class="seg" role="group" aria-label="View"><button type="button" data-act="view:grouped" aria-pressed="${OV.view == 'grouped'}">Project-Grouped</button><button type="button" data-act="view:matrix" aria-pressed="${OV.view == 'matrix'}">Division Matrix</button></div></div></section>`;
   let main;
   if (OV.st == 'Unscheduled') main = `<div class="card" style="text-align:center"><b>Showing unscheduled divisions below</b><p class="sub">${uns.length} division${uns.length == 1 ? '' : 's'} with no dated tasks are listed in the Action Required drawer.</p><button class="btn" data-act="st:ALL">Show all projects</button></div>`;
@@ -800,8 +804,8 @@ function ovInner(){
       const t = p.c.tot, c = catOf(t.a, t.pl), v = (t.a - t.pl)*100, open = OV.open.has(p.id);
       return `<div class="pm-card${open ? ' open' : ''}"><div class="pm-ph"><button type="button" class="pm-tg" data-act="tog:${esc(p.id)}" aria-expanded="${open}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 5l7 7-7 7"/></svg><span><b>${esc(p.name)}</b><small>${IC.cal} ${esc(fmt(t.s))} to ${esc(fmt(t.f))}</small></span></button>
        <div class="pm-po"><div class="pm-pl"><span>Overall Actual <b>${pct(t.a)}</b> <em>• Planned ${pct(t.pl)}</em></span><span style="color:${v >= -.5 ? '#117a3b' : '#b3262c'};font-weight:700">${v >= 0 ? '+' : ''}${v.toFixed(1)}% ${v >= 0 ? 'ahead' : 'behind'}</span></div>${pmBar(t.a, t.pl, CAT[c][2], 10)}</div>
-       <div class="pm-pr"><small>${g.length} sub-rows</small>${pmBadge(c, 1)}<a class="pm-open" href="#${esc(p.id)}" title="Open this project">Open ›</a></div></div>
-       <div class="pm-sub">${g.map(x => `<div class="pm-dr"><div class="pm-dn">${dChip(x.k)}<span><b>${esc(x.k)}</b><small>${x.n} drawings · ${x.late} late · ${esc(fmt(x.o.s))} to ${esc(fmt(x.o.f))}</small></span></div><div class="pm-dp"><div class="pm-pl"><span>Actual <b>${pct(x.o.a)}</b></span><span>Planned <b>${pct(x.o.pl)}</b></span></div>${pmBar(x.o.a, x.o.pl, CAT[x.cat][2], 8)}</div><div class="pm-ds">${pmBadge(x.cat)}</div></div>`).join('')}</div></div>`; }).join('');
+       <div class="pm-pr"><small>${g.length} sub-rows</small>${pmBadge(c, 1)}<a class="pm-open" href="${esc(p.href || '#' + p.id)}" title="Open this project">Open ›</a></div></div>
+       <div class="pm-sub">${g.map(x => `<div class="pm-dr"><div class="pm-dn">${dChip(OV.by == 'sub' && x.dvn ? x.dvn : x.k)}<span><b>${esc(x.k)}</b><small>${x.n} drawings · ${x.late} late · ${esc(fmt(x.o.s))} to ${esc(fmt(x.o.f))}</small></span></div><div class="pm-dp"><div class="pm-pl"><span>Actual <b>${pct(x.o.a)}</b></span><span>Planned <b>${pct(x.o.pl)}</b></span></div>${pmBar(x.o.a, x.o.pl, CAT[x.cat][2], 8)}</div><div class="pm-ds">${pmBadge(x.cat)}</div></div>`).join('')}</div></div>`; }).join('');
     main = cards || `<div class="card" style="text-align:center"><b>No projects match the current filter.</b><p><button class="btn" data-act="reset">Reset filters</button></p></div>`;
   }
   // workload per division
@@ -823,7 +827,7 @@ function unsDrawer(uns, open){
 }
 function overview(){
   CUR = {name: 'all-projects', leaves: []};
-  return `<div class="tr"><div><h1>Project Management</h1><p class="sub">${PROJ.length} project${PROJ.length == 1 ? '' : 's'}, ${PROJ.reduce((x, p) => x + p.divisions.length, 0)} divisions · Status Date: ${esc(fmt(today))} · read live from Google Sheets.</p></div><div class="tacts"><button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button></div></div><div id="pm">${ovInner()}</div>${stamp()}`;
+  return `<div class="tr"><div><h1>Project Management</h1><p class="sub">${PROJ.length} project${PROJ.length == 1 ? '' : 's'}, ${PROJ.reduce((x, p) => x + p.divisions.length, 0)} sub-projects · Status Date: ${esc(fmt(today))} · read live from Google Sheets.</p></div><div class="tacts"><button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button></div></div><div id="pm">${ovInner()}</div>${stamp()}`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('#pm [data-act]'); if (!b) return;
@@ -834,7 +838,10 @@ document.addEventListener('click', e => {
   const y = scrollY; $('pm').innerHTML = ovInner(); scrollTo(0, y);
   if (a == 'unsched' && OV.unsched) $('pmUn')?.scrollIntoView({behavior: 'smooth', block: 'center'});
 });
-document.addEventListener('change', e => { if (e.target.id == 'pmSel') { OV.curve = e.target.value; const y = scrollY; $('pm').innerHTML = ovInner(); scrollTo(0, y); } });
+document.addEventListener('change', e => { const t = e.target;
+  if (t.id == 'ovProj') { OV.proj = t.value; OV.sub = ''; } else if (t.id == 'ovSub') { const [a, b] = t.value.split('|'); OV.proj = a || ''; OV.sub = b || ''; } else if (t.id == 'subSel') { location.hash = t.value; return; }
+  if (t.id == 'ovProj' || t.id == 'ovSub') { const y = scrollY; $('pm').innerHTML = ovInner(); scrollTo(0, y); return; }
+  if (e.target.id == 'pmSel') { OV.curve = e.target.value; const y = scrollY; $('pm').innerHTML = ovInner(); scrollTo(0, y); } });
 // ---------- Technical Team board (tab "Technical Team": Name, Position, Division, Base) matched with the draftsmen in the schedules
 const TM = {div: 'ALL', base: 'ALL', q: ''};
 function teamData(){
@@ -880,7 +887,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id == 'tmBase') { TM.base = e.target.value; const y = scrollY; $('tm').innerHTML = teamInner(); scrollTo(0, y); } });
 document.addEventListener('input', e => { if (e.target.id == 'tmQ') { TM.q = e.target.value; const pos = e.target.selectionStart; $('tm').innerHTML = teamInner(); const q = $('tmQ'); q.focus(); q.setSelectionRange(pos, pos); } });
 const crumbs = (p, d) => `<p class="crumb"><a href="#">All projects</a>${location.hash == '#team' ? ' <span>›</span> <b>Technical Team</b>' : ''}${p ? ` <span>›</span> ${d ? `<a href="#${esc(p.id)}">${esc(p.name)}</a> <span>›</span> <b>${esc(d.name)}</b>` : `<b>${esc(p.name)}</b>`}` : ''}</p>`;
-const divTabs = (p, cur) => p.divisions.length > 1 ? `<div class="tabs"><a href="#${esc(p.id)}"${cur ? '' : ' aria-current="page"'}>All divisions</a>${p.divisions.map(d => `<a href="#${esc(p.id)}--${esc(d.id)}"${cur == d ? ' aria-current="page"' : ''}>${esc(d.name)}</a>`).join('')}</div>` : '';
+const divTabs = (p, cur) => p.divisions.length > 1 ? `<div class="subsel"><label for="subSel">Sub-Project</label><select id="subSel" aria-label="Sub-Project"><option value="${esc(p.id)}"${cur ? '' : ' selected'}>All sub-projects (${p.divisions.length})</option>${p.divisions.map(d => `<option value="${esc(p.id)}--${esc(d.id)}"${cur == d ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>` : '';
 const sheetBtnUrl = () => CFG.sheet ? sheetUrl(CFG.sheet) : '';
 function projectView(p){
   if (p.divisions.length == 1) return divisionView(p, p.divisions[0]);
@@ -892,18 +899,18 @@ function projectView(p){
     rows.push({...d.c.tot, code: d.name, name: d.title, lvl: 1, g: true, href: `#${p.id}--${d.id}`});
     for (const r of d.c.rows.filter(r => r.g && r.lvl == 1)) rows.push({...r, code: r.t.c, name: r.t.n, lvl: 2, g: true});
   }
-  return `${titleRow(headline(p.name, c), `${ok.length} divisions · ${esc(fmt(c.tot.s))} to ${esc(fmt(c.tot.f))} · Status Date: ${esc(fmt(today))}`, c, '', p.name, c.leaves.map(r => Object.assign({div: r.div}, r)))}
+  return `${titleRow(headline(p.name, c), `${ok.length} sub-projects · ${esc(fmt(c.tot.s))} to ${esc(fmt(c.tot.f))} · Status Date: ${esc(fmt(today))}`, c, '', p.name, c.leaves.map(r => Object.assign({div: r.div}, r)))}
   ${divTabs(p)}${errs}${kpis(c, 'drawings')}
-  <div class="two"><div><h2>Progress by division</h2>${ok.map(d => pkRow(d.name, `${fmt(d.c.tot.s)} to ${fmt(d.c.tot.f)} · ${d.c.n} drawings · ${d.c.cnt['Late']||0} late`, d.c.tot, `#${esc(p.id)}--${esc(d.id)}`)).join('')}</div>${people(c.leaves)}</div>
+  <div class="two"><div><h2>Progress by sub-project</h2>${ok.map(d => pkRow(d.name, `${fmt(d.c.tot.s)} to ${fmt(d.c.tot.f)} · ${d.c.n} drawings · ${d.c.cnt['Late']||0} late`, d.c.tot, `#${esc(p.id)}--${esc(d.id)}`)).join('')}</div>${people(c.leaves)}</div>
   ${lists(c.leaves, true)}
-  <div class="card gcard">${ganttHead('Division schedule', c.leaves)}${gantt(rows, c.tot.s, c.tot.f, false, 'Division')}${note}</div>${stamp()}`;
+  <div class="card gcard">${ganttHead('Sub-Project schedule', c.leaves)}${gantt(rows, c.tot.s, c.tot.f, false, 'Sub-Project')}${note}</div>${stamp()}`;
 }
 function divisionView(p, d){
   if (d.error) return `<div class="tr"><div><h1>${esc(p.name)} · ${esc(d.name)}</h1></div></div>${divTabs(p, d)}${errBox(d.name, d.error)}${stamp()}`;
   const c = d.c;
   if (!c.n) return `<div class="tr"><div><h1>${esc(p.name)} · ${esc(d.name)}</h1></div></div>${divTabs(p, d)}<p class="sub">No tasks with Start and Finish dates on tab “${esc(d.tab)}”.</p>${stamp()}`;
   const hasWho = c.leaves.some(r => r.t.who);
-  const rows = [{...c.tot, code: '', name: 'Division total', lvl: 0, g: true}].concat(c.rows.map(r => ({...r, code: r.t.c, name: r.t.n, who: r.t.who, dv: r.t.dv, bs: r.t.bs, rm: r.t.rm, blank: !r.g && r.t.a == null && !r.t.af})));
+  const rows = [{...c.tot, code: '', name: 'Sub-Project total', lvl: 0, g: true}].concat(c.rows.map(r => ({...r, code: r.t.c, name: r.t.n, who: r.t.who, dv: r.t.dv, bs: r.t.bs, rm: r.t.rm, blank: !r.g && r.t.a == null && !r.t.af})));
   const pk = c.rows.filter(r => r.g && r.lvl == 1);
   return `${titleRow(headline(p.divisions.length > 1 ? p.name + ' ' + d.name : p.name, c), `${esc(d.title)} · ${esc(fmt(c.tot.s))} – ${esc(fmt(c.tot.f))} · Status Date: ${esc(fmt(today))}`, c, d.url, p.name + '-' + d.name, c.leaves.map(r => Object.assign({div: d}, r)))}
   ${divTabs(p, d)}${kpis(c, 'drawings')}
@@ -918,7 +925,7 @@ function render(){
   const [pid, did] = location.hash.slice(1).split('--');
   const isTeam = pid == 'team', p = PROJ.find(x => x.id == pid), d = p && did ? p.divisions.find(x => x.id == did) : null;
   $('side').innerHTML = PROJ.length ? `<h3><span>Projects</span><button type="button" class="pinb" id="pinb" aria-pressed="true" title="Pinned: click to hide the list (it slides out when you point at the left edge)" aria-label="Pin or hide the project list"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16 3l5 5-2 1-3.5 3.5.5 4.5-1.5 1.5-3.5-3.5L6 20l-1-1 4.5-5L6 10.5 7.5 9l4.5.5L15.5 6z"/></svg></button></h3>` + (PROJ.length > 1 ? `<a class="pi" href="#"${!p ? ' aria-current="page"' : ''}><b>All projects</b><small><span>${PROJ.length} projects</span></small></a>` : '')
-    + (STAFF.length ? `<a class="pi" href="#team"${location.hash == '#team' ? ' aria-current="page"' : ''}><b>Technical Team</b><small><span>${STAFF.length} staff</span><span>${new Set(STAFF.map(x => x.div)).size} divisions</span></small></a>` : '') + [...PROJ].sort((x, y) => (x.base || '~').localeCompare(y.base || '~')).map((x, i, arr) => (new Set(PROJ.map(q => q.base)).size > 1 && (i == 0 || (arr[i - 1].base || '') != (x.base || '')) ? `<h4 class="sbase">${esc(x.base || 'Other')}</h4>` : '') + `<a class="pi" href="#${esc(x.id)}"${p == x ? ' aria-current="page"' : ''}><b>${esc(x.name)}</b>${x.c && x.c.n ? `<small><span>${pct(x.c.tot.a)} done</span><span>${x.c.n} drawings</span></small>${bar(x.c.tot.a, x.c.tot.pl, x.c.tot.st)}` : '<small><span>no data yet</span></small>'}</a>`).join('') : '';
+    + (STAFF.length ? `<a class="pi" href="#team"${location.hash == '#team' ? ' aria-current="page"' : ''}><b>Technical Team</b><small><span>${STAFF.length} staff</span><span>${new Set(STAFF.map(x => x.div)).size} divisions</span></small></a>` : '') + [...PROJ].sort((x, y) => (x.base || '~').localeCompare(y.base || '~')).map((x, i, arr) => (new Set(PROJ.map(q => q.base)).size > 1 && (i == 0 || (arr[i - 1].base || '') != (x.base || '')) ? `<h4 class="sbase">${esc(x.base || 'Several bases')}</h4>` : '') + `<a class="pi" href="#${esc(x.id)}"${p == x ? ' aria-current="page"' : ''}><b>${esc(x.name)}</b>${x.c && x.c.n ? `<small><span>${pct(x.c.tot.a)} done</span><span>${x.c.n} drawings</span></small>${bar(x.c.tot.a, x.c.tot.pl, x.c.tot.st)}` : '<small><span>no data yet</span></small>'}</a>`).join('') : '';
   const sh = sheetBtnUrl(); $('openSheet').hidden = !sh; if (sh) $('openSheet').href = sh;
   $('ph').innerHTML = `<b>Project Management</b><span>${esc(p ? p.name + (d && p.divisions.length > 1 ? ' · ' + d.name : '') : 'All projects')} · Status Date: ${esc(today.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}))}</span>`;
   $('who').classList.toggle('on', signedIn()); $('who').title = signedIn() ? 'Signed in with Google' : '';
