@@ -265,6 +265,10 @@ aside h3{display:flex;align-items:center;justify-content:space-between}.pinb{bor
 @media(max-width:1200px){.pm-k{grid-template-columns:repeat(2,1fr)}.pm-ph,.pm-dr{grid-template-columns:1fr}.pm-pr,.pm-ds{justify-content:flex-start}.pm-two{grid-template-columns:1fr}}
 @media print{.pm-tool{display:none}.pm-sub{display:block!important}.pm-ub{display:block!important}.pm-k{grid-template-columns:repeat(5,1fr);gap:6px}.pm-kc{padding:8px;box-shadow:none}.pm-kv strong{font-size:20px}.pm-card,.pm-two>.card,.pm-un{break-inside:avoid;box-shadow:none}.pm-two{grid-template-columns:1fr 1fr}.pm-ph,.pm-dr{padding:6px 10px;gap:10px}}
 .sbase{margin:14px 6px 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.tm-h{margin:18px 2px 10px;font-size:16px;display:flex;gap:8px;align-items:baseline}.tm-h small{color:var(--mute);font-size:13px}
+.tm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.tm-c{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:14px;box-shadow:var(--sh)}.tm-c.idle{opacity:.72}
+.tm-t{display:flex;gap:10px;align-items:center;margin-bottom:8px}.tm-t>span:nth-child(2){flex:1;min-width:0}.tm-t b{display:block;font-size:14px}.tm-t small{display:block;color:var(--mute);font-size:12px}.tm-av{width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.pm-r input[type=search],.pm-r select{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -399,7 +403,7 @@ async function readConfig(){
   return out;
 }
 // Staff list (tab "Technical Team": Name, Position, Division, Base): used to fill in a draftsman's division and base
-let STAFF = [];
+let STAFF = [], KDIV = new Set();
 async function loadStaff(){
   STAFF = []; if (!CFG.sheet) return;
   try {
@@ -407,7 +411,7 @@ async function loadStaff(){
     catch(e) { if (!signedIn()) return; t = await apiRead({sheet: CFG.sheet, tab: 'Technical Team'}, 'A1:J200', 10, []); }
     const rows = t.rows || [], H = ((rows[0] && rows[0].c) || []).map(c => cellText(c)), ix = rx => H.findIndex(h => rx.test(h));
     const n = ix(/^name/i), dv = ix(/^division/i), bs = ix(/^base/i), ps = ix(/^position/i); if (n < 0) return;
-    STAFF = rows.slice(1).map(r => { const c = r.c || []; return {name: cellText(c[n]), div: dv < 0 ? '' : cellText(c[dv]), base: bs < 0 ? '' : cellText(c[bs]), pos: ps < 0 ? '' : cellText(c[ps])}; }).filter(x => x.name);
+    STAFF = rows.slice(1).map(r => { const c = r.c || []; return {id: '', name: cellText(c[n]), div: dv < 0 ? '' : cellText(c[dv]), base: bs < 0 ? '' : cellText(c[bs]), pos: ps < 0 ? '' : cellText(c[ps])}; }).filter(x => x.name);
   } catch(e) { STAFF = []; }
 }
 function staffOf(t){
@@ -449,7 +453,7 @@ async function loadDivision(src){
     const c = r.c || [], g = i => i == null ? null : c[i];
     const code = cellText(g(M.c)); if (!code) continue;
     const wv = cellText(g(M.who)); let who = wv, dv = M.hadDv ? cellText(g(M.dv)) : '';
-    if (!M.hadWho) { const sp = staffOf(wv); dv = sp ? '' : wv; }   // one column only: it holds either a division or a person
+    if (!M.hadWho) dv = !staffOf(wv) && KDIV.has(wv.toLowerCase()) ? wv : '';   // one column only: it holds either a division or a person (a person gets the division of the sheet / staff list)
     const sp2 = staffOf(who), bs = M.bs != null ? cellText(g(M.bs)) : '';
     dv = dv || (sp2 && sp2.div) || src.division || ''; const bsE = bs || (sp2 && sp2.base) || src.base || '';
     const t = {c: code, n: cellText(g(M.n)), who, dv, bs: bsE, s: cellDate(g(M.ps)), f: cellDate(g(M.pf)), as: cellDate(g(M.as)), af: cellDate(g(M.af)),
@@ -462,7 +466,7 @@ async function loadDivision(src){
 async function loadAll(){
   if (loading || !CFG.sheet) return; loading = true; cfgError = ''; render();
   let list = []; needSign = false;
-  try { [list] = await Promise.all([readConfig(), loadStaff()]); } catch(e) { cfgError = e.message; loading = false; render(); return; }
+  try { [list] = await Promise.all([readConfig(), loadStaff()]); KDIV = new Set([...list.map(x => x.division), ...STAFF.map(x => x.div), 'Client', 'QS', 'MEP', 'Structure', 'Architect', 'Civil', 'Management'].filter(Boolean).map(x => x.toLowerCase())); } catch(e) { cfgError = e.message; loading = false; render(); return; }
   const res = await Promise.allSettled(list.map(loadDivision));
   const byP = new Map();
   list.forEach((src, i) => {
@@ -723,14 +727,14 @@ function titleRow(h, sub, c, url, csvName, leaves){
 }
 // ---------- Project Management front page (all projects)
 const OV = {div: 'ALL', st: 'ALL', view: 'grouped', open: null, curve: 'ALL', unsched: false, by: 'div'};
-const BYL = {div: ['Division', 'Divisions'], who: ['Draftsman', 'Draftsmen'], base: ['Base', 'Bases']};
+const BYL = {div: ['Division', 'Divisions'], base: ['Base', 'Bases']};
 const CAT = {'On Track': ['#e6f7ee', '#117a3b', '#22b35e'], 'At Risk': ['#fff4d6', '#8a5a00', '#f5b301'], 'Late': ['#fde0e1', '#b3262c', '#e5484d']};
 const catOf = (a, pl) => { const g = (a - pl)*100; return a >= 1 || g >= -.5 ? 'On Track' : g >= -5 ? 'At Risk' : 'Late'; };
 const worst = cs => cs.includes('Late') ? 'Late' : cs.includes('At Risk') ? 'At Risk' : 'On Track';
 const DIVK = {ARC: '#e8efff|#1d48b8', STR: '#efe9ff|#5b34c4', MEP: '#e0f6fa|#0b6b82', QS: '#e3f6ec|#117a3b'};
 function dAbbr(n){ n = String(n || ''); return /arch/i.test(n) ? 'ARC' : /struct/i.test(n) ? 'STR' : /mep|mech|elec|plumb/i.test(n) ? 'MEP' : /\bqs\b|quant|cost/i.test(n) ? 'QS' : /client/i.test(n) ? 'CLI' : (n.trim().split(/\s+/)[0] || '?').slice(0, 3).toUpperCase(); }
 const dChip = n => { const k = dAbbr(n), c = (DIVK[k] || '#eef1f6|#4a5670').split('|'); return `<span class="pm-dc" style="background:${c[0]};color:${c[1]}">${esc(k)}</span>`; };
-const divKey = r => OV.by == 'who' ? (r.t.who || 'Unassigned') : OV.by == 'base' ? (r.t.bs || 'No base') : (r.t.dv || (r.div ? r.div.name : '') || 'Unassigned');
+const divKey = r => OV.by == 'base' ? (r.t.bs || 'No base') : (r.t.dv || (r.div ? r.div.name : '') || 'Unassigned');
 function pmBar(a, pl, col, h){ return `<div class="pm-bar" style="height:${h || 8}px"><i style="width:${Math.min(100, a*100)}%;background:${col}"></i><u style="left:${Math.min(100, pl*100)}%" title="Planned ${pct(pl)}"></u></div>`; }
 const pmBadge = (c, big) => `<span class="pm-badge${big ? ' lg' : ''}" style="background:${CAT[c][0]};color:${CAT[c][1]}"><i style="background:${CAT[c][2]}"></i>${c}</span>`;
 function pmGroups(p){
@@ -831,7 +835,51 @@ document.addEventListener('click', e => {
   if (a == 'unsched' && OV.unsched) $('pmUn')?.scrollIntoView({behavior: 'smooth', block: 'center'});
 });
 document.addEventListener('change', e => { if (e.target.id == 'pmSel') { OV.curve = e.target.value; const y = scrollY; $('pm').innerHTML = ovInner(); scrollTo(0, y); } });
-const crumbs = (p, d) => `<p class="crumb"><a href="#">All projects</a>${p ? ` <span>›</span> ${d ? `<a href="#${esc(p.id)}">${esc(p.name)}</a> <span>›</span> <b>${esc(d.name)}</b>` : `<b>${esc(p.name)}</b>`}` : ''}</p>`;
+// ---------- Technical Team board (tab "Technical Team": Name, Position, Division, Base) matched with the draftsmen in the schedules
+const TM = {div: 'ALL', base: 'ALL', q: ''};
+function teamData(){
+  const ok = PROJ.filter(p => p.c && p.c.n), by = new Map(), un = new Map();
+  for (const p of ok) for (const r of p.c.leaves) {
+    const w = (r.t.who || '').trim(); if (!w || (!staffOf(w) && KDIV.has(w.toLowerCase()))) continue;   // a division name in the people column is not a person
+    const sp = staffOf(w), m = sp ? by : un, k = sp || w;
+    if (!m.has(k)) m.set(k, {leaves: [], projects: new Set()});
+    const e = m.get(k); e.leaves.push(r); e.projects.add(p.name);
+  }
+  return {by, un};
+}
+const initials = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+function teamInner(){
+  const {by, un} = teamData(), all = STAFF.filter(s => (TM.div == 'ALL' || s.div == TM.div) && (TM.base == 'ALL' || s.base == TM.base) && (!TM.q || (s.name + ' ' + s.pos).toLowerCase().includes(TM.q.toLowerCase())));
+  const divs = [...new Set(STAFF.map(s => s.div).filter(Boolean))], bases = [...new Set(STAFF.map(s => s.base).filter(Boolean))];
+  const act = STAFF.filter(s => by.has(s)), lateN = [...by.values()].reduce((x, e) => x + e.leaves.filter(r => r.st == 'Late').length, 0);
+  const kc = (t, v, s) => `<div class="pm-kc"><div class="pm-kt"><span>${t}</span></div><div class="pm-kv"><strong>${v}</strong><span>${s}</span></div></div>`;
+  const kpi = `<section class="pm-k">${kc('Technical Team', STAFF.length, 'staff in the list')}${kc('Divisions', divs.length, divs.slice(0, 4).map(esc).join(' · '))}${kc('Bases', bases.length, bases.slice(0, 4).map(esc).join(' · '))}${kc('With drawings', act.length, 'staff named in a schedule')}${kc('Late drawings', lateN, 'assigned to listed staff')}</section>`;
+  const tool = `<section class="pm-tool"><div class="pm-tabs">${['ALL', ...divs].map(d => `<button type="button" data-tact="div:${esc(d)}" class="${TM.div == d ? 'on' : ''}">${d == 'ALL' ? 'All Divisions' : esc(d)}</button>`).join('')}</div>
+    <div class="pm-r"><span class="pm-sl">Base:</span><select id="tmBase" aria-label="Base"><option value="ALL">All bases</option>${bases.map(b => `<option${TM.base == b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select><input id="tmQ" type="search" placeholder="Search name or position" value="${esc(TM.q)}" aria-label="Search staff"></div></section>`;
+  const secs = (TM.div == 'ALL' ? divs : [TM.div]).map(dv => {
+    const l = all.filter(s => s.div == dv); if (!l.length) return '';
+    return `<h2 class="tm-h">${esc(dv)} <small>${l.length}</small></h2><div class="tm-g">${l.map(s => { const e = by.get(s), o = e ? roll(e.leaves) : null, c = o ? catOf(o.a, o.pl) : null, late = e ? e.leaves.filter(r => r.st == 'Late').length : 0;
+      return `<div class="tm-c${e ? '' : ' idle'}"><div class="tm-t"><span class="tm-av">${esc(initials(s.name))}</span><span><b>${esc(s.name)}</b><small>${esc(s.pos)}</small></span>${c ? pmBadge(c) : ''}</div>
+       <div class="pm-chips"><span class="pm-dc" style="background:#eef1f6;color:#4a5670">${esc(s.base || '—')}</span></div>
+       ${e ? `<div class="pm-pl" style="margin-top:10px"><span>Actual <b>${pct(o.a)}</b></span><span>Planned <b>${pct(o.pl)}</b></span></div>${pmBar(o.a, o.pl, CAT[c][2], 8)}<p class="pm-note" style="margin-top:8px">${e.leaves.length} drawings · ${late} late · ${[...e.projects].map(esc).join(', ')}</p>` : '<p class="pm-note" style="margin-top:10px">No drawings assigned in the schedules</p>'}</div>`; }).join('')}</div>`;
+  }).join('') || '<div class="card" style="text-align:center"><b>No staff match the filter.</b></div>';
+  const unl = [...un].sort((a, b) => b[1].leaves.length - a[1].leaves.length);
+  const other = unl.length ? `<div class="card" style="margin-top:16px"><h2>Draftsmen not in the Technical Team list</h2><p class="sub">Names used in the schedules that do not match a staff member. Add them to the “Technical Team” tab (or use the full name in the schedule) to include them above.</p><div class="pm-chips">${unl.map(([n, e]) => `<span class="pm-dc" style="background:#f4f1ea;color:#6a5a2a;padding:4px 10px">${esc(n)} · ${e.leaves.length}</span>`).join('')}</div></div>` : '';
+  return kpi + tool + secs + other;
+}
+function teamView(){
+  CUR = {name: 'technical-team', leaves: []};
+  if (!STAFF.length) return `<div class="tr"><div><h1>Technical Team</h1><p class="sub">Add a tab called “Technical Team” to the Projects Google Sheet with the columns Name, Position, Division and Base. It is read from the same sheet as the Projects tab.</p></div></div>${stamp()}`;
+  return `<div class="tr"><div><h1>Technical Team</h1><p class="sub">${STAFF.length} staff · progress of the drawings each person is named on (Draftsman column)</p></div><div class="tacts"><button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button></div></div><div id="tm">${teamInner()}</div>${stamp()}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#tm [data-tact]'); if (!b) return;
+  const [a, v] = b.dataset.tact.split(/:(.*)/); if (a == 'div') TM.div = v;
+  const y = scrollY; $('tm').innerHTML = teamInner(); scrollTo(0, y);
+});
+document.addEventListener('change', e => { if (e.target.id == 'tmBase') { TM.base = e.target.value; const y = scrollY; $('tm').innerHTML = teamInner(); scrollTo(0, y); } });
+document.addEventListener('input', e => { if (e.target.id == 'tmQ') { TM.q = e.target.value; const pos = e.target.selectionStart; $('tm').innerHTML = teamInner(); const q = $('tmQ'); q.focus(); q.setSelectionRange(pos, pos); } });
+const crumbs = (p, d) => `<p class="crumb"><a href="#">All projects</a>${location.hash == '#team' ? ' <span>›</span> <b>Technical Team</b>' : ''}${p ? ` <span>›</span> ${d ? `<a href="#${esc(p.id)}">${esc(p.name)}</a> <span>›</span> <b>${esc(d.name)}</b>` : `<b>${esc(p.name)}</b>`}` : ''}</p>`;
 const divTabs = (p, cur) => p.divisions.length > 1 ? `<div class="tabs"><a href="#${esc(p.id)}"${cur ? '' : ' aria-current="page"'}>All divisions</a>${p.divisions.map(d => `<a href="#${esc(p.id)}--${esc(d.id)}"${cur == d ? ' aria-current="page"' : ''}>${esc(d.name)}</a>`).join('')}</div>` : '';
 const sheetBtnUrl = () => CFG.sheet ? sheetUrl(CFG.sheet) : '';
 function projectView(p){
@@ -868,9 +916,9 @@ function emptyView(){
 }
 function render(){
   const [pid, did] = location.hash.slice(1).split('--');
-  const p = PROJ.find(x => x.id == pid), d = p && did ? p.divisions.find(x => x.id == did) : null;
+  const isTeam = pid == 'team', p = PROJ.find(x => x.id == pid), d = p && did ? p.divisions.find(x => x.id == did) : null;
   $('side').innerHTML = PROJ.length ? `<h3><span>Projects</span><button type="button" class="pinb" id="pinb" aria-pressed="true" title="Pinned: click to hide the list (it slides out when you point at the left edge)" aria-label="Pin or hide the project list"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16 3l5 5-2 1-3.5 3.5.5 4.5-1.5 1.5-3.5-3.5L6 20l-1-1 4.5-5L6 10.5 7.5 9l4.5.5L15.5 6z"/></svg></button></h3>` + (PROJ.length > 1 ? `<a class="pi" href="#"${!p ? ' aria-current="page"' : ''}><b>All projects</b><small><span>${PROJ.length} projects</span></small></a>` : '')
-    + [...PROJ].sort((x, y) => (x.base || '~').localeCompare(y.base || '~')).map((x, i, arr) => (new Set(PROJ.map(q => q.base)).size > 1 && (i == 0 || (arr[i - 1].base || '') != (x.base || '')) ? `<h4 class="sbase">${esc(x.base || 'Other')}</h4>` : '') + `<a class="pi" href="#${esc(x.id)}"${p == x ? ' aria-current="page"' : ''}><b>${esc(x.name)}</b>${x.c && x.c.n ? `<small><span>${pct(x.c.tot.a)} done</span><span>${x.c.n} drawings</span></small>${bar(x.c.tot.a, x.c.tot.pl, x.c.tot.st)}` : '<small><span>no data yet</span></small>'}</a>`).join('') : '';
+    + (STAFF.length ? `<a class="pi" href="#team"${location.hash == '#team' ? ' aria-current="page"' : ''}><b>Technical Team</b><small><span>${STAFF.length} staff</span><span>${new Set(STAFF.map(x => x.div)).size} divisions</span></small></a>` : '') + [...PROJ].sort((x, y) => (x.base || '~').localeCompare(y.base || '~')).map((x, i, arr) => (new Set(PROJ.map(q => q.base)).size > 1 && (i == 0 || (arr[i - 1].base || '') != (x.base || '')) ? `<h4 class="sbase">${esc(x.base || 'Other')}</h4>` : '') + `<a class="pi" href="#${esc(x.id)}"${p == x ? ' aria-current="page"' : ''}><b>${esc(x.name)}</b>${x.c && x.c.n ? `<small><span>${pct(x.c.tot.a)} done</span><span>${x.c.n} drawings</span></small>${bar(x.c.tot.a, x.c.tot.pl, x.c.tot.st)}` : '<small><span>no data yet</span></small>'}</a>`).join('') : '';
   const sh = sheetBtnUrl(); $('openSheet').hidden = !sh; if (sh) $('openSheet').href = sh;
   $('ph').innerHTML = `<b>Project Management</b><span>${esc(p ? p.name + (d && p.divisions.length > 1 ? ' · ' + d.name : '') : 'All projects')} · Status Date: ${esc(today.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}))}</span>`;
   $('who').classList.toggle('on', signedIn()); $('who').title = signedIn() ? 'Signed in with Google' : '';
@@ -878,6 +926,7 @@ function render(){
   $('app').innerHTML = !CFG.sheet ? emptyView()
     : cfgError ? `<div class="tr"><div><h1>Can't read the Projects tab</h1></div></div>${errBox(CFG.tab, cfgError)}${stamp()}`
     : !PROJ.length ? (loading ? '<p class="sub">Loading schedules from Google Sheets…</p>' : `<div class="tr"><div><h1>No projects yet</h1><p class="sub">Add rows to the ${esc(CFG.tab)} tab: Project, Division, Sheet link, Tab.</p></div></div>${stamp()}`)
+    : isTeam ? teamView()
     : p ? (d ? divisionView(p, d) : projectView(p)) : PROJ.length == 1 ? projectView(PROJ[0]) : overview();
   addToggles(); addFreeze(); applyColl(); applyCols();
 }
