@@ -272,6 +272,7 @@ aside h3{display:flex;align-items:center;justify-content:space-between}.pinb{bor
 .subsel{display:flex;align-items:center;gap:10px;margin:2px 0 14px}.subsel label{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}.subsel select,.pm-r select{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--rule);border-radius:9px;background:var(--panel);color:var(--ink);max-width:260px}.subsel select{font-size:14px;font-weight:600;min-width:240px}
 .brand .dept{margin-left:12px;padding:3px 11px;border-radius:99px;background:#ffffff1f;border:1px solid #ffffff33;color:#dbe4ff;font-size:12px;font-weight:600;letter-spacing:.01em;white-space:nowrap}@media(max-width:700px){.brand .dept{display:none}}
 .pm-tool{justify-content:flex-start}
+#gmh[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -668,14 +669,20 @@ function buckets(s, f, sc){
 const TMC = {'Late': 'var(--late)', 'Ahead': 'var(--ahead)', 'On time': 'var(--done)'}, TMK = {'Late': 'late', 'Ahead': 'ahead', 'On time': 'ontime'};
 const timingChip = r => r.tm ? `<span class="tm ${TMK[r.tm]}">${r.tm}${r.dv ? ' ' + r.dv + ' d' : ''}</span>` : '';
 function timingCounts(leaves){ const c = {'On time': 0, 'Ahead': 0, 'Late': 0}; for (const r of leaves) if (r.tm) c[r.tm]++; return c; }
+// "Month Hide": hide the months that have already passed in the Gantt timeline. Remembered separately for each view (project / sub-project).
+const mhMap = () => { try { return JSON.parse(localStorage.getItem('schedule-dashboard-monthhide')) || {}; } catch(e) { return {}; } };
+const monthHideOn = () => !!mhMap()[location.hash || '#'];
+const monthStart = () => new Date(today.getFullYear(), today.getMonth(), 1);
 function ganttHead(title, leaves){
   const tc = leaves ? timingCounts(leaves) : null;
-  return `<div class="gh"><h2>${title}</h2><div class="gc">${tc ? `<span class="tmsum"><span class="tm ontime">On time ${tc['On time']}</span><span class="tm ahead">Ahead ${tc['Ahead']}</span><span class="tm late">Late ${tc['Late']}</span></span>` : ''}<span class="cwrap"><button type="button" class="btn" id="gcol" aria-pressed="false" aria-haspopup="true" title="Choose columns to hide">Hide ▾</button><div class="cmenu" id="cmenu" hidden></div></span><button type="button" class="btn" id="gpdf" title="Save this schedule as a PDF (choose Save as PDF in the print dialog)">${IC.pdf} PDF Export</button><div class="seg" role="group" aria-label="Time scale">${['day', 'week', 'month'].map(k => `<button type="button" data-scale="${k}" aria-pressed="${SCALE == k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div></div>`;
+  return `<div class="gh"><h2>${title}</h2><div class="gc">${tc ? `<span class="tmsum"><span class="tm ontime">On time ${tc['On time']}</span><span class="tm ahead">Ahead ${tc['Ahead']}</span><span class="tm late">Late ${tc['Late']}</span></span>` : ''}<button type="button" class="btn" id="gmh" aria-pressed="${monthHideOn()}" title="Hide the months that have already passed in this view (remembered for each sub-project)">Month Hide</button><span class="cwrap"><button type="button" class="btn" id="gcol" aria-pressed="false" aria-haspopup="true" title="Choose columns to hide">Hide ▾</button><div class="cmenu" id="cmenu" hidden></div></span><button type="button" class="btn" id="gpdf" title="Save this schedule as a PDF (choose Save as PDF in the print dialog)">${IC.pdf} PDF Export</button><div class="seg" role="group" aria-label="Time scale">${['day', 'week', 'month'].map(k => `<button type="button" data-scale="${k}" aria-pressed="${SCALE == k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div></div>`;
 }
 // Gantt table. opt = {v2, nameH, whoH, rem}: v2 = sheet has Plan/Actual dates
 function gantt(rows, s, f, hasWho, first, opt){
   opt = opt || {};
   const V2 = !!opt.v2;
+  if (monthHideOn() && +s < +monthStart() && +f >= +monthStart()) s = monthStart();   // past months hidden
+  const S0 = +s;
   const B = buckets(s, f, SCALE), U = B.length, UW = {day: 22, week: 22, month: 56}[SCALE], TOT = U*UW;
   const bx = d => { const t = +d; for (let i = 0; i < U; i++) { const a = +B[i].a, e = +B[i].b + DAY; if (t < e) return i + Math.max(0, t - a)/(e - a); } return U; };
   const groups = []; B.forEach(b => { const g = groups[groups.length - 1]; if (g && g.l == b.g) g.n++; else groups.push({l: b.g, n: 1}); });
@@ -685,12 +692,13 @@ function gantt(rows, s, f, hasWho, first, opt){
   const pc = v => (v/U*100).toFixed(3) + '%';
   const seg = (x0, x1, col, cls) => x1 > x0 ? `<b${cls ? ` class="${cls}"` : ''} style="left:${pc(x0)};width:${pc(x1 - x0)};background:${col}"></b>` : '';
   const bars = r => {
+    if (+r.f + DAY <= S0) return '';   // finished before the first visible month
     const x0 = bx(r.s), x1 = Math.max(bx(new Date(+r.f + DAY)), x0 + 3/UW);
     if (r.g) return seg(x0, x1, r.lvl <= 1 ? 'var(--acc)' : 'var(--grp)');
     if (V2) {   // thin plan bar on top, actual bar below (coloured by Late / Ahead / On time)
       let out = seg(x0, x1, r.tm == 'Late' && !r.as ? 'var(--late)' : 'var(--ns)', 'bp');
-      if (r.as) { const ax0 = bx(r.as), end = r.af || (r.a < 1 ? today : r.as); out += seg(ax0, Math.max(bx(new Date(+end + DAY)), ax0 + 3/UW), TMC[r.tm], 'ba'); }
-      else if (r.a > 0) out += seg(x0, x0 + (x1 - x0)*r.a, 'var(--done)', 'ba');
+      if (r.as && +(r.af || (r.a < 1 ? today : r.as)) + DAY > S0) { const ax0 = bx(r.as), end = r.af || (r.a < 1 ? today : r.as); out += seg(ax0, Math.max(bx(new Date(+end + DAY)), ax0 + 3/UW), TMC[r.tm], 'ba'); }
+      else if (!r.as && r.a > 0) out += seg(x0, x0 + (x1 - x0)*r.a, 'var(--done)', 'ba');
       return out;
     }
     const dx = r.a > 0 ? Math.min(x1, bx(new Date(r.s.getTime() + (r.f - r.s + DAY)*r.a))) : x0;
@@ -1078,6 +1086,7 @@ document.addEventListener('click', e => {
   if (t.closest('#dl')) csvDownload();
   if (t.closest('#gpdf')) { const old = document.title; document.body.classList.add('pg'); document.body.classList.toggle('dense', document.querySelectorAll('.gcard thead tr:nth-child(2) th:not(.tlh):not(.cc)').length > 10); document.title = (CUR.name || 'Schedule') + ' schedule ' + today.toISOString().slice(0, 10);
     const back = () => { document.title = old; document.body.classList.remove('pg', 'dense'); removeEventListener('afterprint', back); }; addEventListener('afterprint', back); setTimeout(() => window.print(), 50); }
+  if (t.closest('#gmh')) { const m = mhMap(), k = location.hash || '#'; m[k] = !m[k]; try { localStorage.setItem('schedule-dashboard-monthhide', JSON.stringify(m)); } catch(err) {} render(); return; }
   const sb = t.closest('[data-scale]'); if (sb) { SCALE = sb.dataset.scale; try { localStorage.setItem('schedule-dashboard-scale', SCALE); } catch(err) {} render(); }
   if (t.closest('#pdf')) { const old = document.title; document.title = (CUR.name || 'Schedule') + ' progress ' + today.toISOString().slice(0, 10); const back = () => { document.title = old; removeEventListener('afterprint', back); }; addEventListener('afterprint', back); setTimeout(() => window.print(), 50); }
   if (t.closest('#gsign')) gAuth().then(() => { loading = false; loadAll(); }, err => { cfgError = err.message; render(); });
