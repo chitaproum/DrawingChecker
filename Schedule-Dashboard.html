@@ -395,7 +395,7 @@ async function apiRead(src, range, ncols, dateCols){
   return apiTable(fmt, unf, ncols, typeof dateCols == 'function' ? dateCols(fmt) : dateCols);
 }
 
-// Projects tab: A Project, B Division, C Sheet link (blank = this sheet), D Tab, E Show (no = hide), F Access (Restricted = private sheet)
+// Projects tab: all data is read from THIS workbook (Tab = tab name). "Sheet link" is only a hyperlink for the Google Sheet buttons.
 async function readConfig(){
   let t;
   try { t = await gviz(sheetId(CFG.sheet), CFG.tab || 'Projects', 'A1:J500'); }
@@ -410,7 +410,8 @@ async function readConfig(){
     const c = r.c || [], g = i => i < 0 ? '' : cellText(c[i]);
     const project = g(M.p), division = g(M.d) || 'General', sub = g(M.u) || division, tab = g(M.t);
     if (!project || !tab || /^(no|n|hide|false|0)$/i.test(g(M.s))) continue;
-    out.push({project, sub, division, base: g(M.b), sheet: g(M.l) || CFG.sheet, tab, restricted: /^(restrict|private|yes|y|sign|login|lock)/i.test(g(M.a))});
+    const lk = g(M.l).trim();
+    out.push({project, sub, division, base: g(M.b), sheet: CFG.sheet, link: /^https?:\/\//i.test(lk) ? lk : '', tab, restricted: /^(restrict|private|yes|y|sign|login|lock)/i.test(g(M.a))});
   }
   return out;
 }
@@ -484,11 +485,12 @@ async function loadAll(){
   list.forEach((src, i) => {
     if (!byP.has(src.project)) byP.set(src.project, {id: slug(src.project), name: src.project, divisions: []});
     const p = byP.get(src.project), r = res[i];
-    const d = {id: slug(src.sub || src.division), name: src.sub || src.division, division: src.division, base: src.base, url: sheetUrl(src.sheet), tab: src.tab, project: p, restricted: !!src.restricted};
+    const d = {id: slug(src.sub || src.division), name: src.sub || src.division, division: src.division, base: src.base, url: src.link || '', tab: src.tab, project: p, restricted: !!src.restricted};
     if (p.divisions.some(x => x.id == d.id)) d.id += '-' + (p.divisions.length + 1);
     if (r.status === 'fulfilled') Object.assign(d, r.value); else d.error = r.reason.message;
     p.divisions.push(d);
   });
+  byP.forEach(p => { const f = p.divisions.find(d => d.url); if (f) p.divisions.forEach(d => { if (!d.url) d.url = f.url; }); });
   if (list.some(x => x.restricted) && !signedIn()) needSign = true;
   PROJ = [...byP.values()]; PROJ.forEach(p => { const bs = new Set(p.divisions.map(d => d.base).filter(Boolean)); p.base = bs.size == 1 ? [...bs][0] : ''; });
   for (const p of PROJ) { for (const d of p.divisions) d.c = d.error ? null : calc(d.tasks, d.v2); p.c = rollup(p.divisions.filter(d => d.c && d.c.n)); }
@@ -788,7 +790,7 @@ function pmCurve(L){
   ${tx >= pl && tx <= W - pr ? `<circle cx="${tx}" cy="${ty}" r="4.5" fill="#e5484d" stroke="#fff" stroke-width="2"/>` : ''}
   ${bs.map((d, i) => i % step ? '' : `<text x="${X(d)}" y="${H - 9}" text-anchor="middle" font-size="10" style="fill:var(--mute)">${d.toLocaleDateString('en-GB', {month: 'short'})}${d.getMonth() == 0 || i == 0 ? " '" + String(d.getFullYear()).slice(2) : ''}</text>`).join('')}</svg>`;
 }
-const pmSheets = p => { const u = new Map(); p.divisions.forEach(d => { if (d.url && !/\/d\/(undefined)?\//.test(d.url) && !u.has(d.url)) u.set(d.url, []); if (u.has(d.url)) u.get(d.url).push(d.name); }); const a = [...u]; return a.map(([h, n], i) => `<a class="pm-gs" href="${esc(h)}" target="_blank" rel="noopener" title="Open the Google Sheet${n.length ? ' · ' + esc(n.join(', ')) : ''}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8 13h8M8 17h8M12 11v8"/></svg>Google Sheet${a.length > 1 ? ' ' + (i + 1) : ''}</a>`).join(''); };
+const pmSheets = p => { const u = new Map(); p.divisions.forEach(d => { if (d.url && !u.has(d.url)) u.set(d.url, []); if (u.has(d.url)) u.get(d.url).push(d.name); }); const a = [...u]; return a.map(([h, n], i) => `<a class="pm-gs" href="${esc(h)}" target="_blank" rel="noopener" title="Open the Google Sheet${n.length ? ' · ' + esc(n.join(', ')) : ''}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8 13h8M8 17h8M12 11v8"/></svg>Google Sheet${a.length > 1 ? ' ' + (i + 1) : ''}</a>`).join(''); };
 function ovInner(){
   const okAll = PROJ.filter(p => p.c && p.c.n); let ok = okAll;
   if (OV.proj && okAll.some(p => p.id == OV.proj)) ok = okAll.filter(p => p.id == OV.proj); else { OV.proj = ''; OV.sub = ''; }
