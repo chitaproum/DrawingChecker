@@ -925,15 +925,17 @@ const orgCol = s => { if (s.div && !/^management$/i.test(s.div)) return s.div; c
 const orgNode = (s, cls) => `<div class="onode ${cls || ''}${orgVac(s.name) ? ' vac' : ''}"><b>${esc(s.name)}</b>${s.pos ? `<span>${esc(s.pos)}</span>` : ''}${s.base ? `<i>${esc(s.base)}</i>` : ''}</div>`;
 const DCLS = d => ({architect: 'arc', structure: 'str', mep: 'mep', civil: 'civ'}[String(d).toLowerCase()] || 'oth');
 function orgTree(){
-  const byName = new Map(STAFF.map(x => [x.name.toLowerCase(), x]));
-  if (STAFF.some(x => x.rt)) {   // explicit hierarchy from the "Reports to" column
+  const ST = STAFF.filter(x => /technical\s*dept/i.test(x.base || ''));   // HQ chart: only members whose Base is Technical Dept.
+  if (!ST.length) return '<p class="sub">No staff have Base = “Technical Dept.” in the Technical Team tab.</p>';
+  const byName = new Map(ST.map(x => [x.name.toLowerCase(), x]));
+  if (ST.some(x => x.rt)) {   // explicit hierarchy from the "Reports to" column
     const kids = new Map(), roots = [];
-    STAFF.forEach(x => { const m = x.rt && byName.get(x.rt.trim().toLowerCase()); if (m && m !== x) (kids.get(m) || kids.set(m, []).get(m)).push(x); else roots.push(x); });
+    ST.forEach(x => { const m = x.rt && byName.get(x.rt.trim().toLowerCase()); if (m && m !== x) (kids.get(m) || kids.set(m, []).get(m)).push(x); else roots.push(x); });
     const srt = a => a.slice().sort((x, y) => orgRank(x.pos) - orgRank(y.pos) || x.name.localeCompare(y.name));
     const seen = new Set(), f = x => { if (seen.has(x)) return ''; seen.add(x); const k = (kids.get(x) || []).filter(y => !seen.has(y)); return `<li>${orgNode(x, DCLS(orgCol(x)))}${k.length ? `<ul>${srt(k).map(f).join('')}</ul>` : ''}</li>`; };
     return `<div class="tree"><ul><li>${orgNode({name: 'TECHNICAL DEPARTMENT', pos: 'HQ-OFFICE'}, 'hq')}<ul>${srt(roots).map(f).join('')}</ul></li></ul></div>`;
   }
-  const heads = STAFF.filter(x => orgRank(x.pos) == 0), rest = STAFF.filter(x => orgRank(x.pos) != 0), cols = new Map();
+  const heads = ST.filter(x => orgRank(x.pos) == 0), rest = ST.filter(x => orgRank(x.pos) != 0), cols = new Map();
   rest.forEach(x => { const k = orgCol(x); (cols.get(k) || cols.set(k, []).get(k)).push(x); });
   const order = ['Architect', 'Structure', 'MEP', 'Civil'], keys = [...cols.keys()].sort((x, y) => { const i = order.indexOf(x), j = order.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || x.localeCompare(y); });
   const colHtml = keys.map(k => { const l = cols.get(k).sort((x, y) => orgRank(x.pos) - orgRank(y.pos) || x.name.localeCompare(y.name)), cl = DCLS(k), lead = l.filter(x => orgRank(x.pos) <= 1), mem = l.filter(x => orgRank(x.pos) > 1);
