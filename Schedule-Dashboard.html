@@ -879,6 +879,15 @@ document.addEventListener('change', e => { const t = e.target;
   if (t.id == 'ovProj') { OV.proj = t.value; OV.sub = ''; } else if (t.id == 'ovSub') { const [a, b] = t.value.split('|'); OV.proj = a || ''; OV.sub = b || ''; } else if (t.id == 'subSel') { location.hash = t.value; return; }
   if (t.id == 'ovProj' || t.id == 'ovSub') { const y = scrollY; $('pm').innerHTML = ovInner(); scrollTo(0, y); return; }
   if (e.target.id == 'pmSel') { OV.curve = e.target.value; const y = scrollY; $('pm').innerHTML = ovInner(); scrollTo(0, y); } });
+// ---------- summary for the hub's dashboard (same-origin localStorage; no sheet data leaves the browser)
+function cacheHub(){
+  const ok = PROJ.filter(p => p.c && p.c.n); if (!ok.length) return;
+  const t = roll(ok.flatMap(p => p.c.leaves));
+  const projects = ok.map(p => { const x = p.c.tot; return {name: p.name, a: x.a, pl: x.pl, cat: catOf(x.a, x.pl), n: p.c.n, late: p.c.leaves.filter(r => r.st == 'Late').length, subs: p.divisions.length}; });
+  let staff = null;
+  if (STAFF.length) { const {by} = teamData(), bd = {}; STAFF.forEach(x => { const k = x.div || 'Other'; bd[k] = (bd[k] || 0) + 1; }); staff = {n: STAFF.length, active: STAFF.filter(x => by.has(x)).length, byDiv: bd}; }
+  try { localStorage.setItem('hub_progress', JSON.stringify({t: Date.now(), tot: {a: t.a, pl: t.pl}, projects, staff})); } catch(e) {}
+}
 // ---------- Technical Team board (tab "Technical Team": Name, Position, Division, Base) matched with the draftsmen in the schedules
 const TM = {div: 'ALL', base: 'ALL', q: ''};
 function teamData(){
@@ -1022,6 +1031,7 @@ function render(){
     : !PROJ.length ? (loading ? '<p class="sub">Loading schedules from Google Sheets…</p>' : `<div class="tr"><div><h1>No projects yet</h1><p class="sub">Add rows to the ${esc(CFG.tab)} tab: Project, Division, Sheet link, Tab.</p></div></div>${stamp()}`)
     : isTeam ? teamView()
     : p ? (d ? divisionView(p, d) : projectView(p)) : PROJ.length == 1 ? projectView(PROJ[0]) : overview();
+  try { cacheHub(); } catch(e) {}
   addToggles(); addFreeze(); applyColl(); applyCols();
 }
 

@@ -1609,6 +1609,47 @@ td.bad { color: var(--err); font-weight: 700; }
 .hub-up { display: flex; flex-direction: column; }
 .hub-up .dash-drop { flex: 1; min-height: 220px !important; }
 .hub-up .dash-sup { font-size: 12px; }
+
+/* ===== Hub v2: dark menu + panels ===== */
+#side { display: none !important; }
+.workspace { grid-template-columns: 262px minmax(0, 1fr) 315px; }
+@media (min-width: 1141px) { .workspace.nofile { grid-template-columns: 262px minmax(0, 1fr); } }
+.hubnav { background: #12213f; color: #c9d4ea; display: flex; flex-direction: column; padding: 16px 12px; overflow: auto; }
+.hn-me { display: flex; gap: 11px; align-items: center; padding: 4px 8px 16px; border-bottom: 1px solid #263a63; margin-bottom: 10px; }
+.hn-av { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #1e40af); display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; }
+.hn-me b { display: block; color: #fff; font-size: 14.5px; } .hn-me span:not(.hn-av) { font-size: 11.5px; color: #93a4c6; }
+.hn-list a { display: flex; align-items: center; gap: 11px; padding: 10px 11px; border-radius: 10px; color: #c9d4ea; font-weight: 600; font-size: 13.5px; margin-bottom: 3px; text-decoration: none; }
+.hn-list a svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hn-list a:hover { background: #1b3157; color: #fff; } .hn-list a.on { background: #243a66; color: #fff; } .hn-list a.soon { opacity: .6; cursor: default; }
+.hn-list em { margin-left: auto; font-style: normal; background: #2c4577; border-radius: 99px; font-size: 11px; padding: 2px 8px; color: #dbe6ff; white-space: nowrap; } .hn-list em.red { background: #d3342f; color: #fff; }
+.hn-stat { margin-top: auto; border-top: 1px solid #263a63; padding-top: 12px; font-size: 12.5px; color: #93a4c6; display: grid; gap: 7px; } .hn-stat b { color: #fff; }
+.hn-btns { display: flex; gap: 6px; margin-top: 6px; } .hn-btns button { flex: 1; background: #1b3157; color: #dbe6ff; border: 1px solid #2c4577; border-radius: 8px; padding: 6px 4px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.hp-head h2 { margin: 0 0 3px; font-size: 22px; color: var(--text-main); } .hp-head p { margin: 0; color: var(--text-soft); }
+.hubgrid { gap: 14px; } .tool { min-height: 0 !important; padding: 14px 16px; gap: 14px; border-radius: 16px; }
+.tool-ic { width: 64px !important; height: 64px !important; border-radius: 14px !important; } .tool-ic svg { width: 40px !important; height: 40px !important; }
+.tool-tx b { font-size: 16px; } .tool-tx > span { font-size: 12.5px; margin-top: 3px; } .tool-tx em { margin-top: 6px; font-size: 12px; }
+.hp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.05fr); gap: 16px; align-items: stretch; }
+@container (max-width: 1100px) { .hp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .hp-grid #hubProg { grid-column: 1 / -1; } }
+@container (max-width: 700px) { .hp-grid { grid-template-columns: 1fr; } }
+.hp-pn { background: var(--bg-surface); border: 1px solid var(--card-bd); border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); display: flex; flex-direction: column; min-width: 0; }
+.hp-pn h3 { margin: 0; font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-main); } .hp-s { color: var(--text-soft); font-size: 12px; margin: 2px 0 10px; }
+.hp-ap { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); } .hp-ap:first-child { border-top: 0; } .hp-ap > div { flex: 1; min-width: 0; }
+.hp-ap b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-main); } .hp-ap small { color: var(--text-soft); font-size: 11.5px; }
+.hp-rb { border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-weight: 700; font-size: 12px; background: var(--bg-surface); color: var(--text-main); cursor: pointer; white-space: nowrap; } .hp-rb.pri { background: #e34242; border-color: #e34242; color: #fff; }
+.hp-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: #b3262c; } .hp-empty { color: var(--text-soft); font-size: 13px; padding: 14px 0; }
+.hp-ch { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.hp-mk { background: #1e4fd8; color: #fff; border: 0; border-radius: 9px; padding: 8px 12px; font-weight: 700; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.hp-cal { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; }
+.hp-cn { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 6px; font-size: 13px; color: var(--text-main); } .hp-cn button { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-main); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+table.hp-t { width: 100%; border-collapse: collapse; text-align: center; font-size: 12px; table-layout: fixed; } table.hp-t th { font-size: 11px; color: var(--text-soft); font-weight: 600; padding: 4px 0; }
+table.hp-t td { height: 32px; border: 1px solid var(--line); padding: 0; position: relative; cursor: pointer; color: var(--text-main); } table.hp-t td:hover { background: var(--bg-subtle); } table.hp-t td.t { font-weight: 800; color: #1e4fd8; } table.hp-t td.sel { outline: 2px solid #1e4fd8; outline-offset: -2px; background: rgba(30, 79, 216, .08); }
+.hp-d { position: absolute; right: 3px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
+.hp-q b { font-size: 12.5px; color: var(--text-main); } .hp-q .in { display: grid; gap: 6px; margin: 6px 0 10px; } .hp-q input { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; background: var(--bg-surface); color: var(--text-main); min-width: 0; } .hp-q { min-width: 0; } .hp-q .in { grid-template-columns: minmax(0, 1fr); } .hp-q input { width: 100%; box-sizing: border-box; } .hp-q .r2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; } .hp-q .r2 input { padding: 6px 4px; }
+.hp-ev { font-size: 12px; margin-bottom: 8px; display: flex; gap: 6px; align-items: flex-start; } .hp-ev > div { flex: 1; } .hp-ev b { display: block; font-size: 12px; } .hp-ev span { color: var(--text-soft); } .hp-ev button { border: 0; background: none; color: var(--text-soft); cursor: pointer; font-size: 14px; }
+.hp-pr { margin-bottom: 12px; } .hp-pr .l { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; font-size: 13px; margin-bottom: 5px; } .hp-pr .l b { color: var(--text-main); font-size: 13px; } .hp-pr small { color: var(--text-soft); display: block; font-size: 11.5px; }
+.hp-bar { height: 8px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; } .hp-bar i { display: block; height: 100%; border-radius: 99px; }
+.hp-tag { align-self: flex-start; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 3px 10px; white-space: nowrap; } .hp-tag.ok { background: #e0f5e8; color: #117a3b; } .hp-tag.bad { background: #fde3e3; color: #b3262c; } .hp-tag.mid { background: #fdf0d2; color: #8a5a00; }
+.hp-tot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; } .hp-tot b { font-size: 13px; color: var(--text-main); } .hp-tot small { color: var(--text-soft); display: block; font-size: 11.5px; } .hp-tot .big { font-size: 26px; font-weight: 800; color: #117a3b; text-align: right; }
 </style>
 </head>
 <body class="locked">
@@ -1698,7 +1739,24 @@ td.bad { color: var(--err); font-weight: 700; }
   <!-- 3-COLUMN WORKSPACE -->
   <div class="workspace">
 
-    <!-- LEFT SIDEBAR: FULL PERSONAL FILE EXPLORER -->
+    <!-- LEFT MENU -->
+    <aside class="hubnav" id="hubnav" aria-label="Main menu">
+      <div class="hn-me"><span class="hn-av">TC</span><div><b>Thach Chitaproum</b><span>Deputy Head · Technical Dept.</span></div></div>
+      <nav class="hn-list">
+        <a href="#" class="on" data-hn="top"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard Overview</a>
+        <a href="Schedule-Dashboard.html" target="_blank" rel="noopener" data-bust><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>Project Portfolio<em id="hnProjB" hidden></em></a>
+        <a href="Schedule-Dashboard.html#team" target="_blank" rel="noopener" data-bust><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 20c0-3-2-5-5-5.5"/></svg>Team &amp; Resource Allocation</a>
+        <a href="#hubAppr" data-hn="appr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Approvals &amp; Sign-Offs<em class="red" id="hnApprB" hidden></em></a>
+        <a href="Document-Control.html"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg>Submittals &amp; Task Logs</a>
+        <a href="CalcPrime.html" target="_blank" rel="noopener" data-bust><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/></svg>Engineering Calculators</a>
+        <a href="https://intranet.smcd.com.kh/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-4 4-4 14 0 18M12 3c4 4 4 14 0 18"/></svg>SMCD Intranet Links</a>
+        <a href="#" class="soon" data-hn="soon" title="Coming soon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Timesheets &amp; Costs<em>Soon</em></a>
+        <a href="#" data-hn="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      </nav>
+      <div class="hn-stat"><div>Active Projects: <b id="hnProj">–</b></div><div>Total Staff: <b id="hnStaff">–</b></div><div>Pending Approvals: <b id="hnPend">0</b></div>
+        <div class="hn-btns"><button type="button" data-hn="conn">Connect Drive</button><button type="button" data-hn="out">Sign out</button></div></div>
+    </aside>
+    <!-- (old Drive explorer: kept hidden, still used by the Drive sync code) -->
     <aside class="sidebar-left" id="side">
       <div class="explorer-search-box">
         <div class="search-input-wrap">
@@ -1787,6 +1845,7 @@ td.bad { color: var(--err); font-weight: 700; }
       <div class="empty-drop-stage" id="emptyStage">
         <div class="dash" id="dash">
           <div class="dash-note" id="dashDrive"></div>
+          <div class="hp-head"><h2>Dashboard Overview</h2><p id="hpDate"></p></div>
           <div class="hubgrid">
 <a class="tool pm" href="Schedule-Dashboard.html" target="_blank" rel="noopener" data-bust style="--c:#1d6fb8"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 58h26M18 58V12M10 12h30M10 12v7M18 12l8 8M18 20l8 8M18 28l8 8M18 36l8 8M18 44l8 8M26 20V12M40 12v14"/><rect x="36" y="26" width="8" height="6" fill="currentColor" fill-opacity=".25"/><rect x="40" y="36" width="19" height="22" rx="2.5" fill="currentColor" fill-opacity=".12"/><path d="M45 36v-2h9v2M44 44l2.2 2.2L50 42M44 52l2.2 2.2L50 50M52 44h4M52 52h4"/></svg></span><span class="tool-tx"><b>Project Management</b><span>Site status, tasks, submittals &amp; engineering review</span><em style="color:#15803d">Schedule Dashboard ›</em></span></a>
 <a class="tool dc" href="Document-Control.html" style="--c:#2563a6"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6h26l12 12v40H14z" fill="currentColor" fill-opacity=".1"/><path d="M40 6v12h12M22 26h16M22 34h24M22 42h14"/><circle cx="46" cy="48" r="10" fill="var(--bg-surface)"/><path d="M41 48l4 4 7-8"/></svg></span><span class="tool-tx"><b>Document Control</b><span>Drawing logs, approvals, transmittals &amp; RFCs</span><em style="color:#c2410c">⚠ <span id="dcCount">0</span> Pending Approvals</em></span></a>
@@ -1795,10 +1854,9 @@ td.bad { color: var(--err); font-weight: 700; }
 <a class="tool cp" href="CalcPrime.html" target="_blank" rel="noopener" data-bust style="--c:#4f6fa8"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="26" y="8" width="30" height="48" rx="4" fill="currentColor" fill-opacity=".1"/><rect x="31" y="14" width="20" height="10" rx="1.5"/><path d="M33 33h2M41 33h2M49 33h2M33 41h2M41 41h2M49 41h2M33 49h2M41 49h2M49 49h2"/><path d="M8 26h12M14 20v12M8 44h12"/></svg></span><span class="tool-tx"><b>CalcPrime</b><span>Structural formulas, loading calculations, material estimates</span><em style="color:#7c3aed">Quick Tools ›</em></span></a>
 <a class="tool gt" href="Timeline-Gantt.html" target="_blank" rel="noopener" data-bust style="--c:#2f6fa8"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="52" height="48" rx="4" fill="currentColor" fill-opacity=".07"/><path d="M6 18h52M20 18v38"/><rect x="24" y="23" width="18" height="6" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="30" y="33" width="22" height="6" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="38" y="43" width="14" height="6" rx="2" fill="currentColor" fill-opacity=".35"/><path d="M10 26h6M10 36h6M10 46h6"/></svg></span><span class="tool-tx"><b>Timeline Gantt</b><span>Construction schedule, milestones &amp; critical path</span><em style="color:#15803d">Schedule builder ›</em></span></a>
           </div>
-          <div hidden><div id="dashKpis"></div><div id="dashStatus"></div><div id="dashFolders"></div></div>
-          <div class="dash-row r3">
+          <div hidden><div id="dashKpis"></div><div id="dashStatus"></div><div id="dashFolders"></div>
             <div class="dcard" id="dashRecent"></div>
-            <div class="dcard hub-up">
+            <div class="dcard">
               <div class="d-lbl">Upload &amp; File Checker</div>
               <label class="drop dash-drop" id="drop">
                 <input type="file" id="file" multiple hidden>
@@ -1807,7 +1865,11 @@ td.bad { color: var(--err); font-weight: 700; }
                 <span class="dash-sup">Supports <strong>PDFs, Site Photos (.jpg/.png), CAD (.dwg/.dxf), 3D models (.ifc/.glb/.gltf/.obj/.stl), Markdown Notes (.md/.txt)</strong> and Google Drive files. Files are opened in Document Control.</span>
                 <span class="dash-btns"><span class="dbtn out">Browse Files</span><span class="dbtn out">＋ Upload File</span></span>
               </label>
-            </div>
+            </div></div>
+          <div class="hp-grid">
+            <section class="hp-pn" id="hubAppr"><h3>Pending Approvals &amp; Sign-Offs</h3><div class="hp-s">Files tagged “For review”</div><div id="hpAppr"></div></section>
+            <section class="hp-pn" id="hubCal"><div id="hpCal"></div></section>
+            <section class="hp-pn" id="hubProg"><h3>Project Progress &amp; Resource Allocation</h3><div class="hp-s" id="hpProgS">From the Schedule Dashboard</div><div id="hpProg"></div></section>
           </div>
         </div>
       </div>
@@ -4179,6 +4241,7 @@ function renderDashboard() {
   const cnt = { Approved: 0, Review: 0, Draft: 0, Personal: 0, none: 0 };
   files.forEach(f => { const t = tags[key(f)]; if (cnt[t] !== undefined) cnt[t]++; else cnt.none++; });
   if ($("#dcCount")) $("#dcCount").textContent = cnt.Review;
+  hubPanels(files, tags); hubProg();
   const errs = qa.reduce((a, q) => a + (q.err || 0), 0), errFiles = qa.filter(q => q.err > 0).length;
 
   $("#dashDrive").innerHTML = conn ? "" : `<span>Google Drive isn't connected, so only recent files are counted.</span><button type="button" class="btn btn-sm btn-primary" id="dashSync">Connect Drive</button>`;
@@ -4222,6 +4285,67 @@ $("#dash").addEventListener("click", e => {
   if (r) { openFromRow(r.dataset); return; }
   if (e.target.closest("#dashSync")) $("#syncDriveBtn").click();
 });
+
+// ---------- Hub v2: approvals, calendar, progress, menu ----------
+const HP_TAG = c => ({ "On Track": "ok", "At Risk": "mid", "Late": "bad" }[c] || "ok");
+const HP_COL = c => ({ "On Track": "#22a559", "At Risk": "#f59e0b", "Late": "#e34242" }[c] || "#22a559");
+const hpTime = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+function hubPanels(files, tags) {
+  const key = f => f.id || f.name, rev = files.filter(f => tags[key(f)] === "Review");
+  const el = $("#hpAppr"); if (!el) return;
+  el.innerHTML = rev.length ? rev.slice(0, 6).map((f, i) => `<div class="hp-ap"><div><b title="${esc(f.name)}">${esc(f.name)}</b><small>${esc(f.folder)} · waiting for your check</small></div><button type="button" class="hp-rb${i ? "" : " pri"}" data-hp-open="${esc(f.id || "")}" data-hp-name="${esc(f.name)}" data-hp-folder="${esc(f.folder)}">${i ? "Review" : "Review &amp; Sign"}</button></div>`).join("") + (rev.length > 6 ? `<div class="hp-empty">+ ${rev.length - 6} more in Document Control</div>` : "") + `<div class="hp-foot">● ${rev.length} Pending</div>`
+    : `<div class="hp-empty">Nothing is waiting for review. Tag a file “For review” in Document Control and it appears here.</div>`;
+  const b = $("#hnApprB"); if (b) { b.hidden = !rev.length; b.textContent = rev.length; }
+  if ($("#hnPend")) $("#hnPend").textContent = rev.length;
+}
+function hubProg() {
+  const el = $("#hpProg"); if (!el) return; let d = null; try { d = JSON.parse(localStorage.getItem("hub_progress") || "null"); } catch (e) {}
+  if (!d || !d.projects) { el.innerHTML = `<div class="hp-empty">No progress yet. Open the <a href="Schedule-Dashboard.html" target="_blank" rel="noopener" data-bust>Schedule Dashboard</a> once and it appears here.</div>`; return; }
+  $("#hpProgS").textContent = "From the Schedule Dashboard · updated " + hpTime(d.t);
+  const pc = x => Math.round(x * 1000) / 10 + "%";
+  el.innerHTML = d.projects.slice(0, 6).map(p => `<div class="hp-pr"><div class="l"><div><b>${esc(p.name)}</b><small>Actual ${pc(p.a)} · Planned ${pc(p.pl)}</small></div><span class="hp-tag ${HP_TAG(p.cat)}">${esc(p.cat)}</span></div><div class="hp-bar"><i style="width:${Math.max(2, Math.min(100, p.a * 100))}%;background:${HP_COL(p.cat)}"></i></div></div>`).join("")
+    + `<div class="hp-tot"><div><b>${d.staff ? d.staff.n + " Personnel · " + d.staff.active + " with tasks" : d.projects.length + " projects"}</b><small>${d.staff ? Object.entries(d.staff.byDiv).map(([k, v]) => v + " " + esc(k)).join(" · ") : ""}</small></div><div><div class="big">${pc(d.tot.a)}</div><small style="text-align:right">Actual vs ${pc(d.tot.pl)} plan</small></div></div>`;
+  if ($("#hnProj")) $("#hnProj").textContent = d.projects.length; if ($("#hnStaff")) $("#hnStaff").textContent = d.staff ? d.staff.n : "–";
+  const pb = $("#hnProjB"); if (pb) { pb.hidden = false; pb.textContent = d.projects.length + " Projects"; }
+}
+const HC = { y: new Date().getFullYear(), m: new Date().getMonth(), sel: "" };
+const hcKey = (y, m, d) => y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+const hcAppts = () => LS("hub_appts") || [];
+function hubCal() {
+  const el = $("#hpCal"); if (!el) return; const now = new Date(), todayK = hcKey(now.getFullYear(), now.getMonth(), now.getDate());
+  if (!HC.sel) HC.sel = todayK;
+  const A = hcAppts(), first = new Date(HC.y, HC.m, 1), off = (first.getDay() + 6) % 7, dim = new Date(HC.y, HC.m + 1, 0).getDate();
+  const mon = first.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  let cells = ""; for (let i = 0; i < Math.ceil((off + dim) / 7) * 7; i++) { const d = i - off + 1; if (d < 1 || d > dim) { cells += (i % 7 == 0 ? "<tr>" : "") + "<td style='cursor:default'></td>" + (i % 7 == 6 ? "</tr>" : ""); continue; }
+    const k = hcKey(HC.y, HC.m, d); cells += (i % 7 == 0 ? "<tr>" : "") + `<td data-hp-day="${k}" class="${k == todayK ? "t" : ""} ${k == HC.sel ? "sel" : ""}">${d}${A.some(a => a.date == k) ? '<i class="hp-d"></i>' : ""}</td>` + (i % 7 == 6 ? "</tr>" : ""); }
+  const fmtD = k => new Date(k + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const item = a => `<div class="hp-ev"><div><b>${esc(a.time || "All day")} · ${esc(a.title)}</b><span>${esc(fmtD(a.date))}</span></div><button type="button" data-hp-del="${esc(a.id)}" title="Delete">✕</button></div>`;
+  const day = A.filter(a => a.date == HC.sel).sort((x, y) => (x.time || "").localeCompare(y.time || "")), up = A.filter(a => a.date > HC.sel).sort((x, y) => (x.date + (x.time || "")).localeCompare(y.date + (y.time || ""))).slice(0, 4);
+  el.innerHTML = `<div class="hp-ch"><div><h3>Calendar &amp; Appointments</h3><div class="hp-s" style="margin-bottom:0">Click a day, then add an appointment</div></div><button type="button" class="hp-mk" data-hp-mark>＋ Mark Appointment</button></div>
+   <div class="hp-cal"><div><div class="hp-cn"><button type="button" data-hp-nav="-1">‹</button><span>${esc(mon)}</span><button type="button" data-hp-nav="1">›</button></div>
+    <table class="hp-t"><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>${cells}</table></div>
+    <div class="hp-q"><b>${esc(fmtD(HC.sel))}${HC.sel == todayK ? " (today)" : ""}</b><div class="in"><input id="hpT" placeholder="Title, e.g. Site inspection" aria-label="Title"><div class="r2"><input id="hpD" type="date" value="${esc(HC.sel)}" aria-label="Date"><input id="hpH" type="time" aria-label="Time"></div><button type="button" class="hp-mk" data-hp-add>Add</button></div>
+    ${day.length ? day.map(item).join("") : '<div class="hp-ev"><span>No appointments this day.</span></div>'}${up.length ? '<b style="display:block;margin:8px 0 4px">Upcoming</b>' + up.map(item).join("") : ""}</div></div>`;
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  const ob = t.closest && t.closest("[data-hp-open]"); if (ob) { if (ob.dataset.hpOpen) hubGo({ openId: ob.dataset.hpOpen, openName: ob.dataset.hpName, parentName: ob.dataset.hpFolder }); else gmsg("Connect Drive to open this file."); return; }
+  const dy = t.closest && t.closest("[data-hp-day]"); if (dy) { HC.sel = dy.dataset.hpDay; hubCal(); return; }
+  const nv = t.closest && t.closest("[data-hp-nav]"); if (nv) { const d = new Date(HC.y, HC.m + +nv.dataset.hpNav, 1); HC.y = d.getFullYear(); HC.m = d.getMonth(); hubCal(); return; }
+  const dl = t.closest && t.closest("[data-hp-del]"); if (dl) { LS("hub_appts", hcAppts().filter(a => a.id != dl.dataset.hpDel)); hubCal(); return; }
+  if (t.closest && t.closest("[data-hp-mark]")) { const i = $("#hpT"); if (i) i.focus(); return; }
+  if (t.closest && t.closest("[data-hp-add]")) { const ti = $("#hpT").value.trim(), dt = $("#hpD").value; if (!ti || !dt) { gmsg("Enter a title and a date."); return; }
+    LS("hub_appts", [...hcAppts(), { id: "a" + Date.now(), title: ti, date: dt, time: $("#hpH").value }]); HC.sel = dt; const d = new Date(dt + "T00:00"); HC.y = d.getFullYear(); HC.m = d.getMonth(); hubCal(); return; }
+  const hn = t.closest && t.closest("[data-hn]");
+  if (hn) { const k = hn.dataset.hn; if (k == "soon") { e.preventDefault(); return; } e.preventDefault();
+    if (k == "top") { $("#emptyStage").scrollTo({ top: 0, behavior: "smooth" }); $("#dashBtn").click(); }
+    else if (k == "appr") $("#hubAppr").scrollIntoView({ behavior: "smooth", block: "center" });
+    else if (k == "set") $("#gset").click(); else if (k == "conn") $("#gconn").click(); else if (k == "out") $("#gout").click(); }
+  const bu = t.closest && t.closest("a[data-bust]"); if (bu && !bu.dataset.u0) { bu.dataset.u0 = bu.getAttribute("href"); }
+  if (bu) { const [u, h] = bu.dataset.u0.split("#"); bu.href = u + "?v=" + Date.now() + (h ? "#" + h : ""); }
+});
+{ const d = $("#hpDate"); if (d) d.textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " · Technical Department"; hubCal(); hubProg(); }
+window.addEventListener("storage", e => { if (e.key == "hub_progress") hubProg(); });
 $("#dashBtn").onclick = () => closeDocument(false);
 // The right-hand File Info panel only shows while a file is open
 (function () {
@@ -4697,7 +4821,6 @@ $("#schLink").addEventListener("click", e => { e.currentTarget.href = "Schedule-
 $("#rcLink").addEventListener("click", e => { e.currentTarget.href = "RC-Section-Design.html?v=" + Date.now(); });
 $("#calcLink").addEventListener("click", e => { e.currentTarget.href = "CalcPrime.html?v=" + Date.now(); });
 $("#timelineLink").addEventListener("click", e => { e.currentTarget.href = "Timeline-Gantt.html?v=" + Date.now(); });
-document.querySelectorAll("a.tool[data-bust]").forEach(a => { const u = a.getAttribute("href"); a.addEventListener("click", () => { a.href = u + "?v=" + Date.now(); }); });
 
 // ================= GOOGLE AUTH & USERNAME/PASSWORD LOGIN =================
 const ALLOWED = ["chitaproum@gmail.com"];
@@ -4718,7 +4841,6 @@ const say = t => document.body.classList.contains("locked") ? lmsg(t) : gmsg(t);
 
 // ---- nothing ---
 const CRED = { v: 1, iter: 310000, salt: "df4d457582cdbc801a97cc3f155a183c", hash: "6c6d60f51cdd6b4c2544ceda153d1a84dfa4d28933d8c3a4611782f21f5115e2" };
-
 
 const hexToBytes = h => new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)));
 const bytesToHex = b => Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
