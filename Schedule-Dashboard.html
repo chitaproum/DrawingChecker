@@ -281,6 +281,22 @@ aside h3{display:flex;align-items:center;justify-content:space-between}.pinb{bor
 .pddm a.sd2{padding-left:28px;font-weight:500;color:var(--mute);font-size:13px}.pddm a:hover{background:var(--soft)}.pddm a.cur{background:var(--soft);color:var(--acc)}
 @media print{.pdd{display:none}}
 .pm-gs{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--rule);border-radius:9px;background:var(--panel);color:#117a3b!important;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap}.pm-gs:hover{background:var(--soft)}@media print{.pm-gs{display:none}}
+.org{display:grid;gap:22px;margin-top:14px}.ocard{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:20px;box-shadow:var(--sh)}
+.olab{display:inline-block;background:#fff2c6;color:#c00000;border:2px solid #9bbb59;border-radius:6px;padding:6px 18px;font-weight:800;font-size:18px;margin-bottom:16px}
+.tree{overflow:auto;padding-bottom:6px}.tree ul{display:flex;justify-content:center;padding:18px 0 0;margin:0;position:relative}.tree>ul{padding-top:0}
+.tree li{list-style:none;text-align:center;position:relative;padding:18px 8px 0}
+.tree li::before,.tree li::after{content:'';position:absolute;top:0;right:50%;border-top:2px solid #6b7a90;width:50%;height:18px}.tree li::after{right:auto;left:50%;border-left:2px solid #6b7a90}
+.tree li:only-child::before,.tree li:only-child::after{display:none}.tree li:only-child{padding-top:18px}.tree>ul>li{padding-top:0}
+.tree li:first-child::before,.tree li:last-child::after{border:0}.tree li:last-child::before{border-right:2px solid #6b7a90;border-radius:0 6px 0 0}.tree li:first-child::after{border-radius:6px 0 0 0}
+.tree ul ul::before{content:'';position:absolute;top:0;left:50%;border-left:2px solid #6b7a90;height:18px}
+.ohd>.onode{margin:0 6px}.ochip{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.ostack{display:flex;flex-direction:column;align-items:center;gap:8px}.omem{display:flex;flex-direction:column;gap:6px;align-items:center;border-top:2px solid #6b7a90;padding-top:8px;margin-top:2px}
+.omem.two{display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));justify-items:center}.onode{display:inline-block;min-width:150px;max-width:210px;padding:7px 12px;border:1.5px solid #6b7a90;border-radius:6px;background:#e8e8e8;color:#111;font-size:13px;line-height:1.3}.onode b{display:block}.onode span{display:block;font-size:12px;opacity:.85}.onode i{display:block;font-style:normal;font-size:10.5px;font-weight:700;opacity:.65;margin-top:2px}
+.onode.hq{background:#d7e4bd}.onode.arc{background:#dbeef4}.onode.str{background:#fde9d9}.onode.mep{background:#fff35c}.onode.civ{background:#e4dfec}.onode.oth{background:#e8e8e8}.onode.lead{border-width:2px;font-weight:700}.onode.vac b,.onode.vac span{color:#d00000}
+.opm{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:18px}.opc{border:2px dashed #1f3a6e;border-radius:12px;padding:14px}.opn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.opn b{font-size:16px}.opn span{color:var(--mute);font-size:12.5px;flex:1}
+.otbl{margin-top:10px;overflow:auto}.otbl table{width:100%;border-collapse:collapse;font-size:12px}.otbl th{background:#bfbfbf;color:#111;font-weight:600;padding:4px 6px;border:1px solid #555;text-align:center}.otbl td{padding:4px 6px;border:1px solid #888;vertical-align:top}.otbl td:first-child{text-align:center;width:30px}
+.otbl tr.vac td{background:#fde9d9;color:#d00000}.otbl tr.osec td{background:var(--soft);font-weight:800;border-left:0;border-right:0}
+@media print{.ocard{break-inside:avoid;box-shadow:none}.tree{overflow:visible}}
 </style>
 </head>
 <body>
@@ -423,8 +439,8 @@ async function loadStaff(){
     let t; try { t = await gviz(sheetId(CFG.sheet), 'Technical Team', 'A1:J200'); }
     catch(e) { if (!signedIn()) return; t = await apiRead({sheet: CFG.sheet, tab: 'Technical Team'}, 'A1:J200', 10, []); }
     const rows = t.rows || [], H = ((rows[0] && rows[0].c) || []).map(c => cellText(c)), ix = rx => H.findIndex(h => rx.test(h));
-    const n = ix(/^name/i), dv = ix(/^division/i), bs = ix(/^base/i), ps = ix(/^position/i); if (n < 0) return;
-    STAFF = rows.slice(1).map(r => { const c = r.c || []; return {id: '', name: cellText(c[n]), div: dv < 0 ? '' : cellText(c[dv]), base: bs < 0 ? '' : cellText(c[bs]), pos: ps < 0 ? '' : cellText(c[ps])}; }).filter(x => x.name);
+    const n = ix(/^name/i), dv = ix(/^division/i), bs = ix(/^base/i), ps = ix(/^position/i), rp = ix(/^(report|manager|supervisor|line)/i); if (n < 0) return;
+    STAFF = rows.slice(1).map(r => { const c = r.c || []; return {id: '', name: cellText(c[n]), div: dv < 0 ? '' : cellText(c[dv]), base: bs < 0 ? '' : cellText(c[bs]), pos: ps < 0 ? '' : cellText(c[ps]), rt: rp < 0 ? '' : cellText(c[rp])}; }).filter(x => x.name);
   } catch(e) { STAFF = []; }
 }
 function staffOf(t){
@@ -900,6 +916,54 @@ function teamView(){
   if (!STAFF.length) return `<div class="tr"><div><h1>Technical Team</h1><p class="sub">Add a tab called “Technical Team” to the Projects Google Sheet with the columns Name, Position, Division and Base. It is read from the same sheet as the Projects tab.</p></div></div>${stamp()}`;
   return `<div class="tr"><div><h1>Technical Team</h1><p class="sub">${STAFF.length} staff · progress of the drawings each person is named on (Draftsman column)</p></div><div class="tacts"><button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button></div></div><div id="tm">${teamInner()}</div>${stamp()}`;
 }
+
+// ---------- Organization chart: built live from the "Technical Team" tab (Name, Position, Division, Base, optional "Reports to") and the draftsmen named in the schedules
+const orgRank = pos => { pos = String(pos || ''); return /\bhead\b/i.test(pos) ? 0 : /manager|lead|chief/i.test(pos) ? 1 : /senior|principal/i.test(pos) ? 2 : /junior|intern|assistant/i.test(pos) ? 4 : /draft|technician|cad|bim/i.test(pos) ? 5 : 3; };
+const orgVac = n => /recruit|vacan|tbc|tbd|to be hired|new staff/i.test(n || '');
+const orgCol = s => { if (s.div && !/^management$/i.test(s.div)) return s.div; const p = s.pos || '';
+  return /architect/i.test(p) ? 'Architect' : /mep|mechanical|electrical|plumb|hvac/i.test(p) ? 'MEP' : /infrastructure|civil/i.test(p) ? 'Civil' : /structur/i.test(p) ? 'Structure' : (s.div || 'Other'); };
+const orgNode = (s, cls) => `<div class="onode ${cls || ''}${orgVac(s.name) ? ' vac' : ''}"><b>${esc(s.name)}</b>${s.pos ? `<span>${esc(s.pos)}</span>` : ''}${s.base ? `<i>${esc(s.base)}</i>` : ''}</div>`;
+const DCLS = d => ({architect: 'arc', structure: 'str', mep: 'mep', civil: 'civ'}[String(d).toLowerCase()] || 'oth');
+function orgTree(){
+  const byName = new Map(STAFF.map(x => [x.name.toLowerCase(), x]));
+  if (STAFF.some(x => x.rt)) {   // explicit hierarchy from the "Reports to" column
+    const kids = new Map(), roots = [];
+    STAFF.forEach(x => { const m = x.rt && byName.get(x.rt.trim().toLowerCase()); if (m && m !== x) (kids.get(m) || kids.set(m, []).get(m)).push(x); else roots.push(x); });
+    const srt = a => a.slice().sort((x, y) => orgRank(x.pos) - orgRank(y.pos) || x.name.localeCompare(y.name));
+    const seen = new Set(), f = x => { if (seen.has(x)) return ''; seen.add(x); const k = (kids.get(x) || []).filter(y => !seen.has(y)); return `<li>${orgNode(x, DCLS(orgCol(x)))}${k.length ? `<ul>${srt(k).map(f).join('')}</ul>` : ''}</li>`; };
+    return `<div class="tree"><ul><li>${orgNode({name: 'TECHNICAL DEPARTMENT', pos: 'HQ-OFFICE'}, 'hq')}<ul>${srt(roots).map(f).join('')}</ul></li></ul></div>`;
+  }
+  const heads = STAFF.filter(x => orgRank(x.pos) == 0), rest = STAFF.filter(x => orgRank(x.pos) != 0), cols = new Map();
+  rest.forEach(x => { const k = orgCol(x); (cols.get(k) || cols.set(k, []).get(k)).push(x); });
+  const order = ['Architect', 'Structure', 'MEP', 'Civil'], keys = [...cols.keys()].sort((x, y) => { const i = order.indexOf(x), j = order.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || x.localeCompare(y); });
+  const colHtml = keys.map(k => { const l = cols.get(k).sort((x, y) => orgRank(x.pos) - orgRank(y.pos) || x.name.localeCompare(y.name)), cl = DCLS(k), lead = l.filter(x => orgRank(x.pos) <= 1), mem = l.filter(x => orgRank(x.pos) > 1);
+    return `<li class="ocol"><span class="ochip">${esc(k)} · ${l.length}</span><div class="ostack">${lead.map(x => orgNode(x, cl + ' lead')).join('')}${mem.length ? `<div class="omem${mem.length > 6 ? ' two' : ''}">${mem.map(x => orgNode(x, cl)).join('')}</div>` : ''}</div></li>`; }).join('');
+  const top = heads.length ? `<ul>${heads.map(h => `<li>${orgNode(h, 'hq')}</li>`).join('')}</ul>` : '';
+  return `<div class="tree"><ul><li>${orgNode({name: 'TECHNICAL DEPARTMENT', pos: 'HQ-OFFICE'}, 'hq')}<ul><li class="ohd">${heads.map(h => orgNode(h, 'hq')).join('')}<ul>${colHtml}</ul></li></ul></li></ul></div>`;
+}
+function orgProject(p){
+  const per = new Map();
+  for (const r of p.c.leaves) { const w = (r.t.who || '').trim(); if (!w || (!staffOf(w) && KDIV.has(w.toLowerCase()))) continue;
+    const sp = staffOf(w), k = sp ? sp.name : w; if (!per.has(k)) per.set(k, {s: sp, name: k, L: []}); per.get(k).L.push(r); }
+  const list = [...per.values()].map(e => { const o = roll(e.L), subs = [...new Set(e.L.map(r => r.div && r.div.name).filter(Boolean))]; return {...e, o, subs, late: e.L.filter(r => r.st == 'Late').length, dv: e.s ? orgCol(e.s) : (e.L[0].div && e.L[0].div.division) || 'Other', rk: e.s ? orgRank(e.s.pos) : 6}; });
+  if (!list.length) return '';
+  const secs = [...new Set(list.map(x => x.dv))].sort(), t = p.c.tot, c = catOf(t.a, t.pl);
+  let body = '';
+  secs.forEach(sc => { let n = 0; body += `<tr class="osec"><td colspan="5">${esc(sc)}</td></tr>`;
+    list.filter(x => x.dv == sc).sort((x, y) => x.rk - y.rk || x.name.localeCompare(y.name)).forEach(x => { n++; const cc = catOf(x.o.a, x.o.pl);
+      body += `<tr class="${orgVac(x.name) ? 'vac' : ''}"><td>${n}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.s ? x.s.pos : '')}</td><td>${x.L.length} drawings${p.divisions.length > 1 ? ' · ' + x.subs.map(esc).join(', ') : ''}</td><td>${esc(x.s && x.s.base ? x.s.base + ' · ' : '')}<b style="color:${CAT[cc][1]}">${pct(x.o.a)}</b> / ${pct(x.o.pl)}${x.late ? ` · <span style="color:#b3262c">${x.late} late</span>` : ''}</td></tr>`; }); });
+  return `<div class="opc"><div class="opn"><b>${esc(p.name)}</b><span>${esc(fmt(t.s))} – ${esc(fmt(t.f))}${p.base ? ' · ' + esc(p.base) : ''}</span>${pmBadge(c)}</div><div class="pm-pl"><span>Overall actual <b>${pct(t.a)}</b></span><span>Planned <b>${pct(t.pl)}</b></span></div>${pmBar(t.a, t.pl, CAT[c][2], 8)}
+    <div class="otbl"><table><thead><tr><th>No.</th><th>Resource</th><th>Role</th><th>Manage / Work on</th><th>Base · Actual / Planned</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+}
+function orgView(){
+  CUR = {name: 'organization-chart', leaves: []};
+  const head = (sub) => `<div class="tr"><div><h1>Organization Chart</h1><p class="sub">${sub}</p></div><div class="tacts"><button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button></div></div>`;
+  if (!STAFF.length) return head('Add a tab called “Technical Team” to the Projects Google Sheet (Name, Position, Division, Base; optional “Reports to”). The chart is built from it.') + stamp();
+  const ok = PROJ.filter(p => p.c && p.c.n), cards = ok.map(orgProject).filter(Boolean);
+  return head(`${STAFF.length} staff · built from the “Technical Team” tab and the Draftsman column of each schedule · updates with the sheet`) + `<div class="org">
+   <section class="ocard"><div class="olab">TECHNICAL Dept.</div>${orgTree()}</section>
+   <section class="ocard"><div class="olab">PROJECT Dept.</div>${cards.length ? `<div class="opm">${cards.join('')}</div>` : '<p class="sub">No draftsmen are named in the schedules yet.</p>'}</section></div>${stamp()}`;
+}
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('#tm [data-tact]'); if (!b) return;
   const [a, v] = b.dataset.tact.split(/:(.*)/); if (a == 'div') TM.div = v;
@@ -907,8 +971,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { if (e.target.id == 'tmBase') { TM.base = e.target.value; const y = scrollY; $('tm').innerHTML = teamInner(); scrollTo(0, y); } });
 document.addEventListener('input', e => { if (e.target.id == 'tmQ') { TM.q = e.target.value; const pos = e.target.selectionStart; $('tm').innerHTML = teamInner(); const q = $('tmQ'); q.focus(); q.setSelectionRange(pos, pos); } });
-const projMenu = (p, d) => `<div class="pdd"><button type="button" class="nbtn${location.hash != '#team' ? ' on' : ''}" id="pddb" aria-haspopup="true" aria-expanded="false">${IC.grid || ''}All projects <span class="car">▾</span></button><div class="pddm" id="pddm" hidden><a href="#"${!p && location.hash != '#team' ? ' class="cur"' : ''}><b>All projects</b></a>${PROJ.map(q => `<a href="#${esc(q.id)}"${p && p.id == q.id && !d ? ' class="cur"' : ''}>${esc(q.name)}</a>${q.divisions.length > 1 ? q.divisions.map(x => `<a class="sd2${p && p.id == q.id && d && d.id == x.id ? ' cur' : ''}" href="#${esc(q.id)}--${esc(x.id)}">${esc(x.name)}</a>`).join('') : ''}`).join('')}</div></div>`;
-const crumbs = (p, d) => `<nav class="navb" aria-label="Pages">${projMenu(p, d)}${STAFF.length ? `<a class="nbtn${location.hash == '#team' ? ' on' : ''}" href="#team">Technical Team</a>` : ''}</nav>${p ? `<p class="crumb"><span>›</span> ${d ? `<a href="#${esc(p.id)}">${esc(p.name)}</a> <span>›</span> <b>${esc(d.name)}</b>` : `<b>${esc(p.name)}</b>`}</p>` : '<span style="flex:1"></span>'}`;
+const projMenu = (p, d) => `<div class="pdd"><button type="button" class="nbtn${location.hash != '#team' && location.hash != '#org' ? ' on' : ''}" id="pddb" aria-haspopup="true" aria-expanded="false">${IC.grid || ''}All projects <span class="car">▾</span></button><div class="pddm" id="pddm" hidden><a href="#"${!p && location.hash != '#team' ? ' class="cur"' : ''}><b>All projects</b></a>${PROJ.map(q => `<a href="#${esc(q.id)}"${p && p.id == q.id && !d ? ' class="cur"' : ''}>${esc(q.name)}</a>${q.divisions.length > 1 ? q.divisions.map(x => `<a class="sd2${p && p.id == q.id && d && d.id == x.id ? ' cur' : ''}" href="#${esc(q.id)}--${esc(x.id)}">${esc(x.name)}</a>`).join('') : ''}`).join('')}</div></div>`;
+const crumbs = (p, d) => `<nav class="navb" aria-label="Pages">${projMenu(p, d)}${STAFF.length ? `<a class="nbtn${location.hash == '#team' ? ' on' : ''}" href="#team">Technical Team</a>` : ''}<a class="nbtn${location.hash == '#org' ? ' on' : ''}" href="#org">Organization Chart</a></nav>${p ? `<p class="crumb"><span>›</span> ${d ? `<a href="#${esc(p.id)}">${esc(p.name)}</a> <span>›</span> <b>${esc(d.name)}</b>` : `<b>${esc(p.name)}</b>`}</p>` : '<span style="flex:1"></span>'}`;
 const divTabs = (p, cur) => p.divisions.length > 1 ? `<div class="subsel"><label for="subSel">Sub-Project</label><select id="subSel" aria-label="Sub-Project"><option value="${esc(p.id)}"${cur ? '' : ' selected'}>All sub-projects (${p.divisions.length})</option>${p.divisions.map(d => `<option value="${esc(p.id)}--${esc(d.id)}"${cur == d ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>` : '';
 const sheetBtnUrl = () => CFG.sheet ? sheetUrl(CFG.sheet) : '';
 function projectView(p){
@@ -950,7 +1014,8 @@ function render(){
   $('ph').innerHTML = `<b>Project Management · Technical Department</b><span>${esc(p ? p.name + (d && p.divisions.length > 1 ? ' · ' + d.name : '') : 'All projects')} · Status Date: ${esc(today.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}))}</span>`;
   $('who').classList.toggle('on', signedIn()); $('who').title = signedIn() ? 'Signed in with Google' : '';
   $('cbar').innerHTML = `${crumbs(p && PROJ.length > 0 ? p : null, p && p.divisions.length > 1 ? d : null)}<span class="chip-d">${IC.cal} Status Date: ${esc(today.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}))}</span>`;
-  $('app').innerHTML = !CFG.sheet ? emptyView()
+  $('app').innerHTML = pid == 'org' ? orgView()
+    : !CFG.sheet ? emptyView()
     : cfgError ? `<div class="tr"><div><h1>Can't read the Projects tab</h1></div></div>${errBox(CFG.tab, cfgError)}${stamp()}`
     : !PROJ.length ? (loading ? '<p class="sub">Loading schedules from Google Sheets…</p>' : `<div class="tr"><div><h1>No projects yet</h1><p class="sub">Add rows to the ${esc(CFG.tab)} tab: Project, Division, Sheet link, Tab.</p></div></div>${stamp()}`)
     : isTeam ? teamView()
