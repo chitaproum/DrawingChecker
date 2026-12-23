@@ -897,7 +897,7 @@ function teamInner(){
   const divs = [...new Set(STAFF.map(s => s.div).filter(Boolean))], bases = [...new Set(STAFF.map(s => s.base).filter(Boolean))];
   const act = STAFF.filter(s => by.has(s)), lateN = [...by.values()].reduce((x, e) => x + e.leaves.filter(r => r.st == 'Late').length, 0);
   const kc = (t, v, s) => `<div class="pm-kc"><div class="pm-kt"><span>${t}</span></div><div class="pm-kv"><strong>${v}</strong><span>${s}</span></div></div>`;
-  const kpi = `<section class="pm-k">${kc('Technical Team', STAFF.length, 'staff in the list')}${kc('Divisions', divs.length, divs.slice(0, 4).map(esc).join(' · '))}${kc('Bases', bases.length, bases.slice(0, 4).map(esc).join(' · '))}${kc('With drawings', act.length, 'staff named in a schedule')}${kc('Late drawings', lateN, 'assigned to listed staff')}</section>`;
+  const kpi = `<section class="pm-k">${kc('Technical Team', STAFF.length, 'staff in the list')}${kc('Divisions', divs.length, divs.slice(0, 4).map(esc).join(' · '))}${kc('Bases', bases.length, bases.slice(0, 4).map(esc).join(' · '))}${kc('With tasks', act.length, 'staff named in a schedule')}${kc('Late tasks', lateN, 'assigned to listed staff')}</section>`;
   const tool = `<section class="pm-tool"><div class="pm-tabs">${['ALL', ...divs].map(d => `<button type="button" data-tact="div:${esc(d)}" class="${TM.div == d ? 'on' : ''}">${d == 'ALL' ? 'All Divisions' : esc(d)}</button>`).join('')}</div>
     <div class="pm-r"><span class="pm-sl">Base:</span><select id="tmBase" aria-label="Base"><option value="ALL">All bases</option>${bases.map(b => `<option${TM.base == b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select><input id="tmQ" type="search" placeholder="Search name or position" value="${esc(TM.q)}" aria-label="Search staff"></div></section>`;
   const secs = (TM.div == 'ALL' ? divs : [TM.div]).map(dv => {
@@ -905,7 +905,7 @@ function teamInner(){
     return `<h2 class="tm-h">${esc(dv)} <small>${l.length}</small></h2><div class="tm-g">${l.map(s => { const e = by.get(s), o = e ? roll(e.leaves) : null, c = o ? catOf(o.a, o.pl) : null, late = e ? e.leaves.filter(r => r.st == 'Late').length : 0;
       return `<div class="tm-c${e ? '' : ' idle'}"><div class="tm-t"><span class="tm-av">${esc(initials(s.name))}</span><span><b>${esc(s.name)}</b><small>${esc(s.pos)}</small></span>${c ? pmBadge(c) : ''}</div>
        <div class="pm-chips"><span class="pm-dc" style="background:#eef1f6;color:#4a5670">${esc(s.base || '—')}</span></div>
-       ${e ? `<div class="pm-pl" style="margin-top:10px"><span>Actual <b>${pct(o.a)}</b></span><span>Planned <b>${pct(o.pl)}</b></span></div>${pmBar(o.a, o.pl, CAT[c][2], 8)}<p class="pm-note" style="margin-top:8px">${e.leaves.length} drawings · ${late} late · ${[...e.projects].map(esc).join(', ')}</p>` : '<p class="pm-note" style="margin-top:10px">No drawings assigned in the schedules</p>'}</div>`; }).join('')}</div>`;
+       ${e ? `<div class="pm-pl" style="margin-top:10px"><span>Actual <b>${pct(o.a)}</b></span><span>Planned <b>${pct(o.pl)}</b></span></div>${pmBar(o.a, o.pl, CAT[c][2], 8)}<p class="pm-note" style="margin-top:8px">${e.leaves.length} tasks · ${late} late · ${[...e.projects].map(esc).join(', ')}</p>` : '<p class="pm-note" style="margin-top:10px">No tasks assigned in the schedules</p>'}</div>`; }).join('')}</div>`;
   }).join('') || '<div class="card" style="text-align:center"><b>No staff match the filter.</b></div>';
   const unl = [...un].sort((a, b) => b[1].leaves.length - a[1].leaves.length);
   const other = unl.length ? `<div class="card" style="margin-top:16px"><h2>Draftsmen not in the Technical Team list</h2><p class="sub">Names used in the schedules that do not match a staff member. Add them to the “Technical Team” tab (or use the full name in the schedule) to include them above.</p><div class="pm-chips">${unl.map(([n, e]) => `<span class="pm-dc" style="background:#f4f1ea;color:#6a5a2a;padding:4px 10px">${esc(n)} · ${e.leaves.length}</span>`).join('')}</div></div>` : '';
@@ -914,7 +914,7 @@ function teamInner(){
 function teamView(){
   CUR = {name: 'technical-team', leaves: []};
   if (!STAFF.length) return `<div class="tr"><div><h1>Technical Team</h1><p class="sub">Add a tab called “Technical Team” to the Projects Google Sheet with the columns Name, Position, Division and Base. It is read from the same sheet as the Projects tab.</p></div></div>${stamp()}`;
-  return `<div class="tr"><div><h1>Technical Team</h1><p class="sub">${STAFF.length} staff · progress of the drawings each person is named on (Draftsman column)</p></div><div class="tacts"><button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button></div></div><div id="tm">${teamInner()}</div>${stamp()}`;
+  return `<div class="tr"><div><h1>Technical Team</h1><p class="sub">${STAFF.length} staff · progress of the tasks each person is named on (Draftsman column)</p></div><div class="tacts"><button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button></div></div><div id="tm">${teamInner()}</div>${stamp()}`;
 }
 
 // ---------- Organization chart: built live from the "Technical Team" tab (Name, Position, Division, Base, optional "Reports to") and the draftsmen named in the schedules
@@ -953,7 +953,7 @@ function orgProject(p){
   let body = '';
   secs.forEach(sc => { let n = 0; body += `<tr class="osec"><td colspan="5">${esc(sc)}</td></tr>`;
     list.filter(x => x.dv == sc).sort((x, y) => x.rk - y.rk || x.name.localeCompare(y.name)).forEach(x => { n++; const cc = catOf(x.o.a, x.o.pl);
-      body += `<tr class="${orgVac(x.name) ? 'vac' : ''}"><td>${n}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.s ? x.s.pos : '')}</td><td>${x.L.length} drawings${p.divisions.length > 1 ? ' · ' + x.subs.map(esc).join(', ') : ''}</td><td>${esc(x.s && x.s.base ? x.s.base + ' · ' : '')}<b style="color:${CAT[cc][1]}">${pct(x.o.a)}</b> / ${pct(x.o.pl)}${x.late ? ` · <span style="color:#b3262c">${x.late} late</span>` : ''}</td></tr>`; }); });
+      body += `<tr class="${orgVac(x.name) ? 'vac' : ''}"><td>${n}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.s ? x.s.pos : '')}</td><td>${x.L.length} tasks${p.divisions.length > 1 ? ' · ' + x.subs.map(esc).join(', ') : ''}</td><td>${esc(x.s && x.s.base ? x.s.base + ' · ' : '')}<b style="color:${CAT[cc][1]}">${pct(x.o.a)}</b> / ${pct(x.o.pl)}${x.late ? ` · <span style="color:#b3262c">${x.late} late</span>` : ''}</td></tr>`; }); });
   return `<div class="opc"><div class="opn"><b>${esc(p.name)}</b><span>${esc(fmt(t.s))} – ${esc(fmt(t.f))}${p.base ? ' · ' + esc(p.base) : ''}</span>${pmBadge(c)}</div><div class="pm-pl"><span>Overall actual <b>${pct(t.a)}</b></span><span>Planned <b>${pct(t.pl)}</b></span></div>${pmBar(t.a, t.pl, CAT[c][2], 8)}
     <div class="otbl"><table><thead><tr><th>No.</th><th>Resource</th><th>Role</th><th>Manage / Work on</th><th>Base · Actual / Planned</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
