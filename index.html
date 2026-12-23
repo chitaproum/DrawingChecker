@@ -1613,7 +1613,7 @@ td.bad { color: var(--err); font-weight: 700; }
 <body class="locked">
 
 <!-- LOGIN SCREEN (username + password, or Google) -->
-<div id="verTag" title="Version">ver.0.0.1</div>
+<div id="verTag" title="Version">ver.0.0.5</div>
 <div id="lock">
   <div class="lockbox">
     <div class="lock-owner-badge">Authorized Owner</div>
@@ -4715,11 +4715,8 @@ const lmsg = t => { $("#lockmsg").textContent = t; };
 // show a message where the person can actually see it (lock screen vs. sidebar)
 const say = t => document.body.classList.contains("locked") ? lmsg(t) : gmsg(t);
 
-// ---- Username + password login ----
-// Paste the line produced by make-password.html here. Only a salted PBKDF2 hash is stored,
-// never the password or the username. Until it is set, password sign-in stays disabled.
-const CRED = null;
-// Example shape: const CRED = { v: 1, iter: 310000, salt: "…hex…", hash: "…hex…" };
+// ---- nothing ---
+const CRED = { v: 1, iter: 310000, salt: "df4d457582cdbc801a97cc3f155a183c", hash: "6c6d60f51cdd6b4c2544ceda153d1a84dfa4d28933d8c3a4611782f21f5115e2" };
 
 const hexToBytes = h => new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)));
 const bytesToHex = b => Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
