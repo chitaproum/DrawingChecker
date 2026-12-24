@@ -489,7 +489,7 @@ const Engine = (() => {
       if (new Set(src.map(s => s[1])).size < 2) { one.push(m.mark); return; }
       C[7].checked++;
       const by = new Map(); src.forEach(([d, w]) => { if (!by.has(d)) by.set(d, new Set()); by.get(d).add(w); });
-      if (by.size > 1) add(7, 'error', m.mark + '|' + src.map(s => s.join()).join(';'), `Mark ${m.mark} has more than one diameter`, [...by].map(([d, w]) => `ø${d} on ${list([...w])}`).join('; ') + '.', [m.mark]);
+      if (by.size > 1) add(7, 'error', m.mark + '|' + src.map(s => s.join()).join(';'), `Mark ${m.mark}: ${[...by].map(([d, w]) => `ø${d} on ${list([...w])}`).join(', ')}`, `The same mark has more than one diameter. ` + [...by].map(([d, w]) => `ø${d} on ${list([...w])}`).join('; ') + '.', [m.mark]);
       m.diaBad = by.size > 1;
     });
     const used = [...new Set([...sch.map(r => r.dia), ...call.map(c => c.dia)].filter(d => d !== null))].sort((a, b) => a - b);
@@ -758,7 +758,8 @@ const Engine = (() => {
       return c;
     });
     M.forEach(m => { const fs = F.filter(f => f.marks.includes(m.mark) && [1, 2, 3, 6, 7].includes(f.check)); m.level = fs.reduce((a, f) => rank[f.level] > (rank[a] || 0) ? f.level : a, ''); });
-    return { findings: F, off: OFF, chains: chainsOut, dd: ddRes, checks, matrix: M, views, sch, dups, summary, hasE, hasS, hasT };
+    const SCHED = (() => { const t = str((S.read || {}).tableTitle); if (!t) return null; const a = beamTokens(t), ev = ((S.read || {}).refs || { views: [] }).views.filter(v => v.kind === VIEW_ELEV).map(v => v.name).join(' '), b = beamTokens(str(S.sheets[0] && S.sheets[0].beam) + ' ' + ev).filter(x => /^\d?[A-Z]+\d/i.test(x)); return { title: t, beams: a.filter(x => /^\d?[A-Z]+\d/i.test(x)), drawing: [...new Set(b)], match: !!a.length && a.some(x => b.includes(x)) }; })();
+    return { sched: SCHED, findings: F, off: OFF, chains: chainsOut, dd: ddRes, checks, matrix: M, views, sch, dups, summary, hasE, hasS, hasT };
   }
 
   /* ---- CSV / TSV / JSON intake ---- */
@@ -1597,7 +1598,8 @@ const ctext = c => c.reason && !c.findings ? c.reason : [c.checked || !c.reason 
 const rulesHidden = () => { try { return localStorage.getItem('qa_hide_rules') === '1'; } catch (e) { return false; } };
 function tab3() {
   const n = counts(), M = [['project', 'Project'], ['beam', 'Member'], ['checker', 'Checked by'], ['reviewer', 'Approved by'], ['date', 'Date']];
-  return `<section><div class="sh"><h2>${tally(n)}</h2><span class="mute">${n.open} still open, ${n.skip} of ${A.checks.length} checks not run</span></div>${S.read ? `<p class="gap" style="margin:0 0 8px">${esc(S.read.info)}. Compare the data table with the drawing before you sign. <button class="btn sm" data-a="data">Review data</button></p>` : ''}${S.sample ? '<p class="gap" style="margin:0 0 8px">This is sample data. Start a new check before entering a real drawing.</p>' : ''}<div class="tw"><table class="ck"><thead><tr><th class="l">Check</th><th class="l">Result</th><th class="l">What was checked</th></tr></thead><tbody>${A.checks.map(c => `<tr><td class="l">${c.no}. ${c.name}</td><td class="l">${tag(c.state)}${c.findings ? `<div class="mute num">${c.findings} found, ${c.open} open</div>` : ''}</td><td class="l mute">${esc(ctext(c))}</td></tr>`).join('')}</tbody></table></div></section>
+  const SC = A.sched, schedLine = SC ? `<p class="gap" style="margin:0 0 8px">Schedule table “${esc(SC.title)}” belongs to beam <b>${esc(SC.beams.join(' & ') || '?')}</b>. ${SC.match ? 'This matches the beam on the drawing title (' + esc(SC.drawing.join(' & ')) + ').' : 'This does <b>not</b> match the beam on the drawing title (' + esc(SC.drawing.join(' & ') || 'not read') + ').'}</p>` : '';
+  return `<section><div class="sh"><h2>${tally(n)}</h2><span class="mute">${n.open} still open, ${n.skip} of ${A.checks.length} checks not run</span></div>${schedLine}${S.read ? `<p class="gap" style="margin:0 0 8px">${esc(S.read.info)}. Compare the data table with the drawing before you sign. <button class="btn sm" data-a="data">Review data</button></p>` : ''}${S.sample ? '<p class="gap" style="margin:0 0 8px">This is sample data. Start a new check before entering a real drawing.</p>' : ''}<div class="tw"><table class="ck"><thead><tr><th class="l">Check</th><th class="l">Result</th><th class="l">What was checked</th></tr></thead><tbody>${A.checks.map(c => `<tr><td class="l">${c.no}. ${c.name}</td><td class="l">${tag(c.state)}${c.findings ? `<div class="mute num">${c.findings} found, ${c.open} open</div>` : ''}</td><td class="l mute">${esc(ctext(c))}</td></tr>`).join('')}</tbody></table></div></section>
   <section><div class="sh"><h2>All findings (${A.findings.length})</h2></div>${A.findings.length ? A.findings.map(fcard).join('') : '<div class="none">No findings yet. Open a drawing or enter bar data.</div>'}</section>
   <section><div class="sh"><h2>Sign-off details</h2></div><div class="two">${M.map(([k, l]) => `<label class="fl"><span>${l}</span><input data-meta="${k}" ${k === 'date' ? 'type="date"' : ''} value="${esc(S.meta[k])}"></label>`).join('')}</div><label class="fl" style="margin-top:8px"><span>Remarks for the report</span><textarea data-meta="remarks">${esc(S.meta.remarks)}</textarea></label></section>
   <section><div class="sh"><h2>Detailed report</h2></div><p class="gap" style="margin:0 0 6px">Optional tables of all findings, for your records.</p><div class="sh"><select id="paper" style="width:auto" aria-label="Paper size">${Object.keys(PAPERS).map(p => `<option ${p === S.ui.paper ? 'selected' : ''}>${p}</option>`).join('')}</select><button class="btn" data-a="print">Print detailed report</button><button class="btn pri" data-a="a4">Export report A4 (PDF)</button></div></section>
