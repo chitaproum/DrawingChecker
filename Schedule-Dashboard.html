@@ -998,7 +998,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id == 'tmBase') { TM.base = e.target.value; const y = scrollY; $('tm').innerHTML = teamInner(); scrollTo(0, y); } });
 document.addEventListener('input', e => { if (e.target.id == 'tmQ') { TM.q = e.target.value; const pos = e.target.selectionStart; $('tm').innerHTML = teamInner(); const q = $('tmQ'); q.focus(); q.setSelectionRange(pos, pos); } });
 const projMenu = (p, d) => `<div class="pdd"><button type="button" class="nbtn${location.hash != '#team' && location.hash != '#org' ? ' on' : ''}" id="pddb" aria-haspopup="true" aria-expanded="false">${IC.grid || ''}All projects <span class="car">▾</span></button><div class="pddm" id="pddm" hidden><a href="#"${!p && location.hash != '#team' ? ' class="cur"' : ''}><b>All projects</b></a>${PROJ.map(q => `<a href="#${esc(q.id)}"${p && p.id == q.id && !d ? ' class="cur"' : ''}>${esc(q.name)}</a>${q.divisions.length > 1 ? q.divisions.map(x => `<a class="sd2${p && p.id == q.id && d && d.id == x.id ? ' cur' : ''}" href="#${esc(q.id)}--${esc(x.id)}">${esc(x.name)}</a>`).join('') : ''}`).join('')}</div></div>`;
-const crumbs = (p, d) => `<nav class="navb" aria-label="Pages">${projMenu(p, d)}${STAFF.length ? `<a class="nbtn${location.hash == '#team' ? ' on' : ''}" href="#team">Technical Team</a>` : ''}<a class="nbtn${location.hash == '#org' ? ' on' : ''}" href="#org">Organization Chart</a></nav>${p ? `<p class="crumb"><span>›</span> ${d ? `<a href="#${esc(p.id)}">${esc(p.name)}</a> <span>›</span> <b>${esc(d.name)}</b>` : `<b>${esc(p.name)}</b>`}</p>` : '<span style="flex:1"></span>'}`;
+const crumbs = (p, d) => `<nav class="navb" aria-label="Pages">${projMenu(p, d)}${STAFF.length ? `<a class="nbtn${location.hash == '#team' ? ' on' : ''}" href="#team">Technical Team</a>` : ''}<a class="nbtn${location.hash == '#org' ? ' on' : ''}" href="#org">Organization Chart</a><a class="nbtn${location.hash == '#report' ? ' on' : ''}" href="#report">Progress Report</a></nav>${p ? `<p class="crumb"><span>›</span> ${d ? `<a href="#${esc(p.id)}">${esc(p.name)}</a> <span>›</span> <b>${esc(d.name)}</b>` : `<b>${esc(p.name)}</b>`}</p>` : '<span style="flex:1"></span>'}`;
 const divTabs = (p, cur) => p.divisions.length > 1 ? `<div class="subsel"><label for="subSel">Sub-Project</label><select id="subSel" aria-label="Sub-Project"><option value="${esc(p.id)}"${cur ? '' : ' selected'}>All sub-projects (${p.divisions.length})</option>${p.divisions.map(d => `<option value="${esc(p.id)}--${esc(d.id)}"${cur == d ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>` : '';
 const sheetBtnUrl = () => CFG.sheet ? sheetUrl(CFG.sheet) : '';
 function projectView(p){
@@ -1041,6 +1041,7 @@ function render(){
   $('who').classList.toggle('on', signedIn()); $('who').title = signedIn() ? 'Signed in with Google' : '';
   $('cbar').innerHTML = `${crumbs(p && PROJ.length > 0 ? p : null, p && p.divisions.length > 1 ? d : null)}<span class="chip-d">${IC.cal} Status Date: ${esc(today.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}))}</span>`;
   $('app').innerHTML = pid == 'org' ? orgView()
+    : pid == 'report' ? reportView()
     : !CFG.sheet ? emptyView()
     : cfgError ? `<div class="tr"><div><h1>Can't read the Projects tab</h1></div></div>${errBox(CFG.tab, cfgError)}${stamp()}`
     : !PROJ.length ? (loading ? '<p class="sub">Loading schedules from Google Sheets…</p>' : `<div class="tr"><div><h1>No projects yet</h1><p class="sub">Add rows to the ${esc(CFG.tab)} tab: Project, Division, Sheet link, Tab.</p></div></div>${stamp()}`)
@@ -1187,6 +1188,126 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { if (e.target.id == 'cfgSheet' || e.target.id == 'cfgTab') $('shareUrl').value = shareLink({sheet: $('cfgSheet').value.trim(), tab: $('cfgTab').value.trim()}); });
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+
+// ---------- Progress report: slides for the Top Management Team (1 or 3 months), built only from the schedules in this dashboard
+const RPM = () => lsGet('rpt_meta', {n: 3, end: '', company: '', by: '', date: ''});
+const mkd = d => d.getFullYear()*12 + d.getMonth();
+const mlab = k => new Date(Math.floor(k/12), k % 12, 1).toLocaleDateString('en-GB', {month: 'short', year: 'numeric'});
+const dshort = d => d.toLocaleDateString('en-GB', {day: '2-digit', month: 'short'});
+const DASH = '<span class="rd">—</span>';
+function rpData(){
+  const M = RPM(), N = M.n == 1 ? 1 : 3, now = mkd(today), end = M.end ? +M.end : now, months = Array.from({length: N}, (_, i) => end - N + 1 + i);
+  const ok = PROJ.filter(p => p.c && p.c.n), all = ok.flatMap(p => p.c.leaves.map(r => Object.assign({proj: p}, r))), leaves = all, tot = leaves.length ? roll(leaves) : {a: 0, pl: 0};
+  const per = months.map(k => { const iss = leaves.filter(r => r.a >= 1 && r.af && mkd(r.af) == k); return {k, planned: leaves.filter(r => mkd(r.f) == k).length, issued: iss.length, ontime: iss.filter(r => r.af <= r.f).length, early: iss.filter(r => r.af < r.f)}; });
+  const sum = f => per.reduce((x, p) => x + f(p), 0), overdue = leaves.filter(r => r.a < 1 && r.f < today).sort((a, b) => a.f - b.f);
+  const next = Array.from({length: N}, (_, i) => end + 1 + i).map(k => { const e = new Date(Math.floor(k/12), k % 12 + 1, 0), due = leaves.filter(r => r.a < 1 && mkd(r.f) == k).sort((a, b) => a.f - b.f);
+    const W = leaves.reduce((x, r) => x + r.w, 0), pl = W ? leaves.reduce((x, r) => x + r.w*Math.max(0, Math.min(1, r.f > r.s ? (e - r.s)/(r.f - r.s) : (e >= r.f ? 1 : 0))), 0)/W : 0; return {k, due, pl}; });
+  return {M, N, end, months, ok, leaves, tot, per, sum, overdue, next, W: leaves.length};
+}
+function reportView(){
+  const M = RPM(), D = rpData(), now = mkd(today), opts = Array.from({length: 12}, (_, i) => now - i);
+  return `<div class="tr"><div><h1>Progress Report</h1><p class="sub">Slides for the Top Management Team. Every figure is taken from the schedules in this dashboard, nothing else to fill in.</p></div></div>
+  <div class="rpbox"><div class="rpf"><label>Period<select data-rp="n"><option value="1" ${D.N == 1 ? 'selected' : ''}>1 month</option><option value="3" ${D.N == 3 ? 'selected' : ''}>3 months</option></select></label>
+  <label>Last month of the period<select data-rp="end">${opts.map(k => `<option value="${k}" ${k == D.end ? 'selected' : ''}>${mlab(k)}</option>`).join('')}</select></label>
+  <label>Company<input data-rp="company" value="${esc(M.company)}" placeholder="Company name"></label>
+  <label>Presented by<input data-rp="by" value="${esc(M.by)}" placeholder="Name, position"></label>
+  <label>Date<input data-rp="date" value="${esc(M.date || today.toLocaleDateString('en-GB', {day: '2-digit', month: 'long', year: 'numeric'}))}"></label></div>
+  <div class="rpa"><button type="button" class="btn" data-rp-go="1" style="background:#168a5a;color:#fff;border-color:#168a5a">Generate ${D.N}-month slides</button><span class="sub">${esc(D.months.map(mlab).join(' – '))} · ${D.W} drawings from ${D.ok.length} projects · ${STAFF.length} staff</span></div></div>
+  <div class="ocard" style="margin-top:18px"><h2 class="olab">What the slides contain</h2><table class="rpt"><tbody>
+  <tr><td>1 Cover · 2 Executive summary</td><td>Actual vs plan progress, drawings issued vs planned, on-time rate, overdue items, main result, concern and next priority</td></tr>
+  <tr><td>3 Progress scorecard</td><td>Progress, drawings planned, issued, issued on time and overdue, month by month</td></tr>
+  <tr><td>4 Progress by project</td><td>Plan, actual, variance, status, drawings done, late items and next milestone</td></tr>
+  <tr><td>5 Drawing output by month</td><td>Planned and issued bars, trend, overdue and longest delay</td></tr>
+  <tr><td>6 Key achievements</td><td>Drawings issued, drawings finished ahead of plan (days saved), top issuers</td></tr>
+  <tr><td>7 Issues and risks</td><td>Most overdue drawings, the people responsible and how many days late</td></tr>
+  <tr><td>8 Team and workload</td><td>Staff by division with open, late and completed drawings (from the Technical Team tab)</td></tr>
+  <tr><td>9 Plan for the next period</td><td>Drawings due each coming month, the first ones to issue, target progress</td></tr></tbody></table></div>`;
+}
+function rpSlides(D){
+  const M = D.M, co = M.company, by = M.by, dt = M.date || today.toLocaleDateString('en-GB', {day: '2-digit', month: 'long', year: 'numeric'});
+  const per = D.months.length == 1 ? mlab(D.months[0]) : mlab(D.months[0]) + ' – ' + mlab(D.months[D.months.length - 1]), pc = v => Math.round(v*100) + '%', fx = v => v == null || v === '' ? DASH : esc(v);
+  let n = 0; const sl = (title, body, cls) => `<section class="sl ${cls || ''}">${title ? `<h2>${esc(title)}</h2>` : ''}${body}<footer><span>Technical Department progress report</span><span>${++n}</span></footer></section>`;
+  const iss = D.sum(p => p.issued), pln = D.sum(p => p.planned), onT = D.sum(p => p.ontime), early = D.per.flatMap(p => p.early), saved = early.reduce((x, r) => x + Math.round((r.f - r.af)/DAY), 0);
+  const late = r => Math.max(1, Math.round((today - r.f)/DAY)), rate = iss ? Math.round(onT/iss*100) + '%' : '';
+  const stat = (big, txt) => `<div class="rst"><b>${big}</b><span>${txt}</span></div>`, kv = (k, v) => `<div class="rkv"><b>${k}</b><span>${v ? esc(v) : '—'}</span></div>`;
+  const cats = D.ok.map(p => ({p, c: catOf(p.c.tot.a, p.c.tot.pl), g: (p.c.tot.a - p.c.tot.pl)*100})), worst = [...cats].sort((a, b) => a.g - b.g)[0], nLate = cats.filter(x => x.c == 'Late').length, nRisk = cats.filter(x => x.c == 'At Risk').length;
+  const upc = D.leaves.filter(r => r.a < 1 && r.f >= today).sort((a, b) => a.f - b.f)[0] || D.overdue[0];
+  const S = [];
+  S.push(sl('', `<div class="rti"><p class="reyebrow">For the Top Management Team</p><h1>Technical Department<br>progress report</h1><div class="rtg"><span>Company</span><b>${fx(co)}</b><span>Period</span><b>${esc(per)}</b><span>Presented by</span><b>${fx(by)}</b><span>Date</span><b>${esc(dt)}</b></div></div>`, 'cover'));
+  S.push(sl('Executive summary', `<div class="rsts">${stat(pc(D.tot.a), 'Actual progress, against ' + Math.round(D.tot.pl*100) + '% planned')}${stat(iss, 'Drawings issued, against ' + pln + ' planned')}${stat(rate || DASH, 'Issued on or before the plan date')}${stat(D.overdue.length, 'Items overdue at period end')}</div>
+    ${kv('Main result', iss ? `${iss} drawings issued in ${per}, ${onT} of them on time${early.length ? '; ' + early.length + ' finished ahead of plan' : ''}.` : `No drawing was finished in ${per}.`)}${kv('Main concern', worst && worst.g < -.5 ? `${worst.p.name} is ${Math.abs(Math.round(worst.g))} points behind plan. ${nLate} late and ${nRisk} at risk of ${cats.length} projects; ${D.overdue.length} items overdue.` : 'All projects are on or ahead of plan.')}${kv('Next priority', upc ? `${upc.t.n} · ${upc.proj.name} (${dshort(upc.f)})` : '')}${kv('Attention', D.overdue[0] ? `Longest overdue: ${D.overdue[0].t.n} · ${D.overdue[0].proj.name}, ${late(D.overdue[0])} days late` : '')}`));
+  /* scorecard */
+  const mc = D.months.map(mlab), row = (name, vals, st) => `<tr><td>${name}</td>${vals.map(v => `<td>${v === '' || v == null ? DASH : v}</td>`).join('')}<td>${st}</td></tr>`, tag = (ok, t1, t2) => `<i class="${ok ? 'ok' : 'bad'}">${ok ? t1 : t2}</i>`;
+  const done = D.leaves.filter(r => r.a >= 1).length;
+  S.push(sl('Progress scorecard', `<table class="rtb"><thead><tr><th>Measure</th>${mc.map(m => `<th>${m}</th>`).join('')}<th>Status</th></tr></thead><tbody>
+    ${row('Actual progress (all projects, today)', D.months.map((_, i) => i == D.N - 1 ? pc(D.tot.a) : ''), tag(D.tot.a - D.tot.pl > -.05, 'Plan ' + pc(D.tot.pl) + ', within 5 points', 'Behind plan ' + pc(D.tot.pl)))}
+    ${row('Drawings planned', D.per.map(p => p.planned), '')}${row('Drawings issued', D.per.map(p => p.issued), tag(iss >= pln, 'On plan', iss + ' of ' + pln))}
+    ${row('Issued on or before plan date', D.per.map(p => p.issued ? Math.round(p.ontime/p.issued*100) + '%' : ''), rate ? tag(onT/iss >= .8, 'Good', 'Below 80%') : '')}
+    ${row('Finished ahead of plan', D.per.map(p => p.early.length), saved ? saved + ' days saved' : '')}
+    ${row('Drawings complete / total', D.months.map((_, i) => i == D.N - 1 ? done + ' / ' + D.W : ''), '')}${row('Items overdue', D.months.map((_, i) => i == D.N - 1 ? D.overdue.length : ''), tag(!D.overdue.length, 'None', D.overdue.length + ' open'))}</tbody></table><p class="rsrc">Source: Schedule Dashboard, data to ${esc(today.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}))}. Drawings count in the month of their Plan Finish (planned) and Actual Finish (issued).</p>`));
+  /* projects */
+  const nm = p => { const L = p.c.leaves.filter(x => x.a < 1), r = L.filter(x => x.f >= today).sort((a, b) => a.f - b.f)[0] || [...L].sort((a, b) => a.f - b.f)[0]; return r ? `${r.t.n}, ${dshort(r.f)}` : 'Complete'; };
+  S.push(sl('Progress by project', `<table class="rtb"><thead><tr><th>Project</th><th>Drawings</th><th>Plan</th><th>Actual</th><th>Variance</th><th>Status</th><th>Late</th><th>Next milestone</th></tr></thead><tbody>${cats.slice(0, 9).map(({p, c}) => { const x = p.c.tot, g = Math.round((x.a - x.pl)*100); return `<tr><td><b>${esc(p.name)}</b></td><td>${p.c.leaves.filter(r => r.a >= 1).length} / ${p.c.n}</td><td>${pc(x.pl)}</td><td>${pc(x.a)}</td><td>${g > 0 ? '+' : ''}${g}%</td><td><i class="${c == 'On Track' ? 'ok' : c == 'Late' ? 'bad' : 'mid'}">${c == 'On Track' ? 'On track' : c == 'At Risk' ? 'At risk' : 'Late'}</i></td><td>${p.c.leaves.filter(r => r.a < 1 && r.f < today).length}</td><td>${esc(nm(p))}</td></tr>`; }).join('')}</tbody></table>${cats.length > 9 ? `<p class="rsrc">${cats.length - 9} more projects not shown.</p>` : ''}<p class="rsrc">Status follows the dashboard: on track = within 0.5 points of plan or ahead; at risk = up to 5 points behind; late = more than 5 points behind.</p>`));
+  /* output */
+  const mx = Math.max(1, ...D.per.flatMap(p => [p.planned, p.issued])), bw = D.N == 1 ? 90 : 64, gw = bw*2 + 30, x0 = 40;
+  const bars = D.per.map((p, i) => { const gx = x0 + i*(gw + 90) + (D.N == 1 ? 140 : 0), ser = [['#9aa7b1', p.planned], ['#1f5f8b', p.issued]]; return ser.map(([c, v], j) => { const h = v/mx*250; return `<rect x="${gx + j*(bw + 6)}" y="${300 - h}" width="${bw}" height="${h}" fill="${c}"/><text x="${gx + j*(bw + 6) + bw/2}" y="${292 - h}" text-anchor="middle" class="rbl">${v}</text>`; }).join('') + `<text x="${gx + (gw - 30)/2}" y="330" text-anchor="middle" class="rbm">${mlab(p.k)}</text>`; }).join('');
+  const byDv = {}; D.overdue.forEach(r => { const k = r.t.dv || (r.div && r.div.division) || 'Other'; byDv[k] = (byDv[k] || 0) + 1; }); const topDv = Object.entries(byDv).sort((a, b) => b[1] - a[1])[0], first = D.per[0], last = D.per[D.N - 1];
+  S.push(sl('Drawing output by month', `<div class="rtwo"><div class="rchart"><div class="rlg"><i style="background:#9aa7b1"></i>Planned<i style="background:#1f5f8b"></i>Issued</div><svg viewBox="0 0 ${Math.max(560, x0 + D.N*(gw + 90))} 345" class="rbc"><line x1="30" y1="300" x2="100%" y2="300" stroke="#16202c" stroke-width="2"/>${bars}</svg></div>
+    <aside class="rnote"><h3>What the numbers show</h3><p><b>Trend:</b> ${D.N > 1 ? (last.issued > first.issued ? 'output is rising' : last.issued < first.issued ? 'output is falling' : 'output is steady') + `, ${first.issued} → ${last.issued} drawings issued per month.` : `${last.issued} issued against ${last.planned} planned.`}</p>
+    <p><b>Overdue:</b> ${D.overdue.length} drawings${D.overdue[0] ? `, longest ${late(D.overdue[0])} days late` : ''}</p><p><b>Most overdue division:</b> ${topDv ? esc(topDv[0]) + ' (' + topDv[1] + ')' : '—'}</p><p><b>Issued on time:</b> ${rate || '—'}</p></aside></div>`));
+  /* achievements */
+  const who = {}; D.per.forEach(p => 0); D.leaves.filter(r => r.a >= 1 && r.af && D.months.includes(mkd(r.af))).forEach(r => { const k = r.t.who || '—'; who[k] = (who[k] || 0) + 1; }); const topW = Object.entries(who).filter(x => x[0] != '—').sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const projD = {}; D.per.forEach(() => 0); D.leaves.filter(r => r.a >= 1 && r.af && D.months.includes(mkd(r.af))).forEach(r => { projD[r.proj.name] = (projD[r.proj.name] || 0) + 1; }); const topP = Object.entries(projD).sort((a, b) => b[1] - a[1])[0];
+  const ahead = cats.filter(x => x.g > .5).sort((a, b) => b.g - a.g);
+  S.push(sl('Key achievements', `<div class="rcards"><div class="rcd"><em>Delivery</em><h3>${iss} drawings issued</h3><p>${onT} on or before plan date${topP ? '. Most from ' + esc(topP[0]) + ' (' + topP[1] + ')' : ''}.</p><b>Result: ${rate ? rate + ' on time' : '—'}</b></div>
+    <div class="rcd"><em>Ahead of plan</em><h3>${early.length} drawings early</h3><p>${early.length ? 'Finished before the plan date, in ' + new Set(early.map(r => r.proj.name)).size + ' projects.' : 'No drawing finished early in this period.'}${ahead[0] ? ' Furthest ahead: ' + esc(ahead[0].p.name) + ' (+' + Math.round(ahead[0].g) + ' points).' : ''}</p><b>Result: ${saved} days saved</b></div>
+    <div class="rcd"><em>Team</em><h3>Top issuers</h3><p>${topW.length ? topW.map(([k, v]) => esc(k) + ' · ' + v).join('<br>') : 'No named draftsman on the finished drawings.'}</p><b>Result: ${topW.reduce((x, y) => x + y[1], 0)} drawings</b></div></div>`));
+  /* issues */
+  const lv = r => late(r) > 30 ? ['High', 'bad'] : late(r) > 7 ? ['Medium', 'mid'] : ['Low', 'ok'], list = D.overdue.slice().sort((a, b) => a.f - b.f).slice(0, 7);
+  S.push(sl('Issues and risks', list.length ? `<table class="rtb"><thead><tr><th>Overdue drawing</th><th>Project</th><th>Plan finish</th><th>Days late</th><th>Level</th><th>Responsible</th></tr></thead><tbody>${list.map(r => { const l = lv(r); return `<tr><td><b>${esc(r.t.n)}</b></td><td>${esc(r.proj.name)}</td><td>${dshort(r.f)}</td><td>${late(r)}</td><td><i class="${l[1]}">${l[0]}</i></td><td>${fx(r.t.who || r.t.dv)}</td></tr>`; }).join('')}</tbody></table><p class="rsrc">${D.overdue.length} items overdue in total; the ${list.length} most overdue are shown. Level: high = over 30 days late, medium = over 7 days.</p>` : `<p class="rempty">No overdue drawings. Every drawing is on or ahead of its plan finish date.</p>`));
+  /* team */
+  const divs = [...new Set(STAFF.map(x => x.div || 'Other'))], dvOf = r => (r.t.dv || (r.div && r.div.division) || '').toLowerCase();
+  const trs = divs.map(t => { const staff = STAFF.filter(x => (x.div || 'Other') == t).length, mine = D.leaves.filter(r => dvOf(r) == t.toLowerCase()), op = mine.filter(r => r.a < 1), lt = op.filter(r => r.f < today), dn = mine.filter(r => r.a >= 1 && r.af && D.months.includes(mkd(r.af)));
+    return {t, staff, op: op.length, lt: lt.length, dn: dn.length}; });
+  const T = k => trs.reduce((x, r) => x + r[k], 0);
+  S.push(sl('Team and workload', trs.length ? `<table class="rtb"><thead><tr><th>Division</th><th>Staff</th><th>Open drawings</th><th>Open per person</th><th>Late</th><th>Issued in period</th></tr></thead><tbody>${trs.map(r => `<tr><td><b>${esc(r.t)}</b></td><td>${r.staff}</td><td>${r.op}</td><td>${r.staff ? (r.op/r.staff).toFixed(1) : '—'}</td><td>${r.lt}</td><td>${r.dn}</td></tr>`).join('')}<tr class="rtt"><td>Total</td><td>${T('staff')}</td><td>${T('op')}</td><td>${T('staff') ? (T('op')/T('staff')).toFixed(1) : '—'}</td><td>${T('lt')}</td><td>${T('dn')}</td></tr></tbody></table><p class="rsrc">Staff from the Technical Team tab. Drawings are counted by the division in the schedule. Open per person shows where the load is heaviest.</p>` : `<p class="rempty">No staff list found. Add the Technical Team tab to show the team and workload.</p>`));
+  /* plan */
+  S.push(sl('Plan for the next period', `<div class="rcols">${D.next.map(m => `<div class="rpc"><em>${mlab(m.k)}</em><h3>${m.due.length} drawings due</h3><ul>${m.due.slice(0, 4).map(r => `<li>${esc(r.t.n)} · ${esc(r.proj.name)}</li>`).join('') || '<li>—</li>'}</ul><b>Target: ${pc(m.pl)} progress</b></div>`).join('')}</div><p class="rsrc">Target = planned progress at month end from the Plan Start and Plan Finish dates. ${D.overdue.length} overdue drawings are carried over.</p>`));
+  return S;
+}
+const RPCSS = `#rpt{position:fixed;inset:0;z-index:9999;background:#222a33;display:none;flex-direction:column}#rpt.on{display:flex}
+#rpt .rb{display:flex;gap:10px;align-items:center;justify-content:center;padding:8px;background:#161c23;color:#fff;font:600 14px Inter,"Segoe UI",sans-serif}#rpt .rb button{background:#2d3743;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}#rpt .rb button:hover{background:#3b4858}#rpt .rb .go{background:#168a5a}
+#rpt .rs{flex:1;display:grid;place-items:center;overflow:hidden}#rpt .rw{width:1280px;height:720px;transform-origin:center;flex:none}
+.sl{display:none;position:relative;width:1280px;height:720px;box-sizing:border-box;padding:54px 64px;background:#f7f5f1;color:#1a2433;font-family:Barlow,"Segoe UI",Arial,sans-serif;overflow:hidden}.sl.cur{display:block}
+.sl h2{font-size:38px;margin:0 0 26px;color:#1d2b3a;font-weight:700}.sl footer{position:absolute;left:64px;right:64px;bottom:30px;display:flex;justify-content:space-between;font-size:13px;color:#6b7580}.sl.cover footer{display:none}
+.sl .rd{color:#a3aab1}.sl .reyebrow{color:#b5532b;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:15px;margin:80px 0 14px}.sl h1{font-size:62px;line-height:1.05;margin:0 0 50px;color:#1d2b3a}
+.sl .rtg{display:grid;grid-template-columns:150px 1fr;gap:12px 20px;font-size:21px}.sl .rtg span{color:#b5532b;font-weight:700}.sl .rtg b{font-weight:500}
+.sl .rsts{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:34px}.sl .rst{background:#e7e9e6;border-radius:6px;padding:22px 20px;min-height:116px}.sl .rst b{display:block;font-size:42px;color:#1f5f8b;line-height:1.1}.sl .rst span{font-size:17px}
+.sl .rkv{display:grid;grid-template-columns:170px 1fr;gap:16px;margin:0 0 15px;font-size:20px}.sl .rkv b{color:#b5532b}
+.sl .rtb{width:100%;border-collapse:collapse;font-size:17px}.sl .rtb th{text-align:left;color:#b5532b;font-size:14px;padding:9px 10px;border-bottom:2px solid #1d2b3a}.sl .rtb td{padding:11px 10px;border-bottom:1px solid #d9dcd8;vertical-align:top}.sl .rtb tr.rtt td{font-weight:700;border-top:2px solid #1d2b3a}
+.sl i{font-style:normal;font-weight:700;border-radius:4px;padding:2px 9px;font-size:14px}.sl i.ok{background:#dcf0e4;color:#16703f}.sl i.mid{background:#fdecc8;color:#8a5a06}.sl i.bad{background:#f7d9d6;color:#a3261d}
+.sl .rsrc{font-size:14px;color:#6b7580;margin-top:14px}.sl .rtwo{display:grid;grid-template-columns:1fr 390px;gap:30px}.sl .rnote{background:#e7e9e6;padding:24px 26px;border-radius:6px;font-size:17px}.sl .rnote h3{margin:0 0 14px;font-size:21px}
+.sl .rlg{display:flex;gap:10px;align-items:center;font-size:16px;margin-bottom:8px}.sl .rlg i{width:16px;height:16px;padding:0;border-radius:2px;display:inline-block;margin-left:12px}.sl .rbc{width:100%}.sl .rbl{font-size:15px;fill:#333}.sl .rbm{font-size:17px;fill:#1d2b3a}
+.sl .rcards,.sl .rcols{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.sl .rcd,.sl .rpc{background:#e7e9e6;border-radius:6px;padding:24px;min-height:350px}.sl em{font-style:normal;color:#b5532b;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:14px}.sl h3{font-size:23px;margin:10px 0}.sl .rcd p{font-size:17px}.sl .rcd b,.sl .rpc b{display:block;margin-top:14px;color:#1f5f8b;font-size:18px}.sl .rpc ul{padding-left:20px;font-size:17px;line-height:1.7}
+.sl .rempty{font-size:21px;color:#6b7580;max-width:760px;line-height:1.6}
+@media print{body.rp>*:not(#rpt){display:none!important}#rpt{position:static!important;display:block!important;background:none!important}#rpt .rb{display:none!important}#rpt .rs{display:block!important;overflow:visible!important}#rpt .rw{transform:none!important;width:auto!important;height:auto!important}.sl{display:block!important;break-after:page;page-break-after:always}@page{size:1280px 720px;margin:0}}
+.rpbox{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:20px;margin-top:14px}.rpf{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.rpf label{display:grid;gap:5px;font-size:12.5px;font-weight:700;color:var(--mute)}.rpf input,.rpf select{min-height:40px;border:1px solid var(--rule);border-radius:9px;padding:0 10px;font:inherit;background:var(--panel);color:var(--ink)}.rpa{display:flex;gap:16px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.rpt{width:100%;border-collapse:collapse;font-size:14px}.rpt th{text-align:left;color:var(--mute);font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;padding:8px;border-bottom:1px solid var(--rule)}.rpt td{padding:9px 8px;border-bottom:1px solid var(--rule)}`;
+let RPI = 0, RPS = [];
+function rpFit(){ const w = document.querySelector('#rpt .rw'); if (!w) return; const s = Math.min(innerWidth/1280, (innerHeight - 56)/720); w.style.transform = `scale(${s})`; w.style.margin = `${-(720 - 720*s)/2}px ${-(1280 - 1280*s)/2}px`; }
+function rpShow(i){ RPI = Math.max(0, Math.min(RPS.length - 1, i)); document.querySelectorAll('#rpt .sl').forEach((s, j) => s.classList.toggle('cur', j == RPI)); const c = document.querySelector('#rpt .cnt'); if (c) c.textContent = (RPI + 1) + ' / ' + RPS.length; }
+function rpOpen(){
+  const D = rpData(); if (!D.W) return alert('No schedule data loaded yet.'); RPS = rpSlides(D);
+  let el = document.getElementById('rpt'); if (!el) { el = document.createElement('div'); el.id = 'rpt'; document.body.appendChild(el); const st = document.createElement('style'); st.textContent = RPCSS; document.head.appendChild(st); }
+  el.innerHTML = `<div class="rb"><button data-rp-x="prev">‹ Prev</button><span class="cnt"></span><button data-rp-x="next">Next ›</button><button class="go" data-rp-x="pdf">Save as PDF</button><button data-rp-x="close">Close (Esc)</button></div><div class="rs"><div class="rw">${RPS.join('')}</div></div>`;
+  el.classList.add('on'); document.body.classList.add('rp'); rpShow(0); rpFit();
+}
+const rpClose = () => { const el = document.getElementById('rpt'); if (el) el.classList.remove('on'); document.body.classList.remove('rp'); };
+document.addEventListener('click', e => { const t = e.target; if (t.closest('[data-rp-go]')) return rpOpen();
+  const x = t.closest('[data-rp-x]'); if (!x) return; const a = x.dataset.rpX; if (a == 'prev') rpShow(RPI - 1); else if (a == 'next') rpShow(RPI + 1); else if (a == 'close') rpClose(); else if (a == 'pdf') { document.title = 'Technical_Department_Progress_Report'; window.print(); } });
+document.addEventListener('keydown', e => { const el = document.getElementById('rpt'); if (!el || !el.classList.contains('on')) return; if (e.key == 'Escape') rpClose(); else if (/Arrow(Right|Down)|PageDown| /.test(e.key)) { rpShow(RPI + 1); e.preventDefault(); } else if (/Arrow(Left|Up)|PageUp/.test(e.key)) rpShow(RPI - 1); });
+addEventListener('resize', rpFit);
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.rp; if (!k) return; const M = RPM(); M[k] = k == 'n' ? +e.target.value : e.target.value; try { localStorage.setItem('rpt_meta', JSON.stringify(M)); } catch(x) {} if (k == 'n' || k == 'end') render(); });
 
 CFG = readCfg();
 render();
