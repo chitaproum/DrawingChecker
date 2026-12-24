@@ -27,7 +27,7 @@ header .id{margin-right:auto;display:flex;gap:12px;align-items:baseline;min-widt
 main{flex:1;display:flex;min-height:0}
 #left{flex:1;min-width:0;display:flex;flex-direction:column}
 #grip{width:7px;cursor:col-resize;background:var(--bg);border-inline:1px solid var(--line);touch-action:none}#grip:hover{background:var(--sel)}
-#right{width:var(--rw,690px);max-width:75vw;min-width:320px;display:flex;flex-direction:column;background:var(--panel)}
+#right{width:var(--rw,740px);max-width:75vw;min-width:320px;display:flex;flex-direction:column;background:var(--panel)}
 #tools{display:flex;gap:4px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
 #tools .sep{width:1px;height:20px;background:var(--line);margin:0 5px}
 #tools .btn{display:inline-flex;gap:6px;align-items:center}
@@ -52,7 +52,7 @@ main{flex:1;display:flex;min-height:0}
 .empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:20px;color:#26313a;cursor:default}[data-theme=dark] .empty{color:var(--ink)}
 .empty p{margin:0;max-width:300px}.dropping{outline:3px solid var(--accent);outline-offset:-6px}
 #tabs{display:flex;border-bottom:1px solid var(--line);padding:0 6px;overflow-x:auto;flex:none}
-#tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 8px 6px;font-family:var(--head);font-weight:600;color:var(--mute);white-space:nowrap}
+#tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 7px 6px;font-family:var(--head);font-weight:600;color:var(--mute);white-space:nowrap}
 #tabs button[aria-selected=true]{color:var(--ink);border-color:var(--accent)}#tabs b{font-weight:600;margin-left:5px;padding:0 5px;border-radius:8px;background:var(--line2)}
 #body{flex:1;overflow:auto;padding:12px 14px 40px}
 section{margin-bottom:22px}.sh{display:flex;gap:8px;align-items:center;margin-bottom:7px;flex-wrap:wrap}.sh h2{margin-right:auto}
@@ -95,6 +95,7 @@ html,body{height:auto;overflow:visible;background:#fff!important;color:#111;disp
   <div class="id"><a class="btn" href="index.html" title="Back to the main dashboard" style="text-decoration:none;font-weight:700">← Hub</a><h1>Shop Drawing QA/QC Checker</h1><span id="dwgno"></span></div>
   <span id="saved" class="mute" role="status"></span>
   <button class="btn" data-a="open">Open drawing</button>
+  <button class="btn" data-a="opendd">Open DD</button>
   <button class="btn" data-a="read">Check PDF</button>
   <button class="btn" data-a="data">Bar data</button>
   <button class="btn" data-a="sample">Load sample data</button>
@@ -324,7 +325,7 @@ const Engine = (() => {
     [1, 'Bar marks: elevation and sections'], [2, 'Bar marks: drawing and schedule'], [3, 'Bar count'],
     [4, 'Unreadable or overlapping text'], [5, 'Bar length limit and duplicates'], [6, 'Callout length against schedule'],
     [7, 'Diameter and steel grade'], [8, 'Schedule arithmetic and weight'], [9, 'Spelling, headers and title block'],
-    [10, 'Cover and bending dimensions'], [11, 'Section marks, view titles and scales'], [12, 'Dimensions'] ];
+    [10, 'Cover and bending dimensions'], [11, 'Section marks, view titles and scales'], [12, 'Dimensions'], [13, 'Detail design (DD) against shop drawing'] ];
   const READ_ITEMS = [
     ['r1', 'Approval stamp does not cover text or dimensions'], ['r2', 'Title block text is complete and legible'],
     ['r3', 'Bar marks and callouts in dense stirrup zones are legible'], ['r4', 'No dimension or leader text overlaps or is cut off'],
@@ -332,7 +333,7 @@ const Engine = (() => {
 
   // [key, name, default]; 'auto' keeps the level that the check gives
   const RULES = [
-    ['section', 'Mark missing from sections or elevation', 'error'], ['ref', 'Section mark, view title or scale does not match', 'error'], ['dim', 'Dimension wrong or missing', 'error'], ['cov1', 'Side cover dimensioned on one side only', 'error'], ['label', 'Bar not labelled in its section', 'error'], ['sched', 'Mark missing from drawing or schedule', 'error'],
+    ['section', 'Mark missing from sections or elevation', 'error'], ['ref', 'Section mark, view title or scale does not match', 'error'], ['dim', 'Dimension wrong or missing', 'error'], ['cov1', 'Side cover dimensioned on one side only', 'error'], ['ddm', 'DD: bars or stirrups missing', 'error'], ['ddl', 'DD: bars or stirrup zone too short', 'error'], ['ddd', 'DD: stirrups placed twice', 'error'], ['ddx', 'DD: more bars than required', 'warn'], ['dds', 'DD: size, cover or concrete differs', 'error'], ['label', 'Bar not labelled in its section', 'error'], ['sched', 'Mark missing from drawing or schedule', 'error'],
     ['count', 'Bar count does not match', 'error'], ['long', 'Bar over the stock length', 'error'], ['dupS', 'Same stirrup or tie under two marks', 'error'], ['dupM', 'Same main bar under two marks', 'warn'], ['dupL', 'Same length only', 'note'],
     ['length', 'Callout length over tolerance', 'error'], ['dia', 'Diameter or steel grade mismatch', 'error'], ['steel', 'Steel note wording', 'off'],
     ['calc', 'Length or weight arithmetic', 'error'], ['uw', 'Unit weight is not d²/162.2', 'warn'], ['tm', 'Total Mark number', 'error'],
@@ -340,7 +341,7 @@ const Engine = (() => {
   const RULE_DEFAULT = Object.fromEntries(RULES.map(r => [r[0], r[2]]));
   function ruleOf(f, call) {
     const [, a, b] = f.id.split('|');
-    if (f.check === 12) return f.level === 'note' ? '' : a === 'c1' ? 'cov1' : 'dim'; if (f.check === 11) return f.level === 'note' ? '' : 'ref'; if (f.check === 1 && f.uncut) return ''; if (f.check === 1) return b === 'det' ? 'label' : 'section'; if (f.check === 2) return 'sched'; if (f.check === 3) return 'count';
+    if (f.check === 13) return { tl: 'ddl', bl: 'ddl', sl: 'ddl', st: 'ddd', tx: 'ddx', bx: 'ddx', sz: 'dds', cv: 'dds', cc: 'dds' }[a] || 'ddm'; if (f.check === 12) return f.level === 'note' ? '' : a === 'c1' ? 'cov1' : 'dim'; if (f.check === 11) return f.level === 'note' ? '' : 'ref'; if (f.check === 1 && f.uncut) return ''; if (f.check === 1) return b === 'det' ? 'label' : 'section'; if (f.check === 2) return 'sched'; if (f.check === 3) return 'count';
     if (f.check === 5) return f.marks.length < 2 ? 'long' : f.id.endsWith('|len') ? 'dupL' : f.marks.every(m => call.some(c => c.mark === m && c.sp)) ? 'dupS' : 'dupM';
     if (f.check === 6) return f.level === 'note' ? '' : 'length'; if (f.check === 7) return a === 'amb' ? 'steel' : 'dia';
     if (f.check === 8) return a === 'uw' ? 'uw' : a === 'tm' ? 'tm' : 'calc'; if (f.check === 9) return a === 'sp' || a === 'la' ? 'spell' : a === 'un' ? 'unit' : a === 'uw' ? '' : 'title';
@@ -726,6 +727,10 @@ const Engine = (() => {
       C[12].checked = DM.length; C[12].passText = `${DM.length - noLine.length} dimensions measured against their dimension lines, ${chainsOut.filter(c => c.sum !== null).length} chains added up${dep ? ', section sizes compared with the elevation' : ''}${C[12].st ? `, ${C[12].st} stirrup sizes compared with the cover lines` : ''}`;
     }
 
+    // 13
+    const secD = DM.filter(d => d.v !== VIEW_ELEV && !d.bad), big = o => { const v = secD.filter(d => d.o === o).map(d => d.val); return v.length ? Math.max(...v) : null; }, cvs = S.cover.map(c => num(c.shown)).filter(x => x !== null);
+    const ddRes = (typeof DD !== 'undefined' ? DD : global.DD).compare(S, M, sch, (lv, k, t, d, mk) => add(13, lv, k, t, d, mk || []), C[13], { w: big('h'), h: big('v'), cover: cvs.length ? Math.min(...cvs) : null }) || null;
+
     // 4 – reviewer's own inspection
     const rd = S.read || {};
     if ((rd.doubled || []).length) add(4, 'note', 'dbl|' + rd.doubled.length, `${rd.doubled.length} labels are printed twice in the same place`, `They look bolder than the rest: ${[...new Set(rd.doubled)].slice(0, 12).join(', ')}. Usually a tag placed twice in the model.`);
@@ -753,7 +758,7 @@ const Engine = (() => {
       return c;
     });
     M.forEach(m => { const fs = F.filter(f => f.marks.includes(m.mark) && [1, 2, 3, 6, 7].includes(f.check)); m.level = fs.reduce((a, f) => rank[f.level] > (rank[a] || 0) ? f.level : a, ''); });
-    return { findings: F, off: OFF, chains: chainsOut, checks, matrix: M, views, sch, dups, summary, hasE, hasS, hasT };
+    return { findings: F, off: OFF, chains: chainsOut, dd: ddRes, checks, matrix: M, views, sch, dups, summary, hasE, hasS, hasT };
   }
 
   /* ---- CSV / TSV / JSON intake ---- */
@@ -916,10 +921,17 @@ const Extract = (() => {
     if (bsc && segs.length && R.refs.marks.some(m => m.x)) {
       const g = {}, key = (x, y) => Math.round(x) + ',' + Math.round(y), low = segs.filter(l => l[1] < topTitle.t.y + 5 && Math.hypot(l[0] - l[2], l[1] - l[3]) > .05); low.forEach((l, i) => [[l[0], l[1]], [l[2], l[3]]].forEach(([x, y]) => (g[key(x, y)] = g[key(x, y)] || []).push(i)));
       const seen = new Set(), chains = []; low.forEach((l, i) => { if (seen.has(i) || Math.abs(l[1] - l[3]) > .4 || Math.abs(l[0] - l[2]) < 8) return; const q = [i], c = []; seen.add(i); while (q.length && c.length < 80) { const j = q.pop(); c.push(j); const s = low[j]; [[s[0], s[1]], [s[2], s[3]]].forEach(([x, y]) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) (g[(Math.round(x) + a) + ',' + (Math.round(y) + b)] || []).forEach(k => { const n = low[k]; if (!seen.has(k) && Math.min(Math.hypot(n[0] - x, n[1] - y), Math.hypot(n[2] - x, n[3] - y)) < .7) { seen.add(k); q.push(k); } }); }); }
-        const L = c.map(k => low[k]), xs = L.flatMap(s => [s[0], s[2]]), ys = L.flatMap(s => [s[1], s[3]]); chains.push({ len: L.reduce((s, k) => s + Math.hypot(k[0] - k[2], k[1] - k[3]), 0) * mm * bsc, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }); });
+        const L = c.map(k => low[k]), xs = L.flatMap(s => [s[0], s[2]]), ys = L.flatMap(s => [s[1], s[3]]); chains.push({ len: L.reduce((s, k) => s + Math.hypot(k[0] - k[2], k[1] - k[3]), 0) * mm * bsc, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), crank: L.filter(k => Math.abs(k[0] - k[2]) > 5 && Math.abs(k[1] - k[3]) > 5).length > 1 }); });
       const pairs = []; R.callouts.filter(c => c.row.kind === 'detail' && E.normView(c.row.view) === E.VIEW_ELEV).forEach(c => { const L = E.num(c.row.length); chains.forEach(h => { const d = Math.abs(h.len - L); if (d > L * .015 + 15) return; const dy = Math.max(h.y0 - c.y, c.y - h.y1, 0), dx = Math.max(h.x0 - c.r[0] - c.r[2], c.r[0] - h.x1, 0); if (dy < 45 && dx < 60) pairs.push({ c, h, k: dy + dx + d / L * 400 }); }); });
       const bars = {}, uh = new Set(); pairs.sort((a, b) => a.k - b.k).forEach(({ c, h }) => { const m = E.normMark(c.row.mark); if (bars[m] || uh.has(h)) return; uh.add(h); bars[m] = [+h.x0.toFixed(1), +h.x1.toFixed(1)]; });
-      const csec = {}; R.refs.marks.forEach(m => { if (m.x && m.sec) csec[m.sec + '-' + m.sec] = +m.x.toFixed(1); }); R.cuts = { bars, sec: csec, tol: 3 };
+      const csec = {}; R.refs.marks.forEach(m => { if (m.x && m.sec) csec[m.sec + '-' + m.sec] = +m.x.toFixed(1); }); R.cuts = { bars, sec: csec, tol: 3, skip: [...uh].filter(h => h.crank).map(h => Object.keys(bars).find(m => bars[m][0] === +h.x0.toFixed(1) && bars[m][1] === +h.x1.toFixed(1))).filter(Boolean) };
+      /* stirrup ranges: a line of (Nr - 1) spacings beside its callout */
+      const hz = segs.filter(l => Math.abs(l[1] - l[3]) < .3 && Math.abs(l[0] - l[2]) > 1 && l[1] < topTitle.t.y).map(l => [Math.min(l[0], l[2]), l[1], Math.max(l[0], l[2])]).sort((a, b) => Math.round(a[1] * 5) - Math.round(b[1] * 5) || a[0] - b[0]), run = []; hz.forEach(l => { const r = run[run.length - 1]; if (r && Math.abs(r[1] - l[1]) < .25 && l[0] - r[2] < .3) r[2] = Math.max(r[2], l[2]); else run.push([...l]); });
+      const cand = []; R.callouts.filter(c => c.row.spacing && +c.row.nr > 1 && c.row.kind === 'label' && E.normView(c.row.view) === E.VIEW_ELEV).forEach(c => run.forEach(r => { const L = (c.row.nr - 1) * c.row.spacing / mm / bsc, dy = Math.abs(r[1] - c.y), dx = Math.max(r[0] - c.r[0] - c.r[2], c.r[0] - r[2], 0); if (Math.abs(r[2] - r[0] - L) < Math.max(.6, L * .02) && dy < 32 && dx < 30) cand.push({ c, r, k: dy + dx }); }));
+      const ranges = [], uc = new Set(), ur = new Set(); cand.sort((a, b) => a.k - b.k).forEach(({ c, r }) => { if (uc.has(c) || ur.has(r)) return; uc.add(c); ur.add(r); ranges.push({ m: E.normMark(c.row.mark), nr: +c.row.nr, sp: +c.row.spacing, dia: +c.row.dia, x0: +r[0].toFixed(1), x1: +r[2].toFixed(1), r: c.r }); });
+      const dv = R.dims.filter(d => d.v === E.VIEW_ELEV && d.o === 'v' && d.a0 !== null)[0], place = {}; if (dv) R.callouts.filter(c => c.row.kind === 'label' && E.normView(c.row.view) === E.VIEW_ELEV && !(c.row.spacing && ranges.some(r => r.r === c.r))).forEach(c => { place[E.normMark(c.row.mark)] = c.y < (dv.a0 + dv.a1) / 2 ? 'top' : 'bot'; });
+      const top0 = Math.min(...R.dims.filter(d => d.v === E.VIEW_ELEV && d.o === 'h').map(d => d.l)), gr = T.filter(t => flat(t) && t.h > 9 && t.y < top0 && t.y > top0 - 50 && /^([A-Z]{1,2}\d?|\d{1,2}(\.\d)?)$/.test(t.s.trim())).map(t => ({ n: t.s.trim(), x: +cx(t).toFixed(1) })).sort((a, b) => a.x - b.x);
+      R.geo = { place, ranges, grids: gr, y0: dv ? dv.a0 : null, y1: dv ? dv.a1 : null };
     }
     /* collisions between text blocks */
     const K = T.filter(t => t.s.trim().length > 1 && t.h >= 3 && !/[¤©³μ]|[a-z][;ø][a-zA-Z]|[a-z][A-Z][a-z]/.test(t.s)), B = K.map(t => box(t));
@@ -931,6 +943,104 @@ const Extract = (() => {
   return { page };
 })();
 if (typeof module !== 'undefined') module.exports = Extract;
+
+/* ================= DETAIL DESIGN (DD) DRAWING =================
+   Reads beam tables (support 01 / mid span / support 02), the layout plan and its grid lines,
+   then compares each span of the shop drawing with its DD beam type. */
+const DD = (() => {
+  const E = typeof Engine !== 'undefined' ? Engine : require('./engine.js'), cx = t => t.x + t.w / 2, flat = t => Math.abs(t.a) < 3;
+  function page(P) {
+    const T = P.t, R = { beams: {}, plan: [], grids: [], factors: [], sheet: '' };
+    const dn = T.find(t => t.x > P.w * .8 && /^[A-Z]{2,}(?:-[A-Z0-9]{1,5}){1,4}-\d{3,}(?:-\w{1,2})?$/.test(t.s.trim())); if (dn) R.sheet = dn.s.trim();
+    T.filter(t => flat(t) && /^BEAM\s*NAME/i.test(t.s)).forEach(b => {
+      const inl = t => (t.s.match(/:\s*(\S.*)$/) || [])[1], right = T.filter(t => flat(t) && Math.abs(t.y - b.y) < 2 && t.x > b.x + 5 && t.x < b.x + 120).sort((p, q) => p.x - q.x)[0], nm = str2(inl(b) || (right && right.s)), m = nm.match(/^([A-Za-z0-9]+)\s*[:\-(]*\s*(\d{2,4})\s*[xX×]\s*(\d{2,4})/); if (!m) return;
+      const next = T.filter(t => t !== b && flat(t) && /^BEAM\s*NAME/i.test(t.s) && Math.abs(t.y - b.y) < 3 && t.x > b.x + 50).sort((p, q) => p.x - q.x)[0], xe = next ? next.x : b.x + 340, hd = T.filter(t => flat(t) && /^SECTION\s+AT/i.test(t.s) && t.y > b.y && t.y < b.y + 25 && t.x > b.x && t.x < xe).sort((p, q) => p.x - q.x); if (hd.length !== 3) return;
+      const row = re => { const l = T.filter(t => flat(t) && re.test(t.s) && Math.abs(t.x - b.x) < 12 && t.y > b.y && t.y < b.y + 240).sort((p, q) => p.y - q.y)[0]; if (!l) return ['', '', '']; const v = T.filter(t => flat(t) && Math.abs(t.y - l.y) < 2 && t.x > l.x + l.w && t.x < xe && t !== l), o = hd.map(h => { const c = v.filter(t => Math.abs(cx(t) - cx(h)) < 30).sort((p, q) => Math.abs(cx(p) - cx(h)) - Math.abs(cx(q) - cx(h)))[0]; return c ? c.s.trim() : ''; }); return v.length === 1 ? [v[0].s.trim(), v[0].s.trim(), v[0].s.trim()] : o; };
+      const k = +m[2] < 100 ? 10 : 1; R.beams[m[1]] = { b: m[2] * k, h: m[3] * k, top: row(/^TOP/i), bot: row(/^BOT/i), side: row(/^SIDE/i)[1], stir: row(/^STIRRUP/i), cover: E.num(row(/COVER/i)[1]), conc: E.num(row(/^CONCRETE\s*STR/i)[1]), sheet: R.sheet };
+    });
+    T.forEach(t => { const m = t.s.trim().match(/^([A-Za-z0-9]+)-\((\d+)x(\d+)\)$/); if (m) { const a = t.a * Math.PI / 180; R.plan.push({ n: m[1], x: +(t.x + Math.cos(a) * t.w / 2).toFixed(1), y: +(t.y + Math.sin(a) * t.w / 2).toFixed(1), a: t.a }); } const f = t.s.match(/0\.\d+(?=L)/g); if (f) R.factors.push(...f.map(Number)); });
+    if (R.plan.length) T.filter(t => flat(t) && t.x < P.w * .87 && t.h > 9 && /^([A-Z]{1,2}\d?|\d{1,2}[A-Z]?|\d{1,2}\.\d)$/.test(t.s.trim())).forEach(t => R.grids.push({ n: t.s.trim(), x: +cx(t).toFixed(1), y: +(t.y - t.h * .35).toFixed(1) }));
+    return R;
+  }
+  const str2 = x => String(x || '').trim();
+  function merge(pages) { const o = { beams: {}, plan: [], grids: [], factors: [], sheets: [] }; pages.forEach(p => { Object.assign(o.beams, p.beams); if (p.plan.length > o.plan.length) { o.plan = p.plan; o.grids = p.grids; } o.factors = [...new Set([...o.factors, ...p.factors])]; if (p.sheet && (Object.keys(p.beams).length || p.plan.length)) o.sheets.push(p.sheet); }); return o; }
+
+  const bars = s => { const o = {}; (String(s).normalize('NFKC').match(/(\d+)\s*(?:DB|RB|D|ø|T)\s*(\d{1,2})/gi) || []).forEach(x => { const m = x.match(/(\d+)\D+(\d+)/); o[m[2]] = (o[m[2]] || 0) + +m[1]; }); return o; };
+  const show = o => Object.keys(o).filter(d => o[d] > 0).sort((a, b) => b - a).map(d => o[d] + 'ø' + d).join(' + ') || 'none';
+  const total = o => Object.values(o).reduce((a, b) => a + b, 0), area = o => Object.keys(o).reduce((s, d) => s + o[d] * Math.PI * d * d / 4, 0);
+  // larger bars may stand in for smaller ones
+  function lack(need, have) { const ds = [...new Set([...Object.keys(need), ...Object.keys(have)].map(Number))].sort((a, b) => b - a), out = {}; let n = 0, h = 0, s = 0; ds.forEach(d => { n += need[d] || 0; h += have[d] || 0; const k = Math.max(0, n - h - s); if (k) { out[d] = k; s += k; } }); return total(out) ? out : null; }
+
+  /* which DD beam type is each span? */
+  function mapSpans(S, spans, grids, title) {
+    const D = S.dd, types = Object.keys(D.beams), inT = types.filter(t => new RegExp('\\b' + t + '\\b').test(title)); let how = '', list = null, rev = false;
+    const gl = (title.match(/\bG(?:RID|L)?\.?\s*(?:LINE)?\s*([A-Z]{1,2}\d?|\d{1,2}(?:\.\d)?[A-Z]?)\b(?!\w)/i) || [])[1], g = gl && D.grids.find(k => k.n === gl.toUpperCase());
+    if (g) for (const ax of ['y', 'x']) { const ot = ax === 'y' ? 'x' : 'y', vert = ax === 'y'; const on = D.plan.filter(p => inT.includes(p.n) && (vert ? Math.abs(Math.abs(p.a) - 90) < 4 : Math.abs(p.a) < 4) && Math.abs(p[ot] - g[ot]) < 13).sort((a, b) => a[ax] - b[ax]);
+      const pg = grids.map(k => D.grids.find(d => d.n === k.n)).filter(Boolean); if (on.length !== spans.length || pg.length < 2) continue; const up = pg[0][ax] < pg[pg.length - 1][ax]; list = (up ? on : [...on].reverse()).map(p => p.n); rev = vert ? up : !up; how = `grid line ${gl.toUpperCase()} on the DD plan`; break; }
+    if (!list && inT.length === 1) { list = spans.map(() => inT[0]); how = 'the drawing title'; }
+    list = (list || spans.map(() => '')).map((t, i) => (S.ddMap || {})[i] && D.beams[(S.ddMap || {})[i]] ? S.ddMap[i] : t); return { list, how, rev, types: inT };
+  }
+
+  function compare(S, M, sch, add, C, over) {
+    const D = S.dd, rd = S.read || {}, set = S.settings, f = (n, d) => E.fmt(n, d); if (!D || !Object.keys(D.beams).length) return void (C.reason = 'No DD drawing opened');
+    const sc = ((rd.refs || { views: [] }).views.find(v => v.kind === E.VIEW_ELEV) || {}).scale, n = E.scaleNum(sc || ''), k = n ? 25.4 / 72 * n : 0, G = rd.geo, ch = (rd.dims || []).filter(d => d.v === E.VIEW_ELEV && d.o === 'h' && d.a0 !== null).sort((a, b) => a.a0 - b.a0);
+    if (!set.ddOn) return void (C.reason = 'Comparison with the DD drawing is turned off');
+    if (!S.read) return void (C.reason = 'Open the shop drawing to compare it with the DD');
+    if (!k || !G || !rd.cuts || ch.length < 3) return void (C.reason = 'The shop drawing has no scaled elevation with spans and bar shapes to compare');
+    const spans = ch.map((d, i) => ({ ...d, i })).filter(d => d.val > 1200).map((d, i) => ({ no: i + 1, a: d.a0, b: d.a1, L: d.val })), title = E.str(S.sheets[0].beam), mp = mapSpans(S, spans, G.grids || [], title), out = { rows: [], spans, map: mp.list, how: mp.how, types: mp.types.length ? mp.types : Object.keys(D.beams) };
+    if (mp.list.some(t => !t)) C.gaps.push('Choose the DD beam type for ' + mp.list.map((t, i) => t ? '' : 'span ' + (i + 1)).filter(Boolean).join(', ') + ' in the DD Check tab');
+    const tol = set.ddTol, B = rd.cuts.bars, skip = rd.cuts.skip || [], miss = [], sideD = new Set(Object.values(D.beams).map(b => Object.keys(bars(b.side))[0]).filter(Boolean).map(Number));
+    const info = M.filter(m => B[m.mark] && !skip.includes(m.mark)).map(m => { const dia = (m.rows[0] || {}).dia ?? ((m.elev[0] || {}).dia), nr = m.elevNr; return { m: m.mark, x0: B[m.mark][0], x1: B[m.mark][1], dia, nr, pos: (S.ddPos || {})[m.mark] || (sideD.has(dia) ? 'side' : (G.place || {})[m.mark]) }; }).filter(b => { if (b.nr === null || !b.dia || !b.pos) { miss.push(b.m); return false; } return true; });
+    out.bars = info; const at = (x, pos) => { const o = {}, w = []; info.forEach(b => { if (b.pos === pos && b.x0 <= x + .3 && b.x1 >= x - .3) { o[b.dia] = (o[b.dia] || 0) + b.nr; w.push(b); } }); return { o, w }; };
+    const legs = m => { const r = sch.find(r => r.mark === m); if (!r) return 1; const q = {}; r.dims.forEach(d => { q[d.v] = (q[d.v] || 0) + 1; }); return Object.keys(q).filter(v => q[v] === 2 && +v > 100).length >= 2 ? 2 : 1; };
+    const short = []; let cnt = 0;
+    const row = (s, loc, need, have, ok, note) => { cnt++; out.rows.push({ span: s.no, type: mp.list[s.no - 1], loc, need, have, ok, note: note || '' }); };
+    spans.forEach((s, i) => {
+      const t = mp.list[i], b = D.beams[t]; if (!b) return; const nm = `Span ${s.no} (${t})`, side = (a, r) => mp.rev ? a[2 - r] : a[r], pr = spans[i - 1], nx = spans[i + 1];
+      // size and cover
+      const w = over['w'], h = over['h']; if (w && h && (w !== b.b || h !== b.h)) add('error', ['sz', s.no, w, h].join('|'), `${nm}: shop drawing ${w} × ${h}, DD ${b.b} × ${b.h}`, 'The beam size must match the DD.');
+      // top bars at both supports
+      [['left', s.a, 1, 0, pr], ['right', s.b, -1, 2, nx]].forEach(([wd, face, dir, r, ad]) => {
+        const need = bars(side(b.top, r)), x = face + dir, hv = at(x, 'top'), lk = lack(need, hv.o), ext = set.ddTop * Math.max(s.L, ad ? ad.L : 0), ends = []; if (!total(need)) return;
+        if (lk) { row(s, `Top, ${wd} support`, side(b.top, r), show(hv.o), false, 'Missing ' + show(lk)); return add('error', ['tm', s.no, wd, show(lk), show(hv.o)].join('|'), `${nm}, top at ${wd} support: ${show(hv.o)}, DD ${side(b.top, r)}`, `${show(lk)} missing.`); }
+        let bad = null; for (let d = 0; d <= (ext - tol) / k; d += 1) if (lack(need, at(face + dir * d, 'top').o)) { bad = d; break; }
+        if (bad !== null) { hv.w.forEach(q => { const e = dir > 0 ? q.x1 - face : face - q.x0; if (e * k < ext - tol) ends.push([q.m, e * k]); }); const mn = Math.min(...ends.map(e => e[1])); row(s, `Top, ${wd} support`, side(b.top, r), show(hv.o), false, `Extends ${f(mn)} mm, needs ${f(ext)} mm${total(hv.o) > total(need) && !(ad) ? `. ${total(hv.o) - total(need)} more than DD` : ''}`); add('error', ['tl', s.no, wd, ends.map(e => e[0]).join(','), Math.round(mn), Math.round(ext)].join('|'), `${nm}, top at ${wd} support: mark ${ends.map(e => e[0]).join(', ')} too short`, `${ends.map(e => `Mark ${e[0]} extends ${f(e[1])} mm`).join(', ')} from the column face. DD needs ${set.ddTop}L = ${f(ext)} mm.`, ends.map(e => e[0])); }
+        const lim = Math.max(total(need), ad && D.beams[mp.list[ad.no - 1]] ? total(bars(side(D.beams[mp.list[ad.no - 1]].top, 2 - r))) : 0), ex = total(hv.o) - lim;
+        if (ex > 0) add('warn', ['tx', s.no, wd, hv.w.map(q => q.m).join(','), total(hv.o), lim].join('|'), `${nm}, top at ${wd} support: ${show(hv.o)}, DD only ${side(b.top, r)}`, `${ex} more than the DD, marks ${hv.w.map(q => q.m).join(', ')}.`, hv.w.map(q => q.m));
+        if (bad === null) row(s, `Top, ${wd} support`, side(b.top, r), show(hv.o), ex > 0 ? 'more' : true, ex > 0 ? `${ex} more than DD` : '');
+      });
+      // top bars along the span
+      const scan = (pos, need, x0, x1) => { let w = null; for (let x = x0; x <= x1; x += 1.5) { const l = lack(need, at(x, pos).o); if (l && (!w || area(l) > area(w.l))) w = { l, x, o: at(x, pos).o }; } return w; };
+      const mid = (s.a + s.b) / 2, tN = bars(b.top[1]), tb = scan('top', tN, s.a + 1, s.b - 1); row(s, 'Top, mid span', b.top[1], show((tb || { o: at(mid, 'top').o }).o), !tb, tb ? 'Missing ' + show(tb.l) : ''); if (tb) add('error', ['um', s.no, show(tb.l), Math.round(tb.x)].join('|'), `${nm}, top along the span: ${show(tb.o)}, DD ${b.top[1]}`, `${show(tb.l)} missing about ${f((tb.x - s.a) * k)} mm from the left column.`);
+      // bottom bars
+      const off = set.ddBot * s.L / k, bs = [['left', s.a + 1, s.a + off, 0], ['right', s.b - off, s.b - 1, 2]]; bs.forEach(([wd, x0, x1, r]) => { const need = bars(side(b.bot, r)), q = scan('bot', need, x0, x1), hv = at(wd === 'left' ? s.a + 1 : s.b - 1, 'bot').o; row(s, `Bottom, ${wd} support`, side(b.bot, r), show(q ? q.o : hv), !q, q ? 'Missing ' + show(q.l) : ''); if (q) add('error', ['bs', s.no, wd, show(q.l)].join('|'), `${nm}, bottom at ${wd} support: ${show(q.o)}, DD ${side(b.bot, r)}`, `${show(q.l)} missing.`); });
+      const bN = bars(b.bot[1]), hm = at(mid, 'bot'), lm = lack(bN, hm.o); if (lm) { row(s, 'Bottom, mid span', b.bot[1], show(hm.o), false, 'Missing ' + show(lm)); const sp_ = M.find(m => m.schedNr > m.drawnNr && m.drawnNr !== null && m.rows[0] && lm[m.rows[0].dia] && m.schedNr - m.drawnNr >= lm[m.rows[0].dia]); add('error', ['bm', s.no, show(lm), sp_ ? sp_.mark : ''].join('|'), `${nm}, bottom at mid span: ${show(hm.o)}, DD ${b.bot[1]}`, `${show(lm)} missing.${sp_ ? ` The schedule has ${sp_.schedNr} of mark ${sp_.mark} (ø${sp_.rows[0].dia}) but only ${sp_.drawnNr} are drawn, so these are probably the bars missing here.` : ''}`); }
+      else { const e = hm.w.map(q => [q.m, Math.max((q.x0 - s.a) * k, 0), Math.max((s.b - q.x1) * k, 0)]).filter(q => Math.max(q[1], q[2]) > set.ddBot * s.L + tol), z = scan('bot', bN, s.a + off + tol / k, s.b - off - tol / k); if (z && e.length) { const g = Math.max(...e.map(q => Math.max(q[1], q[2]))); row(s, 'Bottom, mid span', b.bot[1], show(hm.o), false, `Stops ${f(g)} mm from the column, limit ${f(set.ddBot * s.L)} mm`); add('error', ['bl', s.no, e.map(q => q[0]).join(','), Math.round(g), Math.round(set.ddBot * s.L)].join('|'), `${nm}, bottom: mark ${e.map(q => q[0]).join(', ')} too short`, e.map(q => `Mark ${q[0]} stops ${f(q[1])} mm from the left and ${f(q[2])} mm from the right column.`).join(' ') + ` DD allows ${set.ddBot}L = ${f(set.ddBot * s.L)} mm.`, e.map(q => q[0])); }
+        else { const ex = total(hm.o) - total(bN); row(s, 'Bottom, mid span', b.bot[1], show(hm.o), ex > 0 ? 'more' : true, ex > 0 ? `${ex} more than DD` : ''); if (ex > 0) add('warn', ['bx', s.no, hm.w.map(q => q.m).join(','), total(hm.o), total(bN)].join('|'), `${nm}, bottom at mid span: ${show(hm.o)}, DD ${b.bot[1]}`, `${ex} more than the DD.`, hm.w.map(q => q.m)); } }
+      // side bars, noted per row on each face
+      const sN = bars(b.side); if (total(sN)) { const two = Object.fromEntries(Object.entries(sN).map(([d, q]) => [d, q * 2])), z = scan('side', two, s.a + 1, s.b - 1), hv = z ? z.o : at(mid, 'side').o; row(s, 'Side bars', `${b.side} each face`, show(hv), !z, z ? 'Missing ' + show(z.l) : ''); if (z) add('error', ['sd', s.no, show(z.l)].join('|'), `${nm}, side bars: ${show(z.o)}, DD ${b.side} on each face`, `${show(z.l)} missing.`); }
+      // stirrups
+      const rg = (G.ranges || []).filter(r => r.x1 > s.a && r.x0 < s.b), sp = z => { const m = String(z).match(/(\d+)\s*(?:DB|RB|D|ø)\s*(\d+)\s*[@\/]\s*(\d+)/i); return m && { n: +m[1], d: +m[2], s: +m[3] }; }, den = x => { const w = rg.filter(r => r.x0 - r.sp / k * .6 <= x && r.x1 + r.sp / k * .6 >= x); return { w, v: w.reduce((a, r) => a + legs(r.m) / r.sp, 0), l: w.reduce((a, r) => a + legs(r.m), 0) }; };
+      if (!rg.length) C.gaps.push(`${nm}: no stirrup ranges read`); else [['left', s.a, 1, 0], ['right', s.b, -1, 2]].forEach(([wd, face, dir, r]) => {
+        const q = sp(side(b.stir, r)); if (!q) return; const x = face + dir * 250 / k, h = den(x), nd = q.n / q.s, txt = h.w.length ? `${h.l} legs ø${h.w[0].dia}/${Math.min(...h.w.map(r => r.sp))}` : 'none', zone = set.ddStir * s.L;
+        if (h.w.some(r => r.dia < q.d) || h.v < nd * .99) { row(s, `Stirrups, ${wd} zone`, side(b.stir, r), txt, false, 'Less than DD'); return add('error', ['sm', s.no, wd, txt].join('|'), `${nm}, stirrups at ${wd} support: ${txt}, DD ${side(b.stir, r)}`, 'Less than the DD.', [...new Set(h.w.map(r => r.m))]); }
+        let en = dir > 0 ? Math.max(...h.w.map(r => r.x1)) : Math.min(...h.w.map(r => r.x0)), go = true; while (go) { go = false; rg.forEach(r => { if (r.sp > q.s) return; const st0 = dir > 0 ? r.x0 : r.x1, e1 = dir > 0 ? r.x1 : r.x0; if ((e1 - en) * dir > .3 && (st0 - en) * dir * k < q.s * 1.6) { en = e1; go = true; } }); } const len = (en - face) * dir * k, twice = h.v > nd * 1.5, sh = len < zone - tol; if (sh) short.push([s, wd, len, zone, h.w.filter(r => legs(r.m) === 2)]);
+        if (twice) add('error', ['st', s.no, wd, h.l, q.n, [...new Set(h.w.map(r => r.m))].join(',')].join('|'), `${nm}, stirrups at ${wd} support: ${h.l} legs, DD ${q.n} legs`, `Marks ${h.w.map(r => r.m).join(', ')} cover the same zone. Check for stirrups placed twice.`, [...new Set(h.w.map(r => r.m))]);
+        row(s, `Stirrups, ${wd} zone`, side(b.stir, r), txt, !twice && !sh, [twice ? `${h.l} legs instead of ${q.n}` : '', sh ? `Zone ${f(len)} mm, needs ${f(zone)} mm` : ''].filter(Boolean).join('. '));
+      });
+      const qm = sp(b.stir[1]); if (rg.length && qm) { // a gap up to 500 mm is where another beam crosses
+        const z0 = s.a + set.ddStir * s.L / k, z1 = s.b - set.ddStir * s.L / k, nd = qm.n / qm.s * .99; let g0 = null, gap = 0, gx = mid, best = null; const tl = {}; for (let x = z0; x <= z1; x += .5) { const v = den(x).v; if (v < nd) { if (g0 === null) g0 = x; if (x - g0 > gap) { gap = x - g0; gx = (x + g0) / 2; } } else { g0 = null; const w = den(x).w, key = w.map(r => r.m + r.sp).sort().join(); tl[key] = tl[key] || { n: 0, x }; if (++tl[key].n > ((tl[best] || {}).n || 0)) best = key; } }
+        const ok = gap * k <= 500, h = den(ok && best !== null ? tl[best].x : gx), txt = h.w.length ? `${h.l} legs ø${h.w[0].dia}/${Math.min(...h.w.map(r => r.sp))}` : 'none'; row(s, 'Stirrups, middle', b.stir[1], txt, ok, ok ? '' : 'Less than DD'); if (!ok) add('error', ['sc', s.no, txt].join('|'), `${nm}, stirrups in the middle: ${txt}, DD ${b.stir[1]}`, 'Less than the DD.'); }
+      if (b.cover && over.cover && b.cover !== over.cover) add('error', ['cv', s.no, over.cover, b.cover].join('|'), `${nm}: cover ${over.cover} mm, DD ${b.cover} mm`, 'The cover must match the DD.');
+      const cc = S.sheets.map(x => (E.str(x.text).match(/\bC(\d{2})\/\d{2}\b/) || [])[1]).find(Boolean); if (cc && b.conc && +cc < b.conc) add('error', ['cc', s.no, cc, b.conc].join('|'), `${nm}: concrete C${cc}, DD ${b.conc} MPa`, 'The concrete strength is lower than the DD.');
+    });
+    if (short.length) add('error', ['sl', short.map(q => q[0].no + q[1][0] + Math.round(q[2])).join(',')].join('|'), `Close stirrup zone is shorter than ${set.ddStir}L at ${short.length} place(s)`, short.map(q => `Span ${q[0].no} ${q[1]}: ${f(q[2])} mm, needs ${f(q[3])} mm`).join('. ') + '.', []);
+    if (miss.length) C.gaps.push(`Mark ${miss.join(', ')} not placed as top, bottom or side`); if (D.factors.length && ![set.ddTop, set.ddBot].every(x => D.factors.includes(x))) C.gaps.push('The lengths in the DD typical detail differ from the limits in the DD Check tab');
+    C.checked = cnt; C.passText = `${out.spans.length} spans, ${cnt} items compared with ${[...new Set(mp.list.filter(Boolean))].join(', ') || 'no beam type'}${mp.how ? '; span types from ' + mp.how : ''}`; return out;
+  }
+  return { page, merge, compare, bars, show, lack, mapSpans };
+})();
+if (typeof module !== 'undefined') module.exports = DD;
 
 /* straight lines of a vector page as [x1,y1,x2,y2] in page units; curves become chords */
 async function pageLines(p) {
@@ -1043,7 +1153,7 @@ function boxOf(p, n) { // comment box size
   const k = unit(p), fs = 7.4 * k, t = wrap(n.note || (n.auto ? '' : TYPES[n.type]), 128 * k, fs), tab = (String(n.n).length * 4.6 + 5) * k; return { k, fs, tab, lines: t.lines, w: tab + t.w + 7 * k, h: t.lines.length * fs * 1.22 + 4.5 * k };
 }
 async function inkOf(p) { // where the sheet is already drawn on
-  if (p.ink) return p.ink; const s = 1000 / Math.max(p.w, p.h), W = Math.ceil(p.w * s), H = Math.ceil(p.h * s), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  if (p.ink) return p.ink; if (p.pg && !p.txt) try { p.txt = (await pageItems(p, true)).t.map(t => { const a = t.a * Math.PI / 180, c = Math.cos(a), q = Math.sin(a), P = [[0, 0], [t.w, 0], [t.w, -t.h * .75], [0, -t.h * .75]].map(([x, y]) => [t.x + x * c - y * q, t.y + x * q + y * c]), xs = P.map(v => v[0]), ys = P.map(v => v[1]), x = Math.min(...xs), y = Math.min(...ys); return [x, y, Math.max(...xs) - x, Math.max(...ys) - y]; }); } catch (e) { p.txt = []; } p.txt = p.txt || []; const s = 1000 / Math.max(p.w, p.h), W = Math.ceil(p.w * s), H = Math.ceil(p.h * s), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
   if (p.pg) await p.pg.render({ canvasContext: g, viewport: p.pg.getViewport({ scale: s }) }).promise; else g.drawImage(p.img, 0, 0, W, H);
   const d = g.getImageData(0, 0, W, H).data, I = new Uint32Array((W + 1) * (H + 1)); for (let y = 0; y < H; y++) { let r = 0; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i] + d[i + 1] + d[i + 2] < 690) r++; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + r; } }
   return p.ink = { s, W, H, sum(x, y, w, h) { const a = Math.max(0, Math.floor(x * s)), b = Math.max(0, Math.floor(y * s)), e = Math.min(W, Math.ceil((x + w) * s)), f = Math.min(H, Math.ceil((y + h) * s)); return I[f * (W + 1) + e] - I[b * (W + 1) + e] - I[f * (W + 1) + a] + I[b * (W + 1) + a]; } };
@@ -1052,12 +1162,13 @@ const nearest = (r, x, y) => [Math.max(r[0], Math.min(r[0] + r[2], x)), Math.max
 const overlap = (a, b, m = 0) => a[0] < b[0] + b[2] + m && b[0] < a[0] + a[2] + m && a[1] < b[1] + b[3] + m && b[1] < a[1] + a[3] + m;
 function crosses(a, b, r) { for (let i = 1; i < 12; i++) { const x = a[0] + (b[0] - a[0]) * i / 12, y = a[1] + (b[1] - a[1]) * i / 12; if (x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]) return true; } return false; }
 function place(p, ink, w, h, targets, taken, far) { // emptiest spot close to the target
+  const txt = p.txt || [];
   const k = unit(p), st = 5 * k, T = targets, cx = T.length ? T.reduce((s, r) => s + r[0] + r[2] / 2, 0) / T.length : p.w / 2, cy = T.length ? T.reduce((s, r) => s + r[1] + r[3] / 2, 0) / T.length : p.h / 2; let best = null;
   for (let y = p.h * .035; y + h < p.h * .965; y += st) for (let x = p.w * .037; x + w < p.w * .965; x += st) {
     const b = [x, y, w, h]; if (taken.some(t => overlap(b, t, 3 * k)) || T.some(t => overlap(b, t, 2 * k))) continue;
-    let L = null; if (!far) T.forEach(r => { const q = nearest(b, r[0] + r[2] / 2, r[1] + r[3] / 2), e = nearest(r, q[0], q[1]), d = Math.hypot(q[0] - e[0], q[1] - e[1]) / k; if (!L || d < L.d) L = { d, q, e }; }); let c = far ? 0 : L.d * 1.7; if (best && c >= best.c) continue;
-    const i = ink.sum(x - 1.5 * k, y - 1.5 * k, w + 3 * k, h + 3 * k); c += i / ink.s / k * (far ? 50 : 16) + (i ? 45 : 0); if (best && c >= best.c) continue;
-    if (!far) { if (taken.some(t => crosses(L.q, L.e, t))) c += 120; for (let j = 1; j < 16; j++) if (ink.sum(L.q[0] + (L.e[0] - L.q[0]) * j / 16 - k, L.q[1] + (L.e[1] - L.q[1]) * j / 16 - k, 2 * k, 2 * k)) c += 3; }
+    let L = null; if (!far) T.forEach(r => { const q = nearest(b, r[0] + r[2] / 2, r[1] + r[3] / 2), e = nearest(r, q[0], q[1]), d = Math.hypot(q[0] - e[0], q[1] - e[1]) / k; if (!L || d < L.d) L = { d, q, e }; }); let c = far ? 0 : L.d * 2.6; if (best && c >= best.c) continue;
+    const i = ink.sum(x - 1.5 * k, y - 1.5 * k, w + 3 * k, h + 3 * k); c += i / ink.s / k * (far ? 50 : 2.5) + (i ? 12 : 0); if (best && c >= best.c) continue; if (!far) txt.forEach(t => { if (overlap(b, t, .5 * k)) c += 90; }); if (best && c >= best.c) continue;
+    if (!far) { if (taken.some(t => crosses(L.q, L.e, t))) c += 120; for (let j = 1; j < 16; j++) if (ink.sum(L.q[0] + (L.e[0] - L.q[0]) * j / 16 - k, L.q[1] + (L.e[1] - L.q[1]) * j / 16 - k, 2 * k, 2 * k)) c += 2; txt.forEach(t => { for (let j = 1; j < 10; j++) { const X = L.q[0] + (L.e[0] - L.q[0]) * j / 10, Y = L.q[1] + (L.e[1] - L.q[1]) * j / 10; if (X > t[0] && X < t[0] + t[2] && Y > t[1] && Y < t[1] + t[3]) { c += 14; break; } } }); }
     if (far) c += (x + w / 2 < p.w * .5 ? 20 : 0) + (p.h - y) / k * .02; if (!best || c < best.c) best = { c, x, y };
   } return best || { x: Math.min(cx, p.w - w), y: Math.min(cy, p.h - h) };
 }
@@ -1081,7 +1192,7 @@ function scene(p) {
   ns.forEach(n => { const [c, ink] = MCOL[kindOf(n)], R = rectsOf(n); R.forEach(r => { if (r[2] * r[3] < 4000 * k * k) out.fill.push([r, c, .42]); out.line.push(['rect', r, c, .9 * k]); }); if (!R.length) out.line.push(['dot', [n.x, n.y, 3.2 * k], c, 1.2 * k]);
     if (!Number.isFinite(n.bx) || !says(n)) return; const b = boxOf(p, n), q = [n.bx, n.by, b.w, b.h]; const D = (R.length ? R : [[n.x - 3 * k, n.y - 3 * k, 6 * k, 6 * k]]).map(r => { const s = nearest(q, r[0] + r[2] / 2, r[1] + r[3] / 2), e = nearest(r, s[0], s[1]); return { r, s, e, d: Math.hypot(s[0] - e[0], s[1] - e[1]) }; }).sort((a, b) => a.d - b.d);
     // one leader to the nearest value; the others carry the comment number
-    D.forEach((o, i) => { if (!i || o.d < 45 * k) { if (o.d > k) out.line.push(['seg', [...o.s, ...o.e], c, .8 * k]); } else { const t = [o.r[0] + o.r[2], o.r[1], b.tab * .85, Math.min(o.r[3], 9 * k)]; out.box.push({ q: t, c, tab: t[2], k, tag: 1 }); out.text.push({ tag: 1, x: t[0] + t[2] / 2, y: t[1] + t[3] / 2 + b.fs * .32, fs: b.fs * .9, s: String(n.n), c: '#ffffff', b: 1, mid: 1 }); } });
+    D.forEach((o, i) => { if (!i || o.d < 45 * k) { if (o.d > k) out.line.push(['seg', [...o.s, ...o.e], c, .8 * k]); } else { const tw = b.tab * .85, th = Math.min(o.r[3], 9 * k), used = out.box.filter(z => z.tag).map(z => z.q), free = q => !used.some(u => overlap(q, u, -.2)) && !(p.txt || []).some(u => overlap(q, u, -.8)); const t = [[o.r[0] + o.r[2], o.r[1]], [o.r[0] - tw, o.r[1]], [o.r[0] + o.r[2] - tw, o.r[1] - th], [o.r[0] + o.r[2] - tw, o.r[1] + o.r[3]], [o.r[0], o.r[1] - th], [o.r[0], o.r[1] + o.r[3]]].map(([x, y]) => [x, y, tw, th]).find(free) || [o.r[0] + o.r[2], o.r[1], tw, th]; out.box.push({ q: t, c, tab: t[2], k, tag: 1 }); out.text.push({ tag: 1, x: t[0] + t[2] / 2, y: t[1] + t[3] / 2 + b.fs * .32, fs: b.fs * .9, s: String(n.n), c: '#ffffff', b: 1, mid: 1 }); } });
     out.box.push({ id: n.id, q, c, tab: b.tab, k }); out.text.push({ id: n.id, x: n.bx + b.tab / 2, y: n.by + b.h / 2 + b.fs * .35, fs: b.fs, s: String(n.n), c: kindOf(n) === 'ok' ? '#222222' : '#ffffff', b: 1, mid: 1 }); b.lines.forEach((l, i) => out.text.push({ id: n.id, x: n.bx + b.tab + 3.2 * k, y: n.by + 2 * k + b.fs * (.95 + i * 1.22), fs: b.fs, s: l, c: ink })); });
   if (p.sum && (S.read || ns.length)) { const s = sumBox(p), [x, y] = p.sum; out.box.push({ q: [x, y, s.w, s.h], c: '#0b3fc4', k }); out.text.push({ x: x + 6 * k, y: y + 12 * k, fs: 8.6 * k, s: s.title, c: '#0b3fc4', b: 1 }); s.rows.forEach((r, i) => { out.sw = out.sw || []; out.sw.push([[x + 6 * k, y + (18 + i * 11.5) * k, 13 * k, 8 * k], MCOL[r[0]][0]]); out.text.push({ x: x + 24 * k, y: y + (24.8 + i * 11.5) * k, fs: s.fs, s: r[1], c: '#0b3fc4' }); }); out.text.push({ x: x + 6 * k, y: y + s.h - 7 * k, fs: s.fs, s: s.sign, c: '#0b3fc4' }); }
   return out;
@@ -1094,7 +1205,7 @@ function sceneSVG(p) {
 }
 /* ---------- marked-up PDF: original vector sheet + comments ---------- */
 async function markedPDF() {
-  const { PDFDocument, StandardFonts, PDFNumber, PDFName } = PDFLib, want = pages.filter(p => S.pins.some(n => n.page === p.uid && shown(n)) || S.ui.pages.includes(p.uid)), out = await PDFDocument.create(), F = await out.embedFont(StandardFonts.Helvetica), B = await out.embedFont(StandardFonts.HelveticaBold), src = new Map();
+  const { PDFDocument, StandardFonts, PDFNumber, PDFName } = PDFLib, want = pages.filter(p => !p.dd && (S.pins.some(n => n.page === p.uid && shown(n)) || S.ui.pages.includes(p.uid))), out = await PDFDocument.create(), F = await out.embedFont(StandardFonts.Helvetica), B = await out.embedFont(StandardFonts.HelveticaBold), src = new Map();
   const op = (n, ...a) => PDFLib.PDFOperator.of(n, a.map(v => typeof v === 'number' ? PDFNumber.of(+v.toFixed(4)) : v)), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
   for (const p of want) {
     await layoutPage(p); let pg = null, M = null;
@@ -1120,6 +1231,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const { fmt, str, has } = Engine;
 const RKEY = 'shopdrawing-qaqc-rules', myRules = () => { try { return cleanRules(JSON.parse(localStorage.getItem(RKEY) || '{}')); } catch (e) { return {}; } };
 const cleanRules = r => Object.fromEntries(Object.entries(r && typeof r === 'object' ? r : {}).filter(([k, v]) => Engine.RULES.some(x => x[0] === k) && ['error', 'warn', 'note', 'off', 'auto'].includes(v)));
+const DKEY = 'shopdrawing-qaqc-dd', ddPref = () => { try { return localStorage.getItem(DKEY) === '0' ? 0 : 1; } catch (e) { return 1; } };
 const KEY = 'shopdrawing-qaqc-v1', TKEY = 'shopdrawing-qaqc-theme';
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1130,8 +1242,8 @@ const SHEETF = [['dwg', 'Drawing number'], ['beam', 'Beam name'], ['scale', 'Sca
 
 const blank = () => ({ app: 'shop-drawing-qaqc', v: 1, sample: false, meta: { project: '', beam: '', checker: '', reviewer: '', date: today(), remarks: '' },
   sheets: [{}, {}].map(() => Object.fromEntries([...SHEETF.map(f => f[0]), 'steelNote', 'text'].map(k => [k, '']))),
-  callouts: [], schedule: [], summary: [], cover: [], headers: '', manual: {}, read: null, oks: [], pins: [], disp: {}, basis: {}, scaleChecks: [],
-  settings: { lenTol: 5, pct: 0.5, maxLen: 12000, scaleTol: 2, rules: myRules() }, ui: { tab: 0, split: true, mark: '', issues: false, paper: 'A4 portrait', oks: true, pages: ['', ''] } });
+  callouts: [], schedule: [], summary: [], cover: [], headers: '', manual: {}, read: null, dd: null, ddMap: {}, ddPos: {}, oks: [], pins: [], disp: {}, basis: {}, scaleChecks: [],
+  settings: { lenTol: 5, pct: 0.5, maxLen: 12000, scaleTol: 2, ddOn: ddPref(), ddTop: 0.3, ddBot: 0.125, ddStir: 0.3, ddTol: 50, rules: myRules() }, ui: { tab: 0, split: true, mark: '', issues: false, paper: 'A4 portrait', oks: true, pages: ['', ''] } });
 
 /* Imported sessions are rebuilt field by field so a damaged file cannot break the app */
 function adopt(j) {
@@ -1143,16 +1255,18 @@ function adopt(j) {
   ['callouts', 'schedule', 'summary'].forEach(k => S[k] = arr(j[k]).map(r => Object.fromEntries(Engine.ORDER[k].map(c => [c, str(r[c])]))));
   S.cover = arr(j.cover).map(r => ({ loc: str(r.loc), shown: str(r.shown), req: str(r.req) }));
   S.headers = String(j.headers ?? '');
-  if (j.read && typeof j.read === 'object') { const r = j.read, sa = x => Array.isArray(x) ? x.map(str) : []; S.read = { info: str(r.info), tableTitle: str(r.tableTitle), totalMark: +r.totalMark || null, doubled: sa(r.doubled), noMark: sa(r.noMark), refs: r.refs ? { marks: arr(r.refs.marks).map(m => ({ sheet: str(m.sheet), no: str(m.no), sec: str(m.sec), px: +m.px || 0 })), views: arr(r.refs.views).map(v => ({ name: str(v.name), kind: str(v.kind), no: str(v.no), sheet: str(v.sheet), scale: str(v.scale), meas: +v.meas || null })) } : null, dims: arr(r.dims).filter(d => Number.isFinite(d.val)).map(d => ({ v: str(d.v), val: d.val, o: d.o === 'v' ? 'v' : 'h', a0: Number.isFinite(d.a0) ? d.a0 : null, a1: Number.isFinite(d.a1) ? d.a1 : null, l: +d.l || 0, dr: Number.isFinite(d.dr) ? d.dr : null })), cuts: r.cuts ? { tol: +r.cuts.tol || 3, sec: Object.fromEntries(Object.entries(obj(r.cuts.sec)).filter(([, x]) => Number.isFinite(x))), bars: Object.fromEntries(Object.entries(obj(r.cuts.bars)).filter(([, b]) => Array.isArray(b) && b.length === 2 && b.every(Number.isFinite))) } : null, lateral: r.lateral ? { table: str(r.lateral.table), sides: Object.fromEntries(Object.entries(obj(r.lateral.sides)).map(([k, v]) => [k, sa(v)])) } : null }; }
+  if (j.read && typeof j.read === 'object') { const r = j.read, sa = x => Array.isArray(x) ? x.map(str) : []; S.read = { info: str(r.info), tableTitle: str(r.tableTitle), totalMark: +r.totalMark || null, doubled: sa(r.doubled), noMark: sa(r.noMark), refs: r.refs ? { marks: arr(r.refs.marks).map(m => ({ sheet: str(m.sheet), no: str(m.no), sec: str(m.sec), px: +m.px || 0 })), views: arr(r.refs.views).map(v => ({ name: str(v.name), kind: str(v.kind), no: str(v.no), sheet: str(v.sheet), scale: str(v.scale), meas: +v.meas || null })) } : null, dims: arr(r.dims).filter(d => Number.isFinite(d.val)).map(d => ({ v: str(d.v), val: d.val, o: d.o === 'v' ? 'v' : 'h', a0: Number.isFinite(d.a0) ? d.a0 : null, a1: Number.isFinite(d.a1) ? d.a1 : null, l: +d.l || 0, dr: Number.isFinite(d.dr) ? d.dr : null })), geo: r.geo ? { y0: +r.geo.y0 || null, y1: +r.geo.y1 || null, place: Object.fromEntries(Object.entries(obj(r.geo.place)).filter(([, v]) => v === 'top' || v === 'bot')), grids: arr(r.geo.grids).map(g => ({ n: str(g.n), x: +g.x || 0 })), ranges: arr(r.geo.ranges).filter(g => +g.sp > 0).map(g => ({ m: str(g.m), nr: +g.nr, sp: +g.sp, dia: +g.dia, x0: +g.x0, x1: +g.x1 })) } : null, cuts: r.cuts ? { skip: (Array.isArray(r.cuts.skip) ? r.cuts.skip : []).map(str), tol: +r.cuts.tol || 3, sec: Object.fromEntries(Object.entries(obj(r.cuts.sec)).filter(([, x]) => Number.isFinite(x))), bars: Object.fromEntries(Object.entries(obj(r.cuts.bars)).filter(([, b]) => Array.isArray(b) && b.length === 2 && b.every(Number.isFinite))) } : null, lateral: r.lateral ? { table: str(r.lateral.table), sides: Object.fromEntries(Object.entries(obj(r.lateral.sides)).map(([k, v]) => [k, sa(v)])) } : null }; }
   const rc = r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite); S.oks = arr(j.oks).filter(o => rc(o.r)).map(o => ({ p: str(o.p), m: str(o.m), c: str(o.c), r: [...o.r] })); S.sample = !!j.sample;
   Engine.READ_ITEMS.forEach(([k]) => { const m = obj(obj(j.manual)[k]); S.manual[k] = { v: ['ok', 'issue', 'na'].includes(m.v) ? m.v : '', note: str(m.note) }; });
   S.pins = arr(j.pins).filter(p => TYPES[p.type] && Number.isFinite(p.x) && Number.isFinite(p.y)).map((p, i) => ({ id: str(p.id) || uid(), n: +p.n || (p.auto ? 0 : i + 1), page: str(p.page), pageName: str(p.pageName), type: p.type, x: p.x, y: p.y, w: +p.w || 0, h: +p.h || 0, note: str(p.note), region: str(p.region), finding: String(p.finding ?? ''), auto: !!p.auto, rects: (Array.isArray(p.rects) ? p.rects : []).filter(rc).map(r => [...r]), bx: Number.isFinite(p.bx) ? p.bx : null, by: Number.isFinite(p.by) ? p.by : null, thumb: /^data:image\/(jpeg|png);base64,[\w+/=]+$/.test(p.thumb) ? p.thumb : '' }));
   Object.entries(obj(j.disp)).forEach(([k, d]) => { S.disp[k] = { s: DISP[obj(d).s] ? d.s : 'open', c: str(obj(d).c) }; });
   Object.entries(obj(j.basis)).forEach(([k, b]) => { if (['elev', 'max', 'sum'].includes(b)) S.basis[k] = b; });
   S.scaleChecks = arr(j.scaleChecks).filter(k => +k.dim > 0 && +k.paper > 0).map(k => ({ id: str(k.id) || uid(), pageName: str(k.pageName), dim: +k.dim, paper: +k.paper, stated: str(k.stated) }));
+  if (j.dd && typeof j.dd === 'object') { const g = obj(j.dd), s3 = a => [0, 1, 2].map(i => str((Array.isArray(a) ? a : [])[i])); S.dd = { file: str(g.file), sheets: (Array.isArray(g.sheets) ? g.sheets : []).map(str), factors: (Array.isArray(g.factors) ? g.factors : []).filter(Number.isFinite), plan: arr(g.plan).map(p => ({ n: str(p.n), x: +p.x || 0, y: +p.y || 0, a: +p.a || 0 })), grids: arr(g.grids).map(p => ({ n: str(p.n), x: +p.x || 0, y: +p.y || 0 })), beams: Object.fromEntries(Object.entries(obj(g.beams)).filter(([k]) => /^[A-Za-z0-9]+$/.test(k)).map(([k, b]) => [k, { b: +b.b || 0, h: +b.h || 0, top: s3(b.top), bot: s3(b.bot), side: str(b.side), stir: s3(b.stir), cover: +b.cover || null, conc: +b.conc || null, sheet: str(b.sheet) }])) }; }
+  Object.entries(obj(j.ddMap)).forEach(([k, v]) => { if (/^\d+$/.test(k)) S.ddMap[k] = str(v); }); Object.entries(obj(j.ddPos)).forEach(([k, v]) => { if (['top', 'bot', 'side'].includes(v)) S.ddPos[k] = v; });
   if (j.settings && j.settings.rules) S.settings.rules = cleanRules(j.settings.rules);
   Object.keys(S.settings).filter(k => k !== 'rules').forEach(k => { const n = +obj(j.settings)[k]; if (Number.isFinite(n) && n >= 0) S.settings[k] = n; });
-  const u = obj(j.ui); Object.assign(S.ui, { tab: Math.min(3, Math.max(0, +u.tab || 0)), split: u.split !== false, issues: !!u.issues, oks: u.oks !== false, paper: PAPERS[u.paper] ? u.paper : 'A4 portrait', pages: Array.isArray(u.pages) ? [str(u.pages[0]), str(u.pages[1])] : ['', ''] });
+  const u = obj(j.ui); Object.assign(S.ui, { tab: Math.min(4, Math.max(0, +u.tab || 0)), split: u.split !== false, issues: !!u.issues, oks: u.oks !== false, paper: PAPERS[u.paper] ? u.paper : 'A4 portrait', pages: Array.isArray(u.pages) ? [str(u.pages[0]), str(u.pages[1])] : ['', ''] });
   return S;
 }
 const PAPERS = { 'A4 portrait': '210mm 297mm', 'A4 landscape': '297mm 210mm', 'A3 landscape': '420mm 297mm', 'A3 portrait': '297mm 420mm' };
@@ -1196,15 +1310,16 @@ async function addFile(rec, keep = true) {
   if (keep) try { await DB.run('readwrite', s => s.put(rec)); } catch (e) { toast('The drawing is open but could not be stored. Open it again after a reload.'); }
   return pages.find(p => p.fid === rec.id);
 }
-const pageLabel = p => { const i = pages.indexOf(p) + 1; return `Page ${i}: ${p.name}${p.of > 1 ? ` (${p.idx}/${p.of})` : ''}`; };
+const pageLabel = p => { if (p.dd) return `DD ${p.idx}: ${p.name}`; const i = pages.indexOf(p) + 1; return `Page ${i}: ${p.name}${p.of > 1 ? ` (${p.idx}/${p.of})` : ''}`; };
 async function openFiles(list) {
-  let first = null;
+  let first = null, dd = false;
   for (const f of list) {
     if (/\.(json)$/i.test(f.name)) { await importSession(f); continue; }
     if (!/\.pdf$/i.test(f.name) && !/^(image\/|application\/pdf)/.test(f.type)) { toast(`${f.name} is not a PDF or an image.`); continue; }
-    try { const p = await addFile({ id: f.name + '|' + f.size, name: f.name, type: f.type, buf: await f.arrayBuffer(), t: Date.now() }); first = first || p; }
+    try { const p = await addFile({ id: f.name + '|' + f.size, name: f.name, type: f.type, buf: await f.arrayBuffer(), t: Date.now() }); if (p.pg && await takeDD(p.fid)) dd = true; else first = first || p; }
     catch (e) { console.warn(e); toast(e.name === 'PasswordException' ? `${f.name} is password protected. Remove the password and open it again.` : `${f.name} could not be opened. The file may be damaged.`); }
   }
+  if (dd && !first) { panes.forEach(p => p.options()); return afterDD(); }
   if (first) {
     const i = pages.indexOf(first), pair = await findSheets(i); S.ui.pages = pair || [first.uid, (pages[i + 1] || first).uid]; panes.forEach((p, k) => p.show(S.ui.pages[k])); save();
     if (pair) { if (!S.callouts.length && !S.schedule.length || S.sample) await readDrawing(); else toast('This drawing has readable bar data.', 'Read it and check', readDrawing); }
@@ -1327,25 +1442,39 @@ function brief(f) { // short wording for the comment on the sheet
     case 6: return `Mark ${m}: callout ${N(b)}, schedule ${N(c)} mm`;
     case 7: return a === 'amb' ? 'Unclear at ø10. Use one limit only, e.g. “ø10 and larger”'.replace(/ø10/g, 'ø' + (f.title.match(/ø(\d+)/) || [0, 10])[1]) : f.title;
     case 8: return a === 'tm' ? `Schedule has ${(f.title.match(/has (\d+)/) || [])[1]} bar marks, not ${b}` : a === 'L' || a === 'W' ? `Calculated ${(+d).toFixed(2)} ${a === 'L' ? 'm' : 'kg'}` : f.title;
+    case 13: { const q = f.id.split('|'), n = `Span ${b}`; const ms = l => `Mark${l.includes(',') ? 's' : ''} ${l.replace(/,/g, ', ')} too short`; return a === 'tl' ? `${ms(d)}: ${N(q[5])} mm from column. DD ${S.settings.ddTop}L = ${N(q[6])} mm` : a === 'bl' ? `${ms(c)}: stops ${N(q[4])} mm from column. DD ${S.settings.ddBot}L = ${N(q[5])} mm`: a === 'bm' ? `${n}: add ${c} bottom${d ? ` (mark ${d}?)` : ''}. ${f.title.split(', ').pop()}` : a === 'tx' || a === 'bx' ? `DD needs ${q[6] || q[5]} bars here, shown ${q[5] && q[6] ? q[5] : q[4]}. Remove extra?` : a === 'st' ? `${q[4]} stirrup legs here, DD needs ${q[5]}. Placed twice?` : a === 'sl' ? `Zone /100 too short. DD: ${S.settings.ddStir}L each end` : f.title.replace(/^Span (\d+) \([^)]*\)/, 'Span $1'); }
     case 12: return a === 'c1' ? `Side cover ${f.id.split('|')[5]} missing. ${N(d)} = ${f.detail.match(/into (.+)\./)[1]}` : a === 'sc' ? `${N(c)} measures ${N(d)} mm` : a === 'sm' ? f.title.replace(/^[^:]+: /, '').replace(', overall', '. Overall') : a === 'ht' || a === 'wd' || a === 'st' ? f.title.replace(/^Section \S+ is /, '').replace(/^Section [^:]+: /, '') : f.title;
     case 9: return a === 'sp' ? `Spelling: ${(f.title.match(/be “(.+?)”/) || [])[1]}` : a === 'un' ? `Add unit ${(f.detail.match(/\(.+?\)/) || [''])[0]}` : f.title;
   } return f.title;
 }
-async function pageItems(p) { const v = p.pg.getViewport({ scale: 1 }), t = (await p.pg.getTextContent()).items.filter(x => x.str.trim()).map(x => { const m = pdfjsLib.Util.transform(v.transform, x.transform); return { s: x.str, x: m[4], y: m[5], a: Math.round(Math.atan2(m[1], m[0]) * 180 / Math.PI), h: Math.hypot(m[2], m[3]), w: x.width }; }); const flat = t.filter(x => Math.abs(x.a) < 3).length; if (flat < t.length / 2) p.sideways = true; return { w: p.w, h: p.h, t: p.sideways ? [] : t }; }
+async function pageItems(p, raw) { const v = p.pg.getViewport({ scale: 1 }), t = (await p.pg.getTextContent()).items.filter(x => x.str.trim()).map(x => { const m = pdfjsLib.Util.transform(v.transform, x.transform); return { s: x.str, x: m[4], y: m[5], a: Math.round(Math.atan2(m[1], m[0]) * 180 / Math.PI), h: Math.hypot(m[2], m[3]), w: x.width }; }); const flat = t.filter(x => Math.abs(x.a) < 3).length; if (raw) return { t }; if (flat < t.length / 2) p.sideways = true; return { w: p.w, h: p.h, t: p.sideways ? [] : t }; }
 const extractPage = async p => { if (p.ex) return p.ex; const it = await pageItems(p); let x = Extract.page(it); if (x.callouts.length > 4) try { it.lines = await pageLines(p); x = Extract.page(it); } catch (e) { console.warn(e); } return p.ex = x; };
 async function findSheets(from) { // first sheet with callouts, then the first with a schedule
-  let a = null, b = null; for (const p of pages.slice(from, from + 40)) { if (!p.pg) continue; try { const x = await extractPage(p); if (!a && x.callouts.length > 4) a = p; if (!b && x.schedule.length && (a || p !== pages[from])) b = p; } catch (e) { console.warn(e); } if (a && b) break; }
+  let a = null, b = null; for (const p of pages.slice(from, from + 40)) { if (!p.pg || p.dd) continue; try { const x = await extractPage(p); if (!a && x.callouts.length > 4) a = p; if (!b && x.schedule.length && (a || p !== pages[from])) b = p; } catch (e) { console.warn(e); } if (a && b) break; }
   return a || b ? [(a || b).uid, (b || a).uid] : null;
 }
-async function readDrawing() {
-  const use = [...new Set(S.ui.pages)].map(u => pages.find(p => p.uid === u)).filter(p => p && p.pg); if (!use.length) return toast('Open the PDF drawing first.');
+/* a DD drawing is recognised by its beam tables */
+async function takeDD(fid) {
+  const ps = pages.filter(p => p.fid === fid && p.pg), res = []; for (const p of ps.slice(0, 60)) { try { res.push(DD.page(await pageItems(p))); } catch (e) { console.warn(e); } } const d = DD.merge(res); if (!Object.keys(d.beams).length) return false;
+  S.dd = { file: fid, ...d }; S.ddMap = {}; ps.forEach(p => p.dd = true); return true;
+}
+async function toggleDD() {
+  S.settings.ddOn = S.settings.ddOn ? 0 : 1; try { localStorage.setItem(DKEY, String(S.settings.ddOn)); } catch (e) { }
+  A = Engine.audit(S); S.pins.filter(p => p.type !== 'unread').forEach(p => p.n = 0); number(); const vis = pages.filter(p => S.ui.pages.includes(p.uid) && !p.dd && p.pg), need = S.settings.ddOn && S.dd && S.read && vis.length && A.findings.some(f => f.check === 13) && !S.pins.some(p => p.auto && p.finding.split('\n').some(i => i.startsWith('13|')));
+  if (need) { const t = S.ui.tab; await readDrawing(true); S.ui.tab = t; } else for (const p of vis) await layoutPage(p);
+  renderTools(); refresh(); const n = A.findings.filter(f => f.check === 13).length;
+  toast(!S.settings.ddOn ? 'DD comparison is off. DD comments are hidden.' : !S.dd ? 'DD comparison is on. Open the DD drawing to compare.' : `DD comparison is on: ${n} difference${n === 1 ? '' : 's'} found.`);
+}
+async function afterDD() { if (!S.settings.ddOn) { S.ui.tab = 4; refresh(); return toast(`DD drawing read: ${Object.keys(S.dd.beams).length} beam types. The comparison is turned off.`, 'Turn on', toggleDD); } const n = Object.keys(S.dd.beams).length; if (S.read && pages.some(p => S.ui.pages.includes(p.uid) && !p.dd && p.pg)) { await readDrawing(true); S.ui.tab = 4; refresh(); toast(`DD drawing read: ${n} beam types. Shop drawing compared.`); } else { S.ui.tab = 4; refresh(); toast(`DD drawing read: ${n} beam types. Now open the shop drawing.`); } }
+async function readDrawing(keepD) {
+  const use = [...new Set(S.ui.pages)].map(u => pages.find(p => p.uid === u)).filter(p => p && p.pg && !p.dd); if (!use.length) return toast('Open the PDF drawing first.');
   toast('Reading the drawing…'); const ex = []; for (const p of use) ex.push([p, await extractPage(p)]);
   const nC = ex.reduce((s, [, x]) => s + x.callouts.length, 0), nS = ex.reduce((s, [, x]) => s + x.schedule.length, 0); if (!nC && !nS) return toast(use.some(p => p.sideways) ? 'This sheet is sideways. Rotate the PDF upright, save it and open it again.' : 'No bar callouts or schedule text found on these two pages. Choose other pages, or enter the data by hand.');
-  const old = JSON.stringify(S), keep = S.sample ? blank() : S, U = keep; U.sample = false; const all = k => ex.flatMap(([, x]) => x[k]);
-  U.callouts = all('callouts').map(c => ({ ...c.row })); U.schedule = all('schedule').map(r => Object.fromEntries(Engine.ORDER.schedule.map(k => [k, str(r.row[k])]))); U.summary = all('summary'); U.headers = [...new Set(all('headers'))].join('\n'); U.cover = all('cover'); U.basis = {}; U.disp = {}; U.scaleChecks = [];
+  const old = JSON.stringify(S), keep = S.sample ? { ...blank(), dd: S.dd } : S, U = keep; U.sample = false; const all = k => ex.flatMap(([, x]) => x[k]);
+  U.callouts = all('callouts').map(c => ({ ...c.row })); U.schedule = all('schedule').map(r => Object.fromEntries(Engine.ORDER.schedule.map(k => [k, str(r.row[k])]))); U.summary = all('summary'); U.headers = [...new Set(all('headers'))].join('\n'); U.cover = all('cover'); U.basis = {}; if (keepD !== true) { U.disp = {}; U.scaleChecks = []; }
   U.sheets = ex.map(([, x]) => ({ ...blank().sheets[0], ...x.sheet })); while (U.sheets.length < 2) U.sheets.push({ ...blank().sheets[0] }); U.meta.beam = U.sheets[0].beam; U.ui.pages = [...S.ui.pages];
   const all2 = k => ex.flatMap(([p, x]) => x.refs[k].map(o => ({ ...o, p: p.uid }))), f = k => (ex.find(([, x]) => x[k]) || [0, {}])[1][k];
-  U.read = { info: `${nC} callouts and ${nS} schedule rows read from ${use.map(p => 'page ' + (pages.indexOf(p) + 1)).join(' and ')}`, tableTitle: f('tableTitle') || '', totalMark: f('totalMark') || null, doubled: all('doubled').map(t => t.s), noMark: all('noMark').map(t => t.s), lateral: f('lateral') || null, refs: { marks: all2('marks').map(({ sheet, no, sec, px }) => ({ sheet, no, sec, px })), views: all2('views').map(({ name, kind, no, sheet, scale, meas }) => ({ name, kind, no, sheet, scale, meas })) }, cuts: f('cuts') || null, dims: ex.flatMap(([, x]) => x.dims || []).map(({ r, ...d }) => ({ ...d })) };
+  U.read = { info: `${nC} callouts and ${nS} schedule rows read from ${use.map(p => 'page ' + (pages.indexOf(p) + 1)).join(' and ')}`, tableTitle: f('tableTitle') || '', totalMark: f('totalMark') || null, doubled: all('doubled').map(t => t.s), noMark: all('noMark').map(t => t.s), lateral: f('lateral') || null, refs: { marks: all2('marks').map(({ sheet, no, sec, px }) => ({ sheet, no, sec, px })), views: all2('views').map(({ name, kind, no, sheet, scale, meas }) => ({ name, kind, no, sheet, scale, meas })) }, geo: f('geo') ? { ...f('geo'), ranges: f('geo').ranges.map(({ r, ...o }) => o) } : null, cuts: f('cuts') || null, dims: ex.flatMap(([, x]) => x.dims || []).map(({ r, ...d }) => ({ ...d })) };
   /* where every value sits on the sheet */
   const L = { E: {}, ED: {}, S: {}, SD: {}, T: {}, W: {}, H: {}, SUM: {}, N: null }, put = (o, k, p, r) => (o[k] = o[k] || []).push({ p: p.uid, r }); U.oks = [];
   ex.forEach(([p, x]) => {
@@ -1360,7 +1489,12 @@ async function readDrawing() {
   const job = (fs, at, text, key) => { at = (at || []).filter(Boolean); [...new Set(at.map(a => a.p))].forEach(p => { const rects = at.filter(a => a.p === p).map(a => a.r), j = key && jobs.find(j => j.key === key && j.p === p); if (j) { j.fs.push(...fs); j.text += ', ' + text.replace(/^Mark \w+: /, ''); rects.forEach(r => { if (!j.rects.some(q => q.join() === r.join())) j.rects.push(r); }); } else jobs.push({ p, fs: [...fs], text, rects, key }); }); };
   [...A.findings, ...A.off].forEach(f => {
     const [, k0, k1, k2] = f.id.split('|'), m = f.marks[0], t = brief(f); if (f.check === 6 && f.level === 'note' || f.id.startsWith('8|uw')) return;
-    if (f.check === 12) { if (k0 === 'mh' || k0 === 'mw') { const v = RV.find(v => v.kind === k1); job([f], [v], t); } else job([f], [DB_[+k1]], t); }
+    if (f.check === 13) { const el = ex.find(([, x]) => x.geo), g = el && el[1].geo, s = A.dd && A.dd.spans[+k1 - 1], Z = (x0, x1, top) => ({ p: el[0].uid, r: [x0, top ? g.y0 - 2 : g.y1 - 6, x1 - x0, 8] }), lbl = ms => ms.flatMap(m => (k0 === 'tx' || k0 === 'bx') ? L.E[m] || [] : L.ED[m] || L.E[m] || []); if (!el) return; const w = s ? s.b - s.a : 0;
+      if (k0 === 'sl') job([f], g.ranges.filter(r => r.sp <= 100 && f.id.split('|')[2].split(',').some(q => { const z = A.dd.spans[parseInt(q) - 1], lf = /l/.test(q); return z && (lf ? r.x0 - z.a : z.b - r.x1) > -6 && (lf ? r.x0 - z.a : z.b - r.x1) < 12; }) && L.T[r.m] && /\+.*\+.*\+/.test((U.schedule.find(q => Engine.normMark(q.mark) === r.m) || {}).dims || '')).map(r => ({ p: el[0].uid, r: r.r })), t);
+      else if (k0 === 'st') job([f], g.ranges.filter(r => f.marks.includes(r.m) && (k2 === 'left' ? Math.abs(r.x0 - s.a) < 12 : Math.abs(s.b - r.x1) < 12)).map(r => ({ p: el[0].uid, r: r.r })), t);
+      else if (k0 === 'tx') { const d = f.marks.filter(m => A.dups.some(q => q.kind === 'same' && q.marks.includes(m) && q.marks.every(z => f.marks.includes(z)))); job([f], lbl(d.length ? d : f.marks), t); }
+      else if (f.marks.length) job([f], lbl(f.marks), t); else if (k0 === 'tm') job([f], [k2 === 'left' ? Z(s.a, s.a + w * .3, 1) : Z(s.b - w * .3, s.b, 1)], t); else if (k0 === 'bs') job([f], [k2 === 'left' ? Z(s.a, s.a + w * .15) : Z(s.b - w * .15, s.b)], t); else if (k0 === 'um') job([f], [Z(s.a + w * .3, s.b - w * .3, 1)], t); else if (s) job([f], [Z(s.a + w * .125, s.b - w * .125)], t); }
+    else if (f.check === 12) { if (k0 === 'mh' || k0 === 'mw') { const v = RV.find(v => v.kind === k1); job([f], [v], t); } else job([f], [DB_[+k1]], t); }
     else if (f.check === 11) { const mark = ['mi', 'md', 'mv', 'dn', 'sh'].includes(k0), i = +f.id.split('|')[3], ev = RV.find(v => v.kind === Engine.VIEW_ELEV);
       if (k0 === 'nm') job([f], [NB[+k1]], t); else if (mark) { const o = RM[i], v = RV.find(v => v.kind.split('-')[0] === o.sec); job([f], [o, ...(k0 === 'dn' || k0 === 'sh') && v ? [v] : []], t); } else if (['nn', 'vm', 'ti', 'dv', 'ts', 'sc', 'sm'].includes(k0)) job([f], [RV[i]], t); else if (k0 === 'as' && ev) job([f], [ev], t); }
     else if (f.check === 1 && (k1 === 'X' || k1 === 'Y')) job([f], k1 === 'X' ? L.E[m] || L.ED[m] : L.S[m + '|' + k2], t, m);
@@ -1394,8 +1528,8 @@ async function readText(i) {
 }
 
 /* ---------- right panel ---------- */
-const TABS = ['Bar Mark Cross-Check', 'Schedule Audit', 'Readability & Stamp Check', 'Summary & Export'], TABCHK = [[1, 2, 3, 6, 7, 11, 12], [5, 8, 10], [4, 9, 7, 10], []];
-const inTab = (f, t) => t === 0 ? [1, 2, 3, 6, 11, 12].includes(f.check) || f.check === 7 && f.marks.length : t === 1 ? [5, 8].includes(f.check) || f.check === 10 && f.marks.length : [4, 9].includes(f.check) || [7, 10].includes(f.check) && !f.marks.length;
+const TABS = ['Bar Mark Cross-Check', 'Schedule Audit', 'Readability & Stamp Check', 'Summary & Export', 'DD Check'], TABCHK = [[1, 2, 3, 6, 7, 11, 12], [5, 8, 10], [4, 9, 7, 10], [], [13]];
+const inTab = (f, t) => t === 0 ? [1, 2, 3, 6, 11, 12].includes(f.check) || f.check === 7 && f.marks.length : t === 1 ? [5, 8].includes(f.check) || f.check === 10 && f.marks.length : t === 4 ? f.check === 13 : [4, 9].includes(f.check) || [7, 10].includes(f.check) && !f.marks.length;
 const bub = (m, l = '') => `<span class="bub b-${l}">${esc(m)}</span>`, tag = l => `<span class="tag ${l}">${LV[l]}</span>`;
 const number = () => S.pins.forEach(p => { if (!p.n && shown(p)) p.n = nextNo(p.type); }); // hidden comments take no number
 const pinOf = f => S.pins.find(p => shown(p) && p.finding.split('\n').includes(f.id));
@@ -1405,7 +1539,7 @@ function fcard(f) {
 }
 function flist(t) {
   let fs = A.findings.filter(f => inTab(f, t)); const m = S.ui.mark; if (m && t < 2) fs = fs.filter(f => f.marks.includes(m));
-  const ran = t === 0 ? [1, 2, 3, 6, 11, 12] : t === 1 ? [5, 8] : [4, 9], sk = A.checks.filter(c => ran.includes(c.no) && c.reason && !c.findings);
+  const ran = t === 0 ? [1, 2, 3, 6, 11, 12] : t === 1 ? [5, 8] : t === 4 ? [13] : [4, 9], sk = A.checks.filter(c => ran.includes(c.no) && c.reason && !c.findings);
   const gaps = A.checks.filter(c => TABCHK[t].includes(c.no) && c.gaps.length && (t !== 2 || [4, 9].includes(c.no)) && !c.reason);
   return `<section><div class="sh"><h2>Findings${m && t < 2 ? ' for mark ' + esc(m) : ''} (${fs.length})</h2>${m && t < 2 ? '<button class="btn sm" data-a="allmarks">Show all marks</button>' : ''}</div>${fs.length ? fs.map(fcard).join('') : `<div class="none">${sk.length === ran.length ? 'Nothing checked yet.' : 'No findings in the data checked so far.'}</div>`}${sk.length && sk.length < ran.length || gaps.length ? `<p class="gap">Not checked: ${esc([...sk.map(c => c.name + ' – ' + c.reason.toLowerCase()), ...gaps.flatMap(c => c.gaps)].join('. '))}.</p>` : ''}</section>`;
 }
@@ -1419,6 +1553,15 @@ function tab0() {
     const w = worst([1], m.mark), w2 = worst([2], m.mark), e = m.elev.length ? cell(m.elev, 1, m) : `<td class="c ${m.secs.length && A.hasE ? w : 'mute'}">–</td>`;
     return `<tr data-mark="${esc(m.mark)}" class="${S.ui.mark === m.mark ? 'on' : ''}"><td class="l">${bub(m.mark, m.level)}</td>${e}${A.views.map(v => cell(m.secs.filter(c => c.view === v))).join('')}<td class="${worst([3], m.mark)}">${m.drawnNr ?? '–'}</td><td class="${m.rows.length ? worst([3], m.mark) : w2}">${m.rows.length ? m.schedNr ?? '?' : 'none'}</td><td class="${worst([7], m.mark)}">${ds.join(' / ') || '–'}</td><td class="${worst([6], m.mark)}">${ls.map(x => fmt(x)).join(' / ') || '–'}</td><td class="${worst([6], m.mark)}">${m.rows.map(r => r.len === null ? '?' : fmt(r.len)).join(' / ') || '–'}</td><td class="l"><select data-basis="${esc(m.mark)}" aria-label="Count basis for mark ${esc(m.mark)}" style="width:auto;min-height:22px;padding:0 3px">${[['auto', 'Auto'], ['elev', 'Elevation'], ['max', 'Largest section'], ['sum', 'Sections added']].map(([k, t]) => `<option value="${k}" ${(S.basis[m.mark] || 'auto') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></td></tr>`; }).join('') || `<tr><td class="l" colspan="${A.views.length + 8}">No marks with issues.</td></tr>`}</tbody></table></div>
   <p class="gap">Click a mark to see only its findings. Auto counts the elevation callouts, or the largest section when the elevation gives no number.</p></section>${refTable()}${dimTable()}` + flist(0);
+}
+function tab4() {
+  const D = S.dd, d = A.dd, c = A.checks.find(c => c.no === 13), head = `<section><div class="sh"><h2>Detail design (DD) drawing</h2><button class="btn sm" data-a="ddon" aria-pressed="${!!S.settings.ddOn}">${S.settings.ddOn ? 'Disable comparison' : 'Enable comparison'}</button><button class="btn sm" data-a="opendd">${D ? 'Open another DD' : 'Open DD drawing'}</button>${D ? '<button class="btn sm" data-a="rmdd">Remove DD</button>' : ''}</div>`;
+  if (!D) return head + '<div class="none">Open the DD PDF with the beam tables (top, bottom, side bar and stirrup at support 01, mid span and support 02). The checker finds the beam type of each span and compares it with the shop drawing.</div></section>';
+  const inf = `<p class="gap" style="margin:0 0 8px">${Object.keys(D.beams).length} beam types read from ${esc(D.sheets.join(', ') || 'the DD drawing')}.${c.reason ? ' ' + esc(c.reason) + '.' : ''}</p>`; if (!d) return head + inf + '</section>';
+  return head + inf + `<div class="two">${d.spans.map((s, i) => `<label class="fl"><span>Span ${s.no}, clear ${fmt(s.L)} mm</span><select data-ddmap="${i}"><option value="">Choose beam type</option>${[...new Set([...d.types, ...Object.keys(D.beams)])].map(t => `<option ${d.map[i] === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>${d.how ? `<p class="gap">Beam types taken from ${esc(d.how)}.</p>` : ''}</section>
+  <section><div class="sh"><h2>Shop drawing against DD</h2></div><div class="tw"><table><thead><tr><th class="l">Span</th><th class="l">Place</th><th class="l">DD</th><th class="l">Shop drawing</th><th class="l">Result</th></tr></thead><tbody>${d.rows.map((r, i) => `<tr><td class="l">${i && d.rows[i - 1].span === r.span ? '' : `<b>${r.span}</b> ${esc(r.type)}`}</td><td class="l">${esc(r.loc)}</td><td class="l">${esc(r.need || '–')}</td><td class="l">${esc(r.have)}</td><td class="l ${r.ok === true ? '' : r.ok === 'more' ? 'x-warn' : 'x-error'}" style="white-space:normal">${r.ok === true ? 'Match' : esc(r.note)}</td></tr>`).join('')}</tbody></table></div></section>` + flist(4) + `
+  <section><div class="sh"><h2>Bar positions used</h2></div><p class="gap" style="margin:0 0 6px">Taken from the elevation labels above or below the beam. Correct one here if it is wrong.</p><div class="two" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${d.bars.map(b => `<label class="fl"><span>Mark ${esc(b.m)}, ${b.nr}ø${b.dia}</span><select data-ddpos="${esc(b.m)}">${[['top', 'Top'], ['bot', 'Bottom'], ['side', 'Side']].map(([k, t]) => `<option value="${k}" ${b.pos === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div></section>
+  <section><div class="sh"><h2>DD limits</h2></div><div class="two">${[['ddTop', 'Top bars from column face (× L)'], ['ddBot', 'Extra bottom bars stop within (× L)'], ['ddStir', 'Close stirrup zone (× L)'], ['ddTol', 'Length tolerance (mm)']].map(([k, l]) => `<label class="fl"><span>${l}</span><input data-set="${k}" type="number" min="0" step="any" value="${S.settings[k]}"></label>`).join('')}</div><p class="gap">L is the clear span between columns, as in the DD typical detail. At a middle support the larger span is used for top bars.</p></section>`;
 }
 function dimTable() {
   if (!A.chains.length) return ''; const n = x => x === null ? '–' : fmt(x);
@@ -1459,15 +1602,15 @@ function tab3() {
   <section><div class="sh"><h2>Comment rules</h2></div><p class="gap" style="margin:0 0 6px">Choose the colour for each kind of finding. Your choice is kept for the next drawings. Overlapping text is only highlighted, without a comment.</p><div class="two">${Engine.RULES.map(([k, l, dv]) => `<label class="fl"><span>${l}</span><select data-rule="${k}">${[...(dv === 'auto' ? [['auto', 'As found']] : []), ['error', 'Red comment'], ['warn', 'Orange comment'], ['note', 'List only, not on drawing'], ['off', 'Ignore']].map(([v, t]) => `<option value="${v}" ${(S.settings.rules[k] || dv) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div></section>
   <section><div class="sh"><h2>Limits</h2></div><div class="two">${[['lenTol', 'Callout length tolerance (± mm)'], ['pct', 'Length and weight tolerance (± %)'], ['maxLen', 'Stock bar length (mm)'], ['scaleTol', 'Scale tolerance (± %)']].map(([k, l]) => `<label class="fl"><span>${l}</span><input data-set="${k}" type="number" min="0" step="any" value="${S.settings[k]}"></label>`).join('')}</div></section>`;
 }
-function renderBody() { const b = $('#body'), t = b.scrollTop; b.innerHTML = [tab0, tab1, tab2, tab3][S.ui.tab](); b.scrollTop = t; }
-function renderTabs() { $('#tabs').innerHTML = TABS.map((t, i) => { const n = i < 3 ? A.findings.filter(f => inTab(f, i) && f.disp === 'open' && f.level !== 'note').length : 0; return `<button role="tab" data-tab="${i}" aria-selected="${i === S.ui.tab}">${esc(t)}${n ? `<b class="num">${n}</b>` : ''}</button>`; }).join(''); }
+function renderBody() { const b = $('#body'), t = b.scrollTop; b.innerHTML = [tab0, tab1, tab2, tab3, tab4][S.ui.tab](); b.scrollTop = t; }
+function renderTabs() { $('#tabs').innerHTML = TABS.map((t, i) => { const n = i !== 3 ? A.findings.filter(f => inTab(f, i) && f.disp === 'open' && f.level !== 'note').length : 0; return `<button role="tab" data-tab="${i}" aria-selected="${i === S.ui.tab}">${esc(t)}${n ? `<b class="num">${n}</b>` : ''}</button>`; }).join(''); }
 function renderTools() {
-  $('#tools').innerHTML = `<button class="btn sm" data-t="pan" aria-pressed="${tool === 'pan'}" title="V">Pan</button><span class="sep"></span>${Object.entries(TYPES).map(([k, t], i) => `<button class="btn sm t-${k}" data-t="${k}" aria-pressed="${tool === k}" title="${i + 1}"><i class="sym"></i>${t}</button>`).join('')}<span class="sep"></span><button class="btn sm" data-t="scale" aria-pressed="${tool === 'scale'}">Measure scale</button><span class="sep"></span><button class="btn sm t-ok" data-a="oks" aria-pressed="${S.ui.oks}"><i class="sym" style="border-radius:0"></i>Show checked</button><span style="margin-left:auto"></span><button class="btn sm" data-a="split" aria-pressed="${S.ui.split}" title="S">Split view</button>`;
+  $('#tools').innerHTML = `<button class="btn sm" data-t="pan" aria-pressed="${tool === 'pan'}" title="V">Pan</button><span class="sep"></span>${Object.entries(TYPES).map(([k, t], i) => `<button class="btn sm t-${k}" data-t="${k}" aria-pressed="${tool === k}" title="${i + 1}"><i class="sym"></i>${t}</button>`).join('')}<span class="sep"></span><button class="btn sm" data-t="scale" aria-pressed="${tool === 'scale'}">Measure scale</button><span class="sep"></span><button class="btn sm t-ok" data-a="oks" aria-pressed="${S.ui.oks}"><i class="sym" style="border-radius:0"></i>Show checked</button><button class="btn sm" data-a="ddon" aria-pressed="${!!S.settings.ddOn}">Compare DD: ${S.settings.ddOn ? 'On' : 'Off'}</button><span style="margin-left:auto"></span><button class="btn sm" data-a="split" aria-pressed="${S.ui.split}" title="S">Split view</button>`;
 }
 function head() { $('#dwgno').textContent = S.sheets.map(s => s.dwg).filter(Boolean).join(', ') || 'No drawing number yet'; }
 function refresh(keepBody) { A = Engine.audit(S); number(); if (S.ui.mark && !A.matrix.some(m => m.mark === S.ui.mark)) S.ui.mark = ''; head(); renderTabs(); if (!keepBody) renderBody(); panes.forEach(p => p.pins()); save(); }
 // re-render after a field edit without losing the field the user has moved to
-function softRefresh() { setTimeout(() => { const a = document.activeElement, inB = a && $('#body').contains(a) && a.matches('input,textarea,select'), at = inB && ['data-sh', 'data-k', 'data-hd', 'data-meta', 'data-set', 'data-dc', 'data-d', 'data-pn', 'data-pr', 'data-mnote', 'data-basis', 'data-rule', 'id'].filter(k => a.hasAttribute(k)).map(k => `[${k}="${CSS.escape(a.getAttribute(k))}"]`).join(''), sel = inB && [a.selectionStart, a.selectionEnd]; refresh(); if (at) { const n = $(at, $('#body')); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(...sel); } catch (e) { } } } }); }
+function softRefresh() { setTimeout(() => { const a = document.activeElement, inB = a && $('#body').contains(a) && a.matches('input,textarea,select'), at = inB && ['data-sh', 'data-k', 'data-hd', 'data-meta', 'data-set', 'data-dc', 'data-d', 'data-pn', 'data-pr', 'data-mnote', 'data-basis', 'data-rule', 'data-ddmap', 'data-ddpos', 'id'].filter(k => a.hasAttribute(k)).map(k => `[${k}="${CSS.escape(a.getAttribute(k))}"]`).join(''), sel = inB && [a.selectionStart, a.selectionEnd]; refresh(); if (at) { const n = $(at, $('#body')); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(...sel); } catch (e) { } } } }); }
 
 /* ---------- data editor ---------- */
 const COLS = { callouts: [['mark', 'Bar mark'], ['view', 'View (Elevation, 1-1)'], ['nr', 'Nr'], ['dia', 'Diameter (mm)'], ['spacing', 'Spacing (mm)'], ['length', 'Length L (mm)'], ['kind', 'Type (label, detail)']],
@@ -1531,7 +1674,7 @@ addEventListener('beforeprint', () => { buildReport(); document.title = baseName
 function layout() { panes[1].el.hidden = !S.ui.split; renderTools(); }
 function theme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem(TKEY, t); } catch (e) { } $('#themeb').textContent = t === 'dark' ? 'Light theme' : 'Dark theme'; }
 const ACT = {
-  open: () => $('#fdraw').click(), read: () => { const go = () => { readDrawing(); }; if ((S.callouts.length || S.schedule.length) && !S.sample && !S.read) ask('Replace the bar data?', '<p style="margin:0;max-width:420px">Reading the drawing replaces the callouts, schedule, summary, cover and title block data you entered.</p>', 'Read drawing', go); else go(); }, data: b => openData(b.dataset.k), sample: loadSample, imp: () => $('#fjson').click(), print: printReport, markup: saveMarkup, oks: () => { S.ui.oks = !S.ui.oks; layout(); refresh(); }, arrange: async () => { const u = S.ui.pages; for (const p of pages.filter(p => u.includes(p.uid))) await layoutPage(p, true); refresh(); },
+  open: () => $('#fdraw').click(), opendd: () => $('#fdraw').click(), rmdd: async () => { const id = S.dd.file; S.dd = null; S.ddMap = {}; pages = pages.filter(p => p.fid !== id); files.delete(id); try { await DB.run('readwrite', s => s.delete(id)); } catch (e) { } S.pins = S.pins.filter(p => !(p.auto && p.finding.startsWith('13|'))); panes.forEach(p => p.options()); refresh(); }, read: () => { const go = () => { readDrawing(); }; if ((S.callouts.length || S.schedule.length) && !S.sample && !S.read) ask('Replace the bar data?', '<p style="margin:0;max-width:420px">Reading the drawing replaces the callouts, schedule, summary, cover and title block data you entered.</p>', 'Read drawing', go); else go(); }, data: b => openData(b.dataset.k), sample: loadSample, imp: () => $('#fjson').click(), print: printReport, markup: saveMarkup, ddon: toggleDD, oks: () => { S.ui.oks = !S.ui.oks; layout(); refresh(); }, arrange: async () => { const u = S.ui.pages; for (const p of pages.filter(p => u.includes(p.uid))) await layoutPage(p, true); refresh(); },
   exp: () => { trimRows(); download(baseName() + '.json', JSON.stringify(S, null, 1), 'application/json'); toast('Session exported. The drawing file itself is not inside it.'); },
   new: () => { const go = async () => { await dropDrawings(); S = blank(); selPin = ''; setTool('pan'); layout(); panes.forEach(p => p.show('')); refresh(); }; if (dirty()) ask('Start a new check?', '<p style="margin:0;max-width:420px">This removes the current data, pins and drawing from this browser. Export JSON first if you need them.</p>', 'Start new check', () => { go(); }); else go(); },
   theme: () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), split: () => { S.ui.split = !S.ui.split; layout(); requestAnimationFrame(() => panes.forEach(p => p.fit())); save(); },
@@ -1565,6 +1708,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (d.d !== undefined) (S.disp[d.d] = S.disp[d.d] || { s: 'open', c: '' }).s = t.value; else if (d.basis !== undefined) { if (t.value === 'auto') delete S.basis[d.basis]; else S.basis[d.basis] = t.value; }
+  else if (d.ddmap !== undefined || d.ddpos !== undefined) { if (d.ddmap !== undefined) S.ddMap[d.ddmap] = t.value; else S.ddPos[d.ddpos] = t.value; if (pages.some(p => S.ui.pages.includes(p.uid) && !p.dd && p.pg)) readDrawing(true).then(() => { S.ui.tab = 4; refresh(); }); else refresh(); return; }
   else if (d.rule) { S.settings.rules = { ...S.settings.rules, [d.rule]: t.value }; try { localStorage.setItem(RKEY, JSON.stringify(S.settings.rules)); } catch (e) { } refresh(); Promise.all(pages.filter(p => S.ui.pages.includes(p.uid)).map(p => layoutPage(p))).then(() => refresh()); return; }
   else if (d.set) { const n = parseFloat(t.value); if (n >= 0) S.settings[d.set] = n; } else if (d.pf === 'type') { const n = S.pins.find(p => p.id === selPin), was = n.type; n.auto = false; n.type = t.value; if ((was === 'unread') !== (n.type === 'unread')) { n.n = 0; n.n = nextNo(n.type); } n.bx = n.type === 'unread' ? null : n.bx; const pg = pages.find(p => p.uid === n.page); refresh(); if (pg) layoutPage(pg).then(() => refresh(true)); return; }
   else if (t.id === 'paper') { S.ui.paper = t.value; return save(); } else if (d.meta || d.dc !== undefined) { if (d.dc !== undefined) A = Engine.audit(S); return save(); }
@@ -1583,7 +1727,7 @@ $('#grip').addEventListener('pointerdown', e => { const g = e.currentTarget; g.s
 (async () => {
   let t = null; try { t = localStorage.getItem(TKEY); } catch (e) { } theme(t || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'));
   panes = [new Pane(0), new Pane(1)]; layout(); panes.forEach(p => p.show('')); refresh(); if (loadErr) toast(loadErr);
-  try { const recs = await DB.run('readonly', s => s.getAll()); const want = [...S.ui.pages]; for (const r of (recs || []).sort((a, b) => a.t - b.t)) try { await addFile(r, false); } catch (e) { console.warn(e); } if (pages.length) panes.forEach((p, i) => p.show((pages.find(q => q.uid === want[i]) || pages[i] || pages[0]).uid)); } catch (e) { console.warn(e); }
+  try { const recs = await DB.run('readonly', s => s.getAll()); const want = [...S.ui.pages]; for (const r of (recs || []).sort((a, b) => a.t - b.t)) try { await addFile(r, false); if (S.dd && S.dd.file === r.id) pages.filter(p => p.fid === r.id).forEach(p => p.dd = true); } catch (e) { console.warn(e); } if (pages.length) panes.forEach((p, i) => p.show((pages.find(q => q.uid === want[i]) || pages.filter(q => !q.dd)[i] || pages[0]).uid)); } catch (e) { console.warn(e); }
 })();
 
 </script>
