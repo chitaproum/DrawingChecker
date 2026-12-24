@@ -281,22 +281,37 @@ aside h3{display:flex;align-items:center;justify-content:space-between}.pinb{bor
 .pddm a.sd2{padding-left:28px;font-weight:500;color:var(--mute);font-size:13px}.pddm a:hover{background:var(--soft)}.pddm a.cur{background:var(--soft);color:var(--acc)}
 @media print{.pdd{display:none}}
 .pm-gs{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--rule);border-radius:9px;background:var(--panel);color:#117a3b!important;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap}.pm-gs:hover{background:var(--soft)}@media print{.pm-gs{display:none}}
-.org{display:grid;gap:22px;margin-top:14px}.ocard{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:20px;box-shadow:var(--sh)}
-.olab{display:inline-block;background:#fff2c6;color:#c00000;border:2px solid #9bbb59;border-radius:6px;padding:6px 18px;font-weight:800;font-size:18px;margin-bottom:16px}
-.tree{overflow:auto;padding-bottom:6px}.tree ul{display:flex;justify-content:center;padding:18px 0 0;margin:0;position:relative}.tree>ul{padding-top:0}
-.tree li{list-style:none;text-align:center;position:relative;padding:18px 8px 0}
-.tree li::before,.tree li::after{content:'';position:absolute;top:0;right:50%;border-top:2px solid #6b7a90;width:50%;height:18px}.tree li::after{right:auto;left:50%;border-left:2px solid #6b7a90}
-.tree li:only-child::before,.tree li:only-child::after{display:none}.tree li:only-child{padding-top:18px}.tree>ul>li{padding-top:0}
-.tree li:first-child::before,.tree li:last-child::after{border:0}.tree li:last-child::before{border-right:2px solid #6b7a90;border-radius:0 6px 0 0}.tree li:first-child::after{border-radius:6px 0 0 0}
-.tree ul ul::before{content:'';position:absolute;top:0;left:50%;border-left:2px solid #6b7a90;height:18px}
-.ohd>.onode{margin:0 6px}.ochip{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
-.ostack{display:flex;flex-direction:column;align-items:center;gap:8px}.omem{display:flex;flex-direction:column;gap:6px;align-items:center;border-top:2px solid #6b7a90;padding-top:8px;margin-top:2px}
-.omem.two{display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));justify-items:center}.onode{display:inline-block;min-width:150px;max-width:210px;padding:7px 12px;border:1.5px solid #6b7a90;border-radius:6px;background:#e8e8e8;color:#111;font-size:13px;line-height:1.3}.onode b{display:block}.onode span{display:block;font-size:12px;opacity:.85}.onode i{display:block;font-style:normal;font-size:10.5px;font-weight:700;opacity:.65;margin-top:2px}
-.onode.hq{background:#d7e4bd}.onode.arc{background:#dbeef4}.onode.str{background:#fde9d9}.onode.mep{background:#fff35c}.onode.civ{background:#e4dfec}.onode.oth{background:#e8e8e8}.onode.lead{border-width:2px;font-weight:700}.onode.vac b,.onode.vac span{color:#d00000}
-.opm{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:18px}.opc{border:2px dashed #1f3a6e;border-radius:12px;padding:14px}.opn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.opn b{font-size:16px}.opn span{color:var(--mute);font-size:12.5px;flex:1}
-.otbl{margin-top:10px;overflow:auto}.otbl table{width:100%;border-collapse:collapse;font-size:12px}.otbl th{background:#bfbfbf;color:#111;font-weight:600;padding:4px 6px;border:1px solid #555;text-align:center}.otbl td{padding:4px 6px;border:1px solid #888;vertical-align:top}.otbl td:first-child{text-align:center;width:30px}
-.otbl tr.vac td{background:#fde9d9;color:#d00000}.otbl tr.osec td{background:var(--soft);font-weight:800;border-left:0;border-right:0}
-@media print{.ocard{break-inside:avoid;box-shadow:none}.tree{overflow:visible}}
+/* Organization chart */
+.org{display:grid;gap:22px;margin-top:14px}.ocard{background:var(--panel);border:1px solid var(--rule);border-radius:18px;padding:24px 26px;box-shadow:var(--sh)}
+.olab{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);margin:0 0 22px}.olab::before{content:'';width:5px;height:20px;border-radius:3px;background:#168a5a}
+.otw{overflow:auto;padding:4px 4px 10px}.oh{display:flex;flex-direction:column;align-items:center;min-width:max-content;margin:0 auto}
+.oroot{background:#0b3b30;color:#fff;border-radius:12px;padding:14px 38px;text-align:center;box-shadow:0 4px 12px rgba(11,59,48,.25)}.oroot b{display:block;letter-spacing:.18em;font-size:15px}.oroot span{display:block;margin-top:5px;font-size:11px;letter-spacing:.2em;color:#6fd3b0;font-weight:700}
+.ovl{width:0;height:24px;border-left:2px solid #c5d0e0}
+.orow{display:flex;gap:26px;position:relative;padding-top:22px;width:max-content;--w:260px}.oheads{--w:300px}
+.orow::before{content:'';position:absolute;top:0;left:calc(var(--w) / 2);right:calc(var(--w) / 2);border-top:2px solid #c5d0e0}
+.orow>*{width:var(--w);flex:none;position:relative}.orow>*::before{content:'';position:absolute;left:50%;top:-22px;height:22px;border-left:2px solid #c5d0e0}
+.oc{--c:#475569;--bg:#eef1f5;--bd:#d6dde7;position:relative;background:var(--panel);border:1.5px solid var(--rule);border-radius:12px;padding:11px 14px 10px 18px;box-shadow:0 1px 3px rgba(15,23,42,.06);text-align:left}
+.oc::after{content:'';position:absolute;left:7px;top:9px;bottom:9px;width:4px;border-radius:3px;background:var(--c);opacity:.45}
+.oc b{display:block;font-size:14.5px;color:var(--ink);line-height:1.25}.oc .p{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.3}.oc small{display:block;font-size:10.5px;color:#9aa6ba;margin-top:4px}
+.oc.lead{background:var(--bg);border-color:var(--bd)}.oc.lead::after{opacity:1}.oc.lead .p{color:var(--c)}
+.oc.hq{--c:#168a5a;--bg:#eef8f2;--bd:#a9e0c1}.oc.arc{--c:#2563eb;--bg:#eaf1ff;--bd:#c9dafc}.oc.str{--c:#6d3fd0;--bg:#f1ecff;--bd:#dccffa}.oc.mep{--c:#b45309;--bg:#fff5e0;--bd:#f5dfae}.oc.civ{--c:#0f766e;--bg:#e4f6f3;--bd:#bfe6df}
+.oc.vac{border-style:dashed}.oc.vac b{color:#c0262d}
+.ocol{--c:#475569;--bg:#eef1f5}.ocol.arc{--c:#2563eb;--bg:#eaf1ff}.ocol.str{--c:#6d3fd0;--bg:#f1ecff}.ocol.mep{--c:#b45309;--bg:#fff5e0}.ocol.civ{--c:#0f766e;--bg:#e4f6f3}
+.och{display:flex;justify-content:space-between;align-items:center;background:var(--bg);color:var(--c);border-radius:10px;padding:10px 14px;font-weight:800;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px}
+.och i{font-style:normal;background:var(--c);color:#fff;border-radius:99px;min-width:24px;height:22px;display:grid;place-items:center;font-size:11.5px;letter-spacing:0;padding:0 7px}
+.ocs{display:flex;flex-direction:column;gap:10px}
+.tree{display:inline-block;min-width:100%}.tree ul{display:flex;justify-content:center;padding:22px 0 0;margin:0;position:relative}.tree>ul{padding-top:0}
+.tree li{list-style:none;text-align:center;position:relative;padding:22px 9px 0}.tree li .oc{display:inline-block;min-width:200px;max-width:240px}
+.tree li::before,.tree li::after{content:'';position:absolute;top:0;right:50%;border-top:2px solid #c5d0e0;width:50%;height:22px}.tree li::after{right:auto;left:50%;border-left:2px solid #c5d0e0}
+.tree li:only-child::before,.tree li:only-child::after{display:none}.tree li:only-child{padding-top:22px}.tree>ul>li{padding-top:0}
+.tree li:first-child::before,.tree li:last-child::after{border:0}.tree li:last-child::before{border-right:2px solid #c5d0e0;border-radius:0 8px 0 0}.tree li:first-child::after{border-radius:8px 0 0 0}
+.tree ul ul::before{content:'';position:absolute;top:0;left:50%;border-left:2px solid #c5d0e0;height:22px}
+.opm{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:18px}.opc{border:1px solid var(--rule);border-radius:16px;padding:18px;background:var(--panel);box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.opn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.opn b{font-size:16.5px}.opn span{color:var(--mute);font-size:12.5px;flex:1}
+.otbl{margin-top:12px;overflow:auto}.otbl table{width:100%;border-collapse:collapse;font-size:12.5px}
+.otbl th{background:var(--soft);color:var(--mute);font-weight:700;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;padding:8px 8px;border:0;border-bottom:1px solid var(--rule);text-align:left}.otbl td{padding:8px;border:0;border-bottom:1px solid var(--rule);vertical-align:top}.otbl td:first-child{text-align:center;width:30px;color:var(--mute)}
+.otbl tr.vac td{background:#fdf0f0;color:#c0262d}.otbl tr.osec td{background:transparent;font-weight:800;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#168a5a;padding-top:12px;border-bottom:1px solid #bfe6d0}
+@media print{.ocard{break-inside:avoid;box-shadow:none}.otw{overflow:visible}}
 </style>
 </head>
 <body>
@@ -931,8 +946,9 @@ const orgRank = pos => { pos = String(pos || ''); return /\bhead\b/i.test(pos) ?
 const orgVac = n => /recruit|vacan|tbc|tbd|to be hired|new staff/i.test(n || '');
 const orgCol = s => { if (s.div && !/^management$/i.test(s.div)) return s.div; const p = s.pos || '';
   return /architect/i.test(p) ? 'Architect' : /mep|mechanical|electrical|plumb|hvac/i.test(p) ? 'MEP' : /infrastructure|civil/i.test(p) ? 'Civil' : /structur/i.test(p) ? 'Structure' : (s.div || 'Other'); };
-const orgNode = (s, cls) => `<div class="onode ${cls || ''}${orgVac(s.name) ? ' vac' : ''}"><b>${esc(s.name)}</b>${s.pos ? `<span>${esc(s.pos)}</span>` : ''}${s.base ? `<i>${esc(s.base)}</i>` : ''}</div>`;
 const DCLS = d => ({architect: 'arc', structure: 'str', mep: 'mep', civil: 'civ'}[String(d).toLowerCase()] || 'oth');
+const orgNode = (s, cls) => `<div class="oc ${cls || ''}${orgVac(s.name) ? ' vac' : ''}"><b>${esc(s.name)}</b>${s.pos ? `<span class="p">${esc(s.pos)}</span>` : ''}${s.base ? `<small>${esc(s.base)}</small>` : ''}</div>`;
+const orgRoot = `<div class="oroot"><b>TECHNICAL DEPARTMENT</b><span>HQ-OFFICE</span></div>`;
 function orgTree(){
   const ST = STAFF.filter(x => /technical\s*dept/i.test(x.base || ''));   // HQ chart: only members whose Base is Technical Dept.
   if (!ST.length) return '<p class="sub">No staff have Base = “Technical Dept.” in the Technical Team tab.</p>';
@@ -941,16 +957,15 @@ function orgTree(){
     const kids = new Map(), roots = [];
     ST.forEach(x => { const m = x.rt && byName.get(x.rt.trim().toLowerCase()); if (m && m !== x) (kids.get(m) || kids.set(m, []).get(m)).push(x); else roots.push(x); });
     const srt = a => a.slice().sort((x, y) => orgRank(x.pos) - orgRank(y.pos) || x.name.localeCompare(y.name));
-    const seen = new Set(), f = x => { if (seen.has(x)) return ''; seen.add(x); const k = (kids.get(x) || []).filter(y => !seen.has(y)); return `<li>${orgNode(x, DCLS(orgCol(x)))}${k.length ? `<ul>${srt(k).map(f).join('')}</ul>` : ''}</li>`; };
-    return `<div class="tree"><ul><li>${orgNode({name: 'TECHNICAL DEPARTMENT', pos: 'HQ-OFFICE'}, 'hq')}<ul>${srt(roots).map(f).join('')}</ul></li></ul></div>`;
+    const seen = new Set(), f = x => { if (seen.has(x)) return ''; seen.add(x); const k = (kids.get(x) || []).filter(y => !seen.has(y)); return `<li>${orgNode(x, orgRank(x.pos) == 0 ? 'hq lead' : DCLS(orgCol(x)) + (orgRank(x.pos) <= 1 ? ' lead' : ''))}${k.length ? `<ul>${srt(k).map(f).join('')}</ul>` : ''}</li>`; };
+    return `<div class="otw"><div class="tree"><ul><li>${orgRoot}<ul>${srt(roots).map(f).join('')}</ul></li></ul></div></div>`;
   }
   const heads = ST.filter(x => orgRank(x.pos) == 0), rest = ST.filter(x => orgRank(x.pos) != 0), cols = new Map();
   rest.forEach(x => { const k = orgCol(x); (cols.get(k) || cols.set(k, []).get(k)).push(x); });
   const order = ['Architect', 'Structure', 'MEP', 'Civil'], keys = [...cols.keys()].sort((x, y) => { const i = order.indexOf(x), j = order.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || x.localeCompare(y); });
-  const colHtml = keys.map(k => { const l = cols.get(k).sort((x, y) => orgRank(x.pos) - orgRank(y.pos) || x.name.localeCompare(y.name)), cl = DCLS(k), lead = l.filter(x => orgRank(x.pos) <= 1), mem = l.filter(x => orgRank(x.pos) > 1);
-    return `<li class="ocol"><span class="ochip">${esc(k)} · ${l.length}</span><div class="ostack">${lead.map(x => orgNode(x, cl + ' lead')).join('')}${mem.length ? `<div class="omem${mem.length > 6 ? ' two' : ''}">${mem.map(x => orgNode(x, cl)).join('')}</div>` : ''}</div></li>`; }).join('');
-  const top = heads.length ? `<ul>${heads.map(h => `<li>${orgNode(h, 'hq')}</li>`).join('')}</ul>` : '';
-  return `<div class="tree"><ul><li>${orgNode({name: 'TECHNICAL DEPARTMENT', pos: 'HQ-OFFICE'}, 'hq')}<ul><li class="ohd">${heads.map(h => orgNode(h, 'hq')).join('')}<ul>${colHtml}</ul></li></ul></li></ul></div>`;
+  const colHtml = keys.map(k => { const l = cols.get(k).sort((x, y) => orgRank(x.pos) - orgRank(y.pos) || x.name.localeCompare(y.name)), cl = DCLS(k);
+    return `<div class="ocol ${cl}"><div class="och"><span>${esc(k)}</span><i>${l.length}</i></div><div class="ocs">${l.map(x => orgNode(x, cl + (orgRank(x.pos) <= 1 ? ' lead' : ''))).join('')}</div></div>`; }).join('');
+  return `<div class="otw"><div class="oh">${orgRoot}<div class="ovl"></div>${heads.length ? `<div class="orow oheads">${heads.map(h => orgNode(h, 'hq lead')).join('')}</div><div class="ovl"></div>` : ''}<div class="orow ocols">${colHtml}</div></div></div>`;
 }
 function orgProject(p){
   const per = new Map();
