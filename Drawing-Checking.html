@@ -312,6 +312,7 @@ const Engine = (() => {
   }
   // characters that OCR and poor plots confuse
   const lookalike = s => s.toUpperCase().replace(/[8]/g, 'B').replace(/[1L|]/g, 'I').replace(/0/g, 'O').replace(/5/g, 'S').replace(/Z/g, '2');
+  const beamKey = s => [...new Set(str(s).match(/\b(?=\w*\d)(?=\w*[A-Za-z])\w{3,}\b/g) || [])].filter(x => /^\d?[A-Z]+\d/i.test(x) && !/^\d+[A-Z]{1,2}$/i.test(x)).map(x => x.toLowerCase()).sort().join(' & ');
   const beamTokens = s => [...new Set(str(s).match(/\b(?=\w*\d)(?=\w*[A-Za-z])\w{3,}\b/g) || [])];
 
   function parseDwg(v) {
@@ -604,8 +605,9 @@ const Engine = (() => {
     });
     if (has((S.read || {}).tableTitle)) {
       const a = beamTokens(S.read.tableTitle), b = beamTokens(str(S.sheets[0].beam)).filter(t => /^\d?[A-Z]+\d/i.test(t)), key = x => [...x].sort().join(), only = x => x.filter(t => (b.includes(t) || a.includes(t)));
-      if (a.length && b.length && key(only(a)) !== key(only(b))) add(9, 'error', 'tt|' + S.read.tableTitle, 'Beam names in the schedule title and drawing title differ', `Schedule: “${S.read.tableTitle}”. Drawing: “${S.sheets[0].beam}”.`);
-      else if (a.length && a.join() !== b.join()) add(9, 'note', 'to|' + S.read.tableTitle, 'Beam names are in a different order in the two titles', `Schedule: “${S.read.tableTitle}”. Drawing: “${S.sheets[0].beam}”.`);
+      if (S.ui.beam) { if (a.length && b.length && !a.some(t => b.includes(t))) add(9, 'error', 'tt|' + S.read.tableTitle, 'Beam names in the schedule title and drawing title differ', `Schedule: “${S.read.tableTitle}”. Drawing: “${S.sheets[0].beam}”.`); }
+      else if (a.length && b.length && key(only(a)) !== key(only(b))) add(9, 'error', 'tt|' + S.read.tableTitle, 'Beam names in the schedule title and drawing title differ', `Schedule: “${S.read.tableTitle}”. Drawing: “${S.sheets[0].beam}”.`);
+      else if (!S.ui.beam && a.length && a.join() !== b.join()) add(9, 'note', 'to|' + S.read.tableTitle, 'Beam names are in a different order in the two titles', `Schedule: “${S.read.tableTitle}”. Drawing: “${S.sheets[0].beam}”.`);
     }
     // look-alike labels, e.g. 2831 printed for 2B3i
     const names = [...new Set(S.sheets.flatMap(s => beamTokens(s.beam)).concat(beamTokens(S.meta.beam)))], hit = new Set();
@@ -767,7 +769,7 @@ const Engine = (() => {
     callouts: { mark: /mark|^bm$|^no\.?$/i, view: /view|section|location|where/i, nr: /^(total)?\s*(nr|qty|count|quantity|number|nos?)\b/i, dia: /dia|ø|size/i, spacing: /spac|@|pitch/i, length: /len|^l$/i, kind: /kind|type/i, callout: /callout|label|text/i },
     schedule: { totalLength: /tot.*len/i, weight: /weight|wieght|wt|kg/i, length: /len|^l\b/i, total: /tot.*(nr|no|qty|num|bar)|^(nr|qty|total)$/i, per: /(per|each|in|\/)\s*(mem|beam|unit)/i, members: /mem|nr.*(beam|unit)/i, mark: /mark|^bm$|^no\.?$/i, shape: /shape|type/i, dims: /dim|bend/i, dia: /dia|ø|size/i, grade: /grade|fy|steel/i },
     summary: { dia: /dia|ø|size/i, length: /len/i, weight: /weight|wt|kg/i } };
-  const ORDER = { callouts: ['mark', 'view', 'nr', 'dia', 'spacing', 'length', 'kind'], schedule: ['mark', 'shape', 'dia', 'per', 'members', 'total', 'length', 'totalLength', 'weight', 'grade', 'dims'], summary: ['dia', 'length', 'weight'] };
+  const ORDER = { callouts: ['mark', 'view', 'nr', 'dia', 'spacing', 'length', 'kind', 'beam'], schedule: ['mark', 'shape', 'dia', 'per', 'members', 'total', 'length', 'totalLength', 'weight', 'grade', 'dims', 'beam'], summary: ['dia', 'length', 'weight', 'beam'] };
   function splitCSV(text) {
     text = text.replace(/^\ufeff/, '');
     const first = text.split(/\r?\n/).find(l => l.trim()) || '', sep = first.includes('\t') ? '\t' : (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
@@ -814,7 +816,7 @@ const Engine = (() => {
     if (!data.length) throw new Error('Only a header row was found. Paste the data rows as well.');
     return { data: { [kind]: data }, header: isHead, ignored: isHead ? rows[0].filter((_, i) => !head[i]).filter(Boolean) : [] };
   }
-  return { audit, RULES, RULE_DEFAULT, importText, mapHead, num, normMark, normView, normShape, parseSteelNote, parseDwg, scaleNum, spell, fmt, CHECKS, READ_ITEMS, ORDER, VIEW_ELEV, str, has, natural };
+  return { beamKey, audit, RULES, RULE_DEFAULT, importText, mapHead, num, normMark, normView, normShape, parseSteelNote, parseDwg, scaleNum, spell, fmt, CHECKS, READ_ITEMS, ORDER, VIEW_ELEV, str, has, natural };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -846,12 +848,13 @@ const Extract = (() => {
     const rows = []; views.forEach(v => { const l = rows[rows.length - 1]; if (l && v.t.y - l[0].t.y < 30) l.push(v); else rows.push([v]); });
     const viewOf = t => { const r = rows.find(r => Math.max(...r.map(v => v.t.y)) > t.y); if (!r) return ''; const s = [...r].sort((a, b) => a.t.x - b.t.x); let v = s[0]; s.forEach(k => { if (k.t.x - k.t.h * 3.8 <= t.x) v = k; }); return v.v; };
     /* callouts: number in a bubble followed by Nr ø dia */
+    const EVT = views.filter(v => v.v === E.VIEW_ELEV).sort((a, b) => a.t.y - b.t.y), beamOf = (t, view) => { if (EVT.length < 2) return ''; const w = view === E.VIEW_ELEV ? (EVT.find(v => v.t.y + v.t.h >= t.y - 2) || EVT[EVT.length - 1]) : ([...EVT].reverse().find(v => v.t.y <= t.y + 2) || EVT[0]); return E.beamKey(w.t.s); };
     const usedMark = new Set();
     T.forEach(t => {
       const m = t.s.normalize('NFC').trim().match(CALL); if (!m || !m[1] && !m[4]) return;
       const b = T.filter(u => u !== t && !usedMark.has(u) && /^[A-Z]?\d{1,3}[A-Za-z]?$/.test(u.s.trim()) && Math.abs(u.a - t.a) < 3 && Math.abs(u.y - t.y) < t.h * .5).map(u => ({ u, g: t.x - u.x - u.w })).filter(o => o.g > -1 && o.g < t.h * 1.3).sort((a, b) => a.g - b.g)[0];
       const view = viewOf(t); if (!b) { R.noMark.push({ s: t.s, view, x: t.x, y: t.y }); return; } usedMark.add(b.u);
-      R.callouts.push({ row: { mark: b.u.s.trim(), view, nr: m[1] || '', dia: m[2], spacing: m[3] || '', length: m[4] || '', kind: m[4] ? 'detail' : 'label' }, x: b.u.x, y: b.u.y, h: b.u.h, r: uni([bx(b.u), bx(t)]) });
+      R.callouts.push({ row: { mark: b.u.s.trim(), view, nr: m[1] || '', dia: m[2], spacing: m[3] || '', length: m[4] || '', kind: m[4] ? 'detail' : 'label', beam: beamOf(t, view) }, x: b.u.x, y: b.u.y, h: b.u.h, r: uni([bx(b.u), bx(t)]) });
     });
     /* schedule tables */
     T.filter(t => flat(t) && /^total\s*(nr|no|qty)/i.test(t.s)).forEach(tn => {
@@ -864,19 +867,19 @@ const Extract = (() => {
       const y0 = Math.max(...near.map(t => t.y)), marks = []; let py = null, pitch = null;
       T.filter(t => flat(t) && t.y > y0 + 2 && /^[A-Z]?\d{1,3}[A-Za-z]?$/.test(t.s.trim()) && Math.abs(cx(t) - C.mark.c) < 9).sort((a, b) => a.y - b.y).forEach(t => { if (py !== null) { const d = t.y - py; if (pitch && d > pitch * 2.2) return; pitch = pitch || d; } py = t.y; marks.push(t); });
       const dimK = Object.keys(C).includes('dims'), cell = (k, y) => { if (!C[k]) return ''; const o = T.filter(t => flat(t) && Math.abs(t.y - y) < 3 && Math.abs(cx(t) - C[k].c) < Math.max(12, (C[k].x1 - C[k].x0) * .6)).sort((a, b) => Math.abs(cx(a) - C[k].c) - Math.abs(cx(b) - C[k].c))[0]; if (o) cells[k] = bx(o); return o ? o.s.trim() : ''; };
-      let cells = {}; marks.forEach((t, i) => {
+      const n0 = R.schedule.length; let cells = {}; marks.forEach((t, i) => {
         cells = { mark: bx(t) }; const o = { mark: t.s.trim() }; ['dia', 'per', 'members', 'total', 'length', 'totalLength', 'weight', 'grade'].forEach(k => o[k] = cell(k, t.y)); if (!o.length && !o.dia) return;
         const half = (marks[i + 1] ? marks[i + 1].y - t.y : i ? t.y - marks[i - 1].y : 30) / 2, up = i ? (t.y - marks[i - 1].y) / 2 : half;
         if (dimK) { const lo = Math.max(...Object.keys(C).filter(k => C[k].c < C.dims.c).map(k => C[k].x1)), hi = Math.min(...Object.keys(C).filter(k => C[k].c > C.dims.c).map(k => C[k].x0));
           const d = T.filter(u => /^\d{2,5}$/.test(u.s.trim()) && u.x > lo + 2 && u.x < hi && u.y > t.y - up && u.y <= t.y + half).sort((a, b) => a.x - b.x).map(u => u.s.trim()); o.dims = d.join(' + '); o.shape = d.length === 1 ? 'Straight' : d.length === 2 ? 'L' : d.length ? 'Bent' : ''; }
         R.schedule.push({ cells, row: o, x: t.x, y: t.y });
       });
-      const ti = T.filter(t => flat(t) && t.y < tn.y && t.y > tn.y - tn.h * 5 && cx(t) > C.mark.x0 && cx(t) < cols[last].x1 && /schedule/i.test(t.s))[0]; if (ti) R.tableTitle = ti.s;
+      const ti = T.filter(t => flat(t) && t.y < tn.y && t.y > tn.y - tn.h * 5 && cx(t) > C.mark.x0 && cx(t) < cols[last].x1 && /schedule/i.test(t.s))[0]; if (ti) { if (!R.tableTitle) R.tableTitle = ti.s; (R.tableTitles = R.tableTitles || []).push(ti.s); const bk = E.beamKey(ti.s); R.schedule.slice(n0).forEach(r => r.row.beam = bk); R.tables = (R.tables || []).concat(bk ? [bk] : []); }
     });
     /* summary by diameter */
     T.filter(t => flat(t) && /^bar\s*dia|^dia/i.test(t.s)).forEach(h => {
       const len = T.find(t => flat(t) && Math.abs(t.y - h.y) < 2 && t.x > h.x && /len/i.test(t.s)), wt = T.find(t => flat(t) && Math.abs(t.y - h.y) < 2 && t.x > h.x && /w(ei|ie)ght/i.test(t.s)); if (!len || !wt || T.some(t => Math.abs(t.y - h.y) < 12 && /total\s*nr/i.test(t.s))) return;
-      let y = h.y; T.filter(t => flat(t) && t.y > h.y + 2 && Math.abs(cx(t) - cx(h)) < h.w * .7 && (/^[øØ]?\d{1,2}$/.test(t.s.trim()) || /^total/i.test(t.s))).sort((a, b) => a.y - b.y).forEach(t => { if (t.y - y > h.h * 3) return; y = t.y; const g = (c, q) => { const o = T.find(u => flat(u) && Math.abs(u.y - t.y) < 2 && Math.abs(cx(u) - cx(c)) < c.w * .7 && /\d/.test(u.s)); if (o) R.sumBoxes[(tot ? 'Total' : +t.s.replace(/\D/g, '')) + q] = bx(o); return o ? o.s.trim() : ''; }; const tot = /^total/i.test(t.s), m = t.s.match(/mark\D*(\d+)/i); if (m) { R.totalMark = +m[1]; R.sumBoxes.mark = bx(t); } R.summary.push({ dia: tot ? 'Total' : t.s.trim(), length: g(len, 'l'), weight: g(wt, 'w') }); });
+      let y = h.y; T.filter(t => flat(t) && t.y > h.y + 2 && Math.abs(cx(t) - cx(h)) < h.w * .7 && (/^[øØ]?\d{1,2}$/.test(t.s.trim()) || /^total/i.test(t.s))).sort((a, b) => a.y - b.y).forEach(t => { if (t.y - y > h.h * 3) return; y = t.y; const g = (c, q) => { const o = T.find(u => flat(u) && Math.abs(u.y - t.y) < 2 && Math.abs(cx(u) - cx(c)) < c.w * .7 && /\d/.test(u.s)); if (o) R.sumBoxes[(tot ? 'Total' : +t.s.replace(/\D/g, '')) + q] = bx(o); return o ? o.s.trim() : ''; }; const tot = /^total/i.test(t.s), m = t.s.match(/mark\D*(\d+)/i); if (m) { R.totalMark = +m[1]; R.sumBoxes.mark = bx(t); } R.summary.push({ dia: tot ? 'Total' : t.s.trim(), length: g(len, 'l'), weight: g(wt, 'w'), beam: E.beamKey((T.filter(u => flat(u) && u.y < h.y && u.y > h.y - h.h * 7 && u.x < h.x + h.w * 6 && u.x + u.w > h.x - h.w).sort((a, b) => b.y - a.y).find(u => E.beamKey(u.s)) || { s: '' }).s) }); });
     });
     /* title block */
     const below = (re, dy, dx = 45) => { const l = T.filter(t => flat(t) && t.x > P.w * .8 && re.test(t.s)).sort((a, b) => b.y - a.y)[0]; return l ? T.filter(t => flat(t) && t.y > l.y + 1 && t.y < l.y + dy && Math.abs(cx(t) - cx(l)) < dx && !/[¤©³;øμ]/.test(t.s)).sort((a, b) => a.y - b.y) : []; };
@@ -1245,7 +1248,7 @@ const SHEETF = [['dwg', 'Drawing number'], ['beam', 'Beam name'], ['scale', 'Sca
 const blank = () => ({ app: 'shop-drawing-qaqc', v: 1, sample: false, meta: { project: '', beam: '', checker: '', reviewer: '', date: today(), remarks: '' },
   sheets: [{}, {}].map(() => Object.fromEntries([...SHEETF.map(f => f[0]), 'steelNote', 'text'].map(k => [k, '']))),
   callouts: [], schedule: [], summary: [], cover: [], headers: '', manual: {}, read: null, dd: null, ddMap: {}, ddPos: {}, oks: [], pins: [], disp: {}, basis: {}, scaleChecks: [],
-  settings: { lenTol: 5, pct: 0.5, maxLen: 12000, scaleTol: 2, ddOn: ddPref(), ddTop: 0.3, ddBot: 0.125, ddStir: 0.3, ddTol: 50, rules: myRules() }, ui: { tab: 0, split: true, mark: '', issues: false, paper: 'A4 portrait', oks: true, pages: ['', ''] } });
+  settings: { lenTol: 5, pct: 0.5, maxLen: 12000, scaleTol: 2, ddOn: ddPref(), ddTop: 0.3, ddBot: 0.125, ddStir: 0.3, ddTol: 50, rules: myRules() }, ui: { tab: 0, beam: '', split: true, mark: '', issues: false, paper: 'A4 portrait', oks: true, pages: ['', ''] } });
 
 /* Imported sessions are rebuilt field by field so a damaged file cannot break the app */
 function adopt(j) {
@@ -1268,7 +1271,7 @@ function adopt(j) {
   Object.entries(obj(j.ddMap)).forEach(([k, v]) => { if (/^\d+$/.test(k)) S.ddMap[k] = str(v); }); Object.entries(obj(j.ddPos)).forEach(([k, v]) => { if (['top', 'bot', 'side'].includes(v)) S.ddPos[k] = v; });
   if (j.settings && j.settings.rules) S.settings.rules = cleanRules(j.settings.rules);
   Object.keys(S.settings).filter(k => k !== 'rules').forEach(k => { const n = +obj(j.settings)[k]; if (Number.isFinite(n) && n >= 0) S.settings[k] = n; });
-  const u = obj(j.ui); Object.assign(S.ui, { tab: Math.min(4, Math.max(0, +u.tab || 0)), split: u.split !== false, issues: !!u.issues, oks: u.oks !== false, paper: PAPERS[u.paper] ? u.paper : 'A4 portrait', pages: Array.isArray(u.pages) ? [str(u.pages[0]), str(u.pages[1])] : ['', ''] });
+  const u = obj(j.ui); Object.assign(S.ui, { tab: Math.min(4, Math.max(0, +u.tab || 0)), split: u.split !== false, issues: !!u.issues, oks: u.oks !== false, beam: str(u.beam), paper: PAPERS[u.paper] ? u.paper : 'A4 portrait', pages: Array.isArray(u.pages) ? [str(u.pages[0]), str(u.pages[1])] : ['', ''] });
   return S;
 }
 const PAPERS = { 'A4 portrait': '210mm 297mm', 'A4 landscape': '297mm 210mm', 'A3 landscape': '420mm 297mm', 'A3 portrait': '297mm 420mm' };
@@ -1473,10 +1476,13 @@ async function readDrawing(keepD) {
   toast('Reading the drawing…'); const ex = []; for (const p of use) ex.push([p, await extractPage(p)]);
   const nC = ex.reduce((s, [, x]) => s + x.callouts.length, 0), nS = ex.reduce((s, [, x]) => s + x.schedule.length, 0); if (!nC && !nS) return toast(use.some(p => p.sideways) ? 'This sheet is sideways. Rotate the PDF upright, save it and open it again.' : 'No bar callouts or schedule text found on these two pages. Choose other pages, or enter the data by hand.');
   const old = JSON.stringify(S), keep = S.sample ? { ...blank(), dd: S.dd } : S, U = keep; U.sample = false; const all = k => ex.flatMap(([, x]) => x[k]);
+  /* several beams (several schedule tables) on the drawing: check one beam at a time */
+  const BM = [...new Set(ex.flatMap(([, x]) => [...x.callouts.map(c => c.row.beam), ...x.schedule.map(r => r.row.beam)]).filter(Boolean))].sort(); if (BM.length > 1) { if (!BM.includes(U.ui.beam)) U.ui.beam = BM[0]; } else U.ui.beam = '';
+  const bm = U.ui.beam; if (bm) ex.forEach((e, i) => { const x = e[1]; ex[i] = [e[0], { ...x, callouts: x.callouts.filter(c => !c.row.beam || c.row.beam === bm), schedule: x.schedule.filter(r => !r.row.beam || r.row.beam === bm), summary: x.summary.filter(r => !r.beam || r.beam === bm) }]; });
   U.callouts = all('callouts').map(c => ({ ...c.row })); U.schedule = all('schedule').map(r => Object.fromEntries(Engine.ORDER.schedule.map(k => [k, str(r.row[k])]))); U.summary = all('summary'); U.headers = [...new Set(all('headers'))].join('\n'); U.cover = all('cover'); U.basis = {}; if (keepD !== true) { U.disp = {}; U.scaleChecks = []; }
   U.sheets = ex.map(([, x]) => ({ ...blank().sheets[0], ...x.sheet })); while (U.sheets.length < 2) U.sheets.push({ ...blank().sheets[0] }); U.meta.beam = U.sheets[0].beam; U.ui.pages = [...S.ui.pages];
   const all2 = k => ex.flatMap(([p, x]) => x.refs[k].map(o => ({ ...o, p: p.uid }))), f = k => (ex.find(([, x]) => x[k]) || [0, {}])[1][k];
-  U.read = { info: `${nC} callouts and ${nS} schedule rows read from ${use.map(p => 'page ' + (pages.indexOf(p) + 1)).join(' and ')}`, tableTitle: f('tableTitle') || '', totalMark: f('totalMark') || null, doubled: all('doubled').map(t => t.s), noMark: all('noMark').map(t => t.s), lateral: f('lateral') || null, refs: { marks: all2('marks').map(({ sheet, no, sec, px }) => ({ sheet, no, sec, px })), views: all2('views').map(({ name, kind, no, sheet, scale, meas }) => ({ name, kind, no, sheet, scale, meas })) }, geo: f('geo') ? { ...f('geo'), ranges: f('geo').ranges.map(({ r, ...o }) => o) } : null, cuts: f('cuts') || null, dims: ex.flatMap(([, x]) => x.dims || []).map(({ r, ...d }) => ({ ...d })) };
+  U.read = { beams: BM, info: `${bm ? 'Beam ' + bm.toUpperCase() + ' (' + BM.length + ' beams on this drawing): ' : ''}${ex.reduce((s, [, x]) => s + x.callouts.length, 0)} callouts and ${ex.reduce((s, [, x]) => s + x.schedule.length, 0)} schedule rows read from ${use.map(p => 'page ' + (pages.indexOf(p) + 1)).join(' and ')}`, tableTitle: (bm && ex.flatMap(([, x]) => x.tableTitles || []).find(t => Engine.beamKey(t) === bm)) || f('tableTitle') || '', totalMark: f('totalMark') || null, doubled: all('doubled').map(t => t.s), noMark: all('noMark').map(t => t.s), lateral: f('lateral') || null, refs: { marks: all2('marks').map(({ sheet, no, sec, px }) => ({ sheet, no, sec, px })), views: all2('views').map(({ name, kind, no, sheet, scale, meas }) => ({ name, kind, no, sheet, scale, meas })) }, geo: f('geo') ? { ...f('geo'), ranges: f('geo').ranges.map(({ r, ...o }) => o) } : null, cuts: f('cuts') || null, dims: ex.flatMap(([, x]) => x.dims || []).map(({ r, ...d }) => ({ ...d })) };
   /* where every value sits on the sheet */
   const L = { E: {}, ED: {}, S: {}, SD: {}, T: {}, W: {}, H: {}, SUM: {}, N: null }, put = (o, k, p, r) => (o[k] = o[k] || []).push({ p: p.uid, r }); U.oks = [];
   ex.forEach(([p, x]) => {
@@ -1610,7 +1616,7 @@ function tab3() {
 function renderBody() { const b = $('#body'), t = b.scrollTop; b.innerHTML = [tab0, tab1, tab2, tab3, tab4][S.ui.tab](); b.scrollTop = t; }
 function renderTabs() { $('#tabs').innerHTML = TABS.map((t, i) => { const n = i !== 3 ? A.findings.filter(f => inTab(f, i) && f.disp === 'open' && f.level !== 'note').length : 0; return `<button role="tab" data-tab="${i}" aria-selected="${i === S.ui.tab}">${esc(t)}${n ? `<b class="num">${n}</b>` : ''}</button>`; }).join(''); }
 function renderTools() {
-  $('#tools').innerHTML = `<button class="btn sm" data-t="pan" aria-pressed="${tool === 'pan'}" title="V">Pan</button><span class="sep"></span>${Object.entries(TYPES).map(([k, t], i) => `<button class="btn sm t-${k}" data-t="${k}" aria-pressed="${tool === k}" title="${TIP[k]} (key ${i + 1})"><i class="sym"></i>${t}</button>`).join('')}<span class="sep"></span><button class="btn sm" data-t="scale" aria-pressed="${tool === 'scale'}">Measure scale</button><span class="sep"></span><button class="btn sm t-ok" data-a="oks" aria-pressed="${S.ui.oks}"><i class="sym" style="border-radius:0"></i>Show checked</button><button class="btn sm" data-a="ddon" aria-pressed="${!!S.settings.ddOn}">Compare DD: ${S.settings.ddOn ? 'On' : 'Off'}</button><span class="sep"></span><label class="mute" style="display:inline-flex;gap:5px;align-items:center">Checked by<input data-meta="checker" id="tbChecker" maxlength="40" placeholder="Your name" aria-label="Checker name" value="${esc(S.meta.checker)}" style="width:120px;min-height:24px"></label><span style="margin-left:auto"></span><button class="btn sm" data-a="split" aria-pressed="${S.ui.split}" title="S">Split view</button>`;
+  $('#tools').innerHTML = `<button class="btn sm" data-t="pan" aria-pressed="${tool === 'pan'}" title="V">Pan</button><span class="sep"></span>${Object.entries(TYPES).map(([k, t], i) => `<button class="btn sm t-${k}" data-t="${k}" aria-pressed="${tool === k}" title="${TIP[k]} (key ${i + 1})"><i class="sym"></i>${t}</button>`).join('')}<span class="sep"></span><button class="btn sm" data-t="scale" aria-pressed="${tool === 'scale'}">Measure scale</button><span class="sep"></span><button class="btn sm t-ok" data-a="oks" aria-pressed="${S.ui.oks}"><i class="sym" style="border-radius:0"></i>Show checked</button><button class="btn sm" data-a="ddon" aria-pressed="${!!S.settings.ddOn}">Compare DD: ${S.settings.ddOn ? 'On' : 'Off'}</button>${S.read && S.read.beams && S.read.beams.length > 1 ? `<span class="sep"></span><label class="mute" style="display:inline-flex;gap:5px;align-items:center" title="This drawing has ${S.read.beams.length} schedule tables. Choose the beam to check.">Beam<select id="tbBeam" aria-label="Beam to check" style="min-height:24px">${S.read.beams.map(b => `<option value="${esc(b)}" ${b === S.ui.beam ? 'selected' : ''}>${esc(b.toUpperCase())}</option>`).join('')}</select></label>` : ''}<span class="sep"></span><label class="mute" style="display:inline-flex;gap:5px;align-items:center">Checked by<input data-meta="checker" id="tbChecker" maxlength="40" placeholder="Your name" aria-label="Checker name" value="${esc(S.meta.checker)}" style="width:120px;min-height:24px"></label><span style="margin-left:auto"></span><button class="btn sm" data-a="split" aria-pressed="${S.ui.split}" title="S">Split view</button>`;
 }
 function head() { $('#dwgno').textContent = S.sheets.map(s => s.dwg).filter(Boolean).join(', ') || 'No drawing number yet'; }
 function refresh(keepBody) { A = Engine.audit(S); number(); if (S.ui.mark && !A.matrix.some(m => m.mark === S.ui.mark)) S.ui.mark = ''; head(); renderTabs(); if (!keepBody) renderBody(); panes.forEach(p => p.pins()); save(); }
@@ -1717,6 +1723,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
+  if (t.id === 'tbBeam') { S.ui.beam = t.value; readDrawing(true); return; }
   if (d.d !== undefined) (S.disp[d.d] = S.disp[d.d] || { s: 'open', c: '' }).s = t.value; else if (d.basis !== undefined) { if (t.value === 'auto') delete S.basis[d.basis]; else S.basis[d.basis] = t.value; }
   else if (d.ddmap !== undefined || d.ddpos !== undefined) { if (d.ddmap !== undefined) S.ddMap[d.ddmap] = t.value; else S.ddPos[d.ddpos] = t.value; if (pages.some(p => S.ui.pages.includes(p.uid) && !p.dd && p.pg)) readDrawing(true).then(() => { S.ui.tab = 4; refresh(); }); else refresh(); return; }
   else if (d.rule) { S.settings.rules = { ...S.settings.rules, [d.rule]: t.value }; try { localStorage.setItem(RKEY, JSON.stringify(S.settings.rules)); } catch (e) { } refresh(); Promise.all(pages.filter(p => S.ui.pages.includes(p.uid)).map(p => layoutPage(p))).then(() => refresh()); return; }
