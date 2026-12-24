@@ -1608,7 +1608,7 @@ function tab3() {
 function renderBody() { const b = $('#body'), t = b.scrollTop; b.innerHTML = [tab0, tab1, tab2, tab3, tab4][S.ui.tab](); b.scrollTop = t; }
 function renderTabs() { $('#tabs').innerHTML = TABS.map((t, i) => { const n = i !== 3 ? A.findings.filter(f => inTab(f, i) && f.disp === 'open' && f.level !== 'note').length : 0; return `<button role="tab" data-tab="${i}" aria-selected="${i === S.ui.tab}">${esc(t)}${n ? `<b class="num">${n}</b>` : ''}</button>`; }).join(''); }
 function renderTools() {
-  $('#tools').innerHTML = `<button class="btn sm" data-t="pan" aria-pressed="${tool === 'pan'}" title="V">Pan</button><span class="sep"></span>${Object.entries(TYPES).map(([k, t], i) => `<button class="btn sm t-${k}" data-t="${k}" aria-pressed="${tool === k}" title="${TIP[k]} (key ${i + 1})"><i class="sym"></i>${t}</button>`).join('')}<span class="sep"></span><button class="btn sm" data-t="scale" aria-pressed="${tool === 'scale'}">Measure scale</button><span class="sep"></span><button class="btn sm t-ok" data-a="oks" aria-pressed="${S.ui.oks}"><i class="sym" style="border-radius:0"></i>Show checked</button><button class="btn sm" data-a="ddon" aria-pressed="${!!S.settings.ddOn}">Compare DD: ${S.settings.ddOn ? 'On' : 'Off'}</button><span style="margin-left:auto"></span><button class="btn sm" data-a="split" aria-pressed="${S.ui.split}" title="S">Split view</button>`;
+  $('#tools').innerHTML = `<button class="btn sm" data-t="pan" aria-pressed="${tool === 'pan'}" title="V">Pan</button><span class="sep"></span>${Object.entries(TYPES).map(([k, t], i) => `<button class="btn sm t-${k}" data-t="${k}" aria-pressed="${tool === k}" title="${TIP[k]} (key ${i + 1})"><i class="sym"></i>${t}</button>`).join('')}<span class="sep"></span><button class="btn sm" data-t="scale" aria-pressed="${tool === 'scale'}">Measure scale</button><span class="sep"></span><button class="btn sm t-ok" data-a="oks" aria-pressed="${S.ui.oks}"><i class="sym" style="border-radius:0"></i>Show checked</button><button class="btn sm" data-a="ddon" aria-pressed="${!!S.settings.ddOn}">Compare DD: ${S.settings.ddOn ? 'On' : 'Off'}</button><span class="sep"></span><label class="mute" style="display:inline-flex;gap:5px;align-items:center">Checked by<input data-meta="checker" id="tbChecker" maxlength="40" placeholder="Your name" aria-label="Checker name" value="${esc(S.meta.checker)}" style="width:120px;min-height:24px"></label><span style="margin-left:auto"></span><button class="btn sm" data-a="split" aria-pressed="${S.ui.split}" title="S">Split view</button>`;
 }
 function head() { $('#dwgno').textContent = S.sheets.map(s => s.dwg).filter(Boolean).join(', ') || 'No drawing number yet'; }
 function refresh(keepBody) { A = Engine.audit(S); number(); if (S.ui.mark && !A.matrix.some(m => m.mark === S.ui.mark)) S.ui.mark = ''; head(); renderTabs(); if (!keepBody) renderBody(); panes.forEach(p => p.pins()); save(); }
@@ -1641,7 +1641,12 @@ function applyImport(text, replace) {
 function pasteDialog() { ask('Paste ' + KIND[dk].toLowerCase(), `<p class="mute" style="margin:0;max-width:620px">With a header row, columns can be in any order. Without one, use: ${COLS[dk].map(c => c[1].replace(/ \(.*/, '')).join(', ')}.${dk === 'callouts' ? ' A “Callout” column such as 2ø25@150 L=8600 is also read.' : ''}</p><textarea id="ptxt" rows="12" style="width:min(640px,86vw)" aria-label="Pasted data" autofocus></textarea><label><input type="checkbox" id="prep" checked> Replace the current rows</label><p class="err" id="perr" style="margin:0"></p>`, 'Import rows', d => { try { applyImport($('#ptxt', d).value, $('#prep', d).checked); } catch (e) { $('#perr', d).textContent = e.message; return false; } }); }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 const TMPL = { callouts: 'Bar Mark,View,Nr,Diameter (mm),Spacing (mm),Length (mm)\n1,Elevation,3,25,,11850\n1,Section 1-1,3,25,,\n8,Elevation,42,10,150,\n', schedule: 'Bar Mark,Shape,Diameter (mm),Nr per member,Members,Total Nr,Bar Length (mm),Total Length (m),Total Weight (kg),Grade,Bending dims\n1,Straight,25,3,1,3,11850,35.55,136.98,390,\n2,L,25,2,1,2,3207,6.41,24.72,390,"A=300, B=2957"\n', summary: 'Diameter (mm),Total Length (m),Total Weight (kg)\n25,41.96,161.70\nTotal,41.96,161.70\n' };
-const baseName = () => 'QAQC_' + (S.sheets.map(s => s.dwg).find(Boolean) || S.meta.beam || 'drawing').replace(/[^\w.-]+/g, '_') + '_' + (S.meta.date || today());
+const baseName = () => {   // Checked_CASA-SD-ST-0304-0305_20261224
+  const cl = v => String(v).trim().replace(/-\d{1,2}$/, '').replace(/[^\w.-]+/g, '_'), L = [...new Set(S.sheets.map(x => x.dwg).filter(Boolean).map(cl))];
+  let id = L[0] || String(S.meta.beam || 'drawing').replace(/[^\w.-]+/g, '_');
+  const pre = L[0] ? L[0].split('-').slice(0, -1).join('-') : ''; for (const d of L.slice(1)) { const b = d.split('-'); id += pre && b.slice(0, -1).join('-') === pre ? '-' + b[b.length - 1] : '_' + d; }
+  return 'Checked_' + id + '_' + String(S.meta.date || today()).replace(/\D/g, '').slice(0, 8);
+};
 async function importSession(f) { try { const n = adopt(JSON.parse(await f.text())); S = n; selPin = ''; setTool('pan'); layout(); const at = n.ui.pages; panes.forEach((p, i) => p.show(pages.some(q => q.uid === at[i]) ? at[i] : (pages[i] || pages[0] || {}).uid || '')); refresh(); toast(pages.length || !S.pins.length ? 'Session imported.' : 'Session imported. Open the drawing file to see the pins.'); } catch (e) { toast(e instanceof SyntaxError ? 'This file is not valid JSON.' : e.message); } }
 async function loadSample() {
   const go = async () => { await dropDrawings(); S = Sample.data(blank); selPin = ''; setTool('pan'); const enc = new TextEncoder();
@@ -1669,9 +1674,9 @@ function buildReport() {
 `;
 }
 let title0 = document.title;
-async function printReport() { buildReport(); toastEl.hidden = true; document.title = baseName(); window.print(); }
-async function saveMarkup() { if (!pages.length) return toast('Open a drawing first.'); toast('Writing comments on the drawing…'); try { const b = await markedPDF(); download(baseName().replace('QAQC_', 'Marked_') + '.pdf', b, 'application/pdf'); toast('Marked-up PDF saved.'); } catch (e) { console.error(e); toast('The marked-up PDF could not be made: ' + e.message); } }
-addEventListener('beforeprint', () => { buildReport(); document.title = baseName(); }); addEventListener('afterprint', () => { document.title = title0; });
+async function printReport() { buildReport(); toastEl.hidden = true; document.title = baseName() + '_Report'; window.print(); }
+async function saveMarkup() { if (!pages.length) return toast('Open a drawing first.'); toast('Writing comments on the drawing…'); try { const b = await markedPDF(); download(baseName() + '.pdf', b, 'application/pdf'); toast('Marked-up PDF saved.'); } catch (e) { console.error(e); toast('The marked-up PDF could not be made: ' + e.message); } }
+addEventListener('beforeprint', () => { buildReport(); document.title = baseName() + '_Report'; }); addEventListener('afterprint', () => { document.title = title0; });
 
 /* ---------- events ---------- */
 function layout() { panes[1].el.hidden = !S.ui.split; renderTools(); }
@@ -1703,7 +1708,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset; let hit = true;
   if (d.r !== undefined) { setCell(+d.r, d.c, t.value); const tr = t.closest('tbody').rows; if (+d.r >= tr.length - 2) t.closest('tbody').insertAdjacentHTML('beforeend', gridRow({}, tr.length)); }
-  else if (d.sh !== undefined) S.sheets[+d.sh][d.k] = t.value; else if (d.hd !== undefined) S.headers = t.value; else if (d.meta) S.meta[d.meta] = t.value;
+  else if (d.sh !== undefined) S.sheets[+d.sh][d.k] = t.value; else if (d.hd !== undefined) S.headers = t.value; else if (d.meta) { S.meta[d.meta] = t.value; if (d.meta === 'checker') { const o = $('#tbChecker'); if (o && o !== t) o.value = t.value; clearTimeout(document.ck); document.ck = setTimeout(() => { const m = $('#body [data-meta=checker]'); panes.forEach(p => p.pins()); }, 150); } }
   else if (d.dc !== undefined) (S.disp[d.dc] = S.disp[d.dc] || { s: 'open', c: '' }).c = t.value; else if (d.mnote) S.manual[d.mnote].note = t.value;
   else if (d.pn || d.pr) S.pins.find(p => p.id === (d.pn || d.pr))[d.pn ? 'note' : 'region'] = t.value; else if (d.pf && d.pf !== 'type') { S.pins.find(p => p.id === selPin)[d.pf] = t.value; panes.forEach(p => p.pins()); } else hit = false;
   if (hit) { save(); if (d.r !== undefined) { clearTimeout(document.gt); document.gt = setTimeout(() => refresh(), 200); } }
