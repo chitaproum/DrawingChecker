@@ -325,7 +325,7 @@ const Engine = (() => {
     [1, 'Bar marks: elevation and sections'], [2, 'Bar marks: drawing and schedule'], [3, 'Bar count'],
     [4, 'Unreadable or overlapping text'], [5, 'Bar length limit and duplicates'], [6, 'Callout length against schedule'],
     [7, 'Diameter and steel grade'], [8, 'Schedule arithmetic and weight'], [9, 'Spelling, headers and title block'],
-    [10, 'Cover and bending dimensions'], [11, 'Section marks, view titles and scales'], [12, 'Dimensions'], [13, 'Detail design (DD) against shop drawing'] ];
+    [10, 'Cover and bending dimensions'], [11, 'Section marks and section titles'], [12, 'Dimensions (not checked)'], [13, 'Detail design (DD) against shop drawing'] ];
   const READ_ITEMS = [
     ['r1', 'Approval stamp does not cover text or dimensions'], ['r2', 'Title block text is complete and legible'],
     ['r3', 'Bar marks and callouts in dense stirrup zones are legible'], ['r4', 'No dimension or leader text overlaps or is cut off'],
@@ -613,7 +613,7 @@ const Engine = (() => {
       if (/^\d+$/.test(n) || tok === n || names.includes(tok) && n > tok) return;
       if (lookalike(tok) === lookalike(n) && !hit.has(tok + n)) { hit.add(tok + n); add(9, 'warn', 'la|' + tok + '|' + n, `“${tok}” looks like a misread “${n}”`, `Found in: ${w}. Check the lettering on the drawing.`); }
     })));
-    (S.scaleChecks || []).forEach(k => {
+    [].forEach(k => {
       const st = scaleNum(k.stated), m = k.dim / k.paper; if (!st) return;
       C[9].scale = (C[9].scale || 0) + 1; const off = (m - st) / st * 100;
       if (Math.abs(off) > set.scaleTol) add(9, 'warn', ['sc', k.id, k.dim, k.stated].join('|'), `${k.pageName}: scale measures 1:${m.toFixed(1)}, stated 1:${st}`, `${fmt(k.dim)} mm measures ${k.paper.toFixed(1)} mm on paper (${off > 0 ? '+' : ''}${off.toFixed(1)}%). Check whether the sheet was plotted to a different paper size.`);
@@ -674,28 +674,28 @@ const Engine = (() => {
         const id = m.sec + '|' + i; if (!m.sec) return er('mi|' + id, `Section mark ${i + 1} has no section number`, `Symbol reads ${m.no} / ${m.sheet}.`); if (nms.indexOf(m.sec) !== i) er('md|' + id, `Section mark ${m.sec} is on the elevation twice`, 'Use each number once.');
         const v = sv.find(v => v.kind.split('-')[0] === m.sec);
         if (!v) { if (own(m.sheet)) er('mv|' + id, `Section ${m.sec}-${m.sec} is marked but its view is missing`, `The mark refers to view ${m.no} on ${m.sheet}.`); else C[11].gaps.push(`Section ${m.sec}-${m.sec} is on ${m.sheet}, which is not open`); return; }
-        if (v.no && m.no !== v.no) er(['dn', id, m.no, v.no].join('|'), `Section mark ${m.sec} points to view ${m.no}, ${secName(v)} is view ${v.no}`, 'The number in the section mark and in the view title must match.');
-        if (v.sheet && m.sheet !== v.sheet) er(['sh', id, m.sheet, v.sheet].join('|'), `Section mark ${m.sec} refers to ${m.sheet}, ${secName(v)} is on ${v.sheet}`, 'The sheet numbers must match.');
+        if (false) er(['dn', id, m.no, v.no].join('|'), `Section mark ${m.sec} points to view ${m.no}, ${secName(v)} is view ${v.no}`, 'The number in the section mark and in the view title must match.');
+        if (false) er(['sh', id, m.sheet, v.sheet].join('|'), `Section mark ${m.sec} refers to ${m.sheet}, ${secName(v)} is on ${v.sheet}`, 'The sheet numbers must match.');
       });
-      const sorted = RF.marks.filter(m => m.sec).slice().sort((a, b) => a.px - b.px).map(m => m.sec); if (sorted.join() !== [...sorted].sort(natural).join()) add(11, 'note', 'or|' + sorted.join(), 'Section marks are not in order along the beam', `From left to right: ${sorted.join(', ')}.`);
+      const sorted = RF.marks.filter(m => m.sec).slice().sort((a, b) => a.px - b.px).map(m => m.sec); if (false) add(11, 'note', 'or|' + sorted.join(), 'Section marks are not in order along the beam', `From left to right: ${sorted.join(', ')}.`);
       RF.views.forEach((v, i) => {
         const id = v.kind + '|' + i, nm = v.kind === VIEW_ELEV ? 'The elevation title' : 'Section ' + v.kind, h = v.kind.split('-');
         if (v.kind !== VIEW_ELEV) { if (h[0] !== h[1]) er('nn|' + id, `Section title “${v.name}” has two different numbers`, 'Both numbers should be the same.'); if (RF.marks.length && !RF.marks.some(m => m.sec === h[0])) er('vm|' + id, `Section ${v.kind} has no mark on the elevation`, 'Add the section mark, or remove the view.'); }
-        if (!v.no || !v.sheet) er('ti|' + id, `${nm} has no ${!v.no ? 'view number' : 'sheet number'}`, 'Complete the title bubble.'); else { const j = RF.views.findIndex(x => x.no === v.no); if (j !== i) er('dv|' + id, `View number ${v.no} is used twice`, `“${RF.views[j].name}” and “${v.name}”.`); }
-        if (v.sheet && S.sheets.some(s => has(s.dwg)) && !own(v.sheet)) er('ts|' + id, `${nm} says sheet ${v.sheet}`, `The drawing number is ${str(S.sheets[0].dwg)}.`);
-        const st = scaleNum(v.scale); if (!st) er('sc|' + id, `${nm} has no scale`, 'Add the scale under the title.'); else if (v.meas && Math.abs(v.meas - st) / st * 100 > set.scaleTol) er(['sm', id, v.meas].join('|'), `${nm}: stated 1:${st}, measures 1:${v.meas}`, 'Measured from the dimension lines at the PDF page size.');
+        if (false) er('ti|' + id, `${nm} has no ${!v.no ? 'view number' : 'sheet number'}`, 'Complete the title bubble.'); else { const j = RF.views.findIndex(x => x.no === v.no); if (j !== i) er('dv|' + id, `View number ${v.no} is used twice`, `“${RF.views[j].name}” and “${v.name}”.`); }
+        if (false) er('ts|' + id, `${nm} says sheet ${v.sheet}`, `The drawing number is ${str(S.sheets[0].dwg)}.`);
+        const st = null; if (false) er('sc|' + id, `${nm} has no scale`, 'Add the scale under the title.'); else if (v.meas && Math.abs(v.meas - st) / st * 100 > set.scaleTol) er(['sm', id, v.meas].join('|'), `${nm}: stated 1:${st}, measures 1:${v.meas}`, 'Measured from the dimension lines at the PDF page size.');
       });
-      const scs = [...new Set(sv.map(v => v.scale).filter(Boolean))]; if (scs.length > 1) add(11, 'note', 'sd|' + scs.join(), 'Sections use different scales', scs.join(', ') + '.');
-      const box = scaleNum(S.sheets[0].scale), all = [...new Set(RF.views.map(v => scaleNum(v.scale)).filter(Boolean))]; if (box && all.length && !(all.length === 1 && all[0] === box)) er('as|' + box, `Title block scale is 1:${box}, the views use ${all.map(x => '1:' + x).join(' and ')}`, 'Write “As indicated” when the views have different scales.');
+      const scs = [...new Set(sv.map(v => v.scale).filter(Boolean))]; if (false) add(11, 'note', 'sd|' + scs.join(), 'Sections use different scales', scs.join(', ') + '.');
+      const box = scaleNum(S.sheets[0].scale), all = [...new Set(RF.views.map(v => scaleNum(v.scale)).filter(Boolean))]; if (false) er('as|' + box, `Title block scale is 1:${box}, the views use ${all.map(x => '1:' + x).join(' and ')}`, 'Write “As indicated” when the views have different scales.');
       const nn = x => str(x).toUpperCase().replace(/\bAND\b/g, '&').replace(/[\s.,]/g, '');
       if (ev.length === 1) S.sheets.forEach((s, i) => { if (has(s.beam) && nn(s.beam) !== nn(ev[0].name)) er(['nm', i, s.beam, ev[0].name].join('|'), `Drawing name on sheet ${i + 1} does not match the elevation title`, `Title block: “${s.beam}”. Elevation: “${ev[0].name}”.`); });
-      const ms = RF.views.filter(v => v.meas).length; if (ms < RF.views.length) C[11].gaps.push(`Scale not measured on ${RF.views.length - ms} of ${RF.views.length} views`); if (!RF.marks.length) C[11].gaps.push('No section marks found on the elevation');
-      C[11].checked = RF.marks.length + RF.views.length; C[11].passText = `${RF.marks.length} section marks, ${RF.views.length} view titles and ${ms} measured scales; drawing name compared with the elevation title`; if (ms) C[9].scale = ms;
+      const ms = RF.views.filter(v => v.meas).length; if (!RF.marks.length) C[11].gaps.push('No section marks found on the elevation');
+      C[11].checked = RF.marks.length + RF.views.length; C[11].passText = `${RF.marks.length} section marks on the elevation matched with ${RF.views.filter(v => v.kind !== VIEW_ELEV).length} section titles; drawing name compared with the elevation title`;
     }
 
     // 12
     const DM = (S.read || {}).dims || [], chainsOut = [];
-    if (!DM.length) C[12].reason = 'No dimensions with dimension lines read from a drawing';
+    if (true) C[12].reason = 'Switched off: dimensions and scales are not checked';
     else {
       const er = (k, t, d) => add(12, 'error', k, t, d), vs = [...new Set([VIEW_ELEV, ...RF.views.map(v => v.kind)])].filter(v => RF.views.some(x => x.kind === v)).sort((a, b) => (b === VIEW_ELEV) - (a === VIEW_ELEV) || natural(a, b)), nmv = v => v === VIEW_ELEV ? 'Elevation' : 'Section ' + v, dir = { h: 'width', v: 'height' }, noLine = [], over = {};
       const scOf = v => { const w = RF.views.find(x => x.kind === v); return w && (scaleNum(w.scale) || w.meas) || 1; };
