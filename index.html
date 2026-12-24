@@ -1434,7 +1434,7 @@ td.bad { color: var(--err); font-weight: 700; }
 /* ===== Dashboard & document types ===== */
 .empty-drop-stage { display: block !important; overflow: auto; min-height: 0; align-items: initial; justify-content: initial; background: linear-gradient(180deg, var(--stage-a) 0%, var(--stage-b) 100%); }
 .empty-drop-stage[hidden] { display: none !important; }
-.dash { container-type: inline-size; max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.dash { container-type: inline-size; max-width: none; margin: 0; display: flex; flex-direction: column; gap: 18px; }
 .dash-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #fff7e0; border: 1px solid #f0d77a; color: #7a4a00; border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 600; }
 .dash-note:empty { display: none; }
 .dash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
@@ -1628,8 +1628,8 @@ td.bad { color: var(--err); font-weight: 700; }
 .hubgrid { gap: 14px; } .tool { min-height: 0 !important; padding: 14px 16px; gap: 14px; border-radius: 16px; }
 .tool-ic { width: 64px !important; height: 64px !important; border-radius: 14px !important; } .tool-ic svg { width: 40px !important; height: 40px !important; }
 .tool-tx b { font-size: 16px; } .tool-tx > span { font-size: 12.5px; margin-top: 3px; } .tool-tx em { margin-top: 6px; font-size: 12px; }
-.hp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.05fr); gap: 16px; align-items: stretch; }
-@container (max-width: 1100px) { .hp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .hp-grid #hubProg { grid-column: 1 / -1; } }
+.hp-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+@container (max-width: 900px) { .hp-grid { grid-template-columns: 1fr; } }
 @container (max-width: 700px) { .hp-grid { grid-template-columns: 1fr; } }
 .hp-pn { background: var(--bg-surface); border: 1px solid var(--card-bd); border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); display: flex; flex-direction: column; min-width: 0; }
 .hp-pn h3 { margin: 0; font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-main); } .hp-s { color: var(--text-soft); font-size: 12px; margin: 2px 0 10px; }
@@ -1867,7 +1867,6 @@ table.hp-t td { height: 32px; border: 1px solid var(--line); padding: 0; positio
               </label>
             </div></div>
           <div class="hp-grid">
-            <section class="hp-pn" id="hubAppr"><h3>Pending Approvals &amp; Sign-Offs</h3><div class="hp-s">Files tagged “For review”</div><div id="hpAppr"></div></section>
             <section class="hp-pn" id="hubCal"><div id="hpCal"></div></section>
             <section class="hp-pn" id="hubProg"><h3>Project Progress &amp; Resource Allocation</h3><div class="hp-s" id="hpProgS">From the Schedule Dashboard</div><div id="hpProg"></div></section>
           </div>
@@ -4339,7 +4338,7 @@ document.addEventListener("click", e => {
   const hn = t.closest && t.closest("[data-hn]");
   if (hn) { const k = hn.dataset.hn; if (k == "soon") { e.preventDefault(); return; } e.preventDefault();
     if (k == "top") { $("#emptyStage").scrollTo({ top: 0, behavior: "smooth" }); $("#dashBtn").click(); }
-    else if (k == "appr") $("#hubAppr").scrollIntoView({ behavior: "smooth", block: "center" });
+    else if (k == "appr") location.href = "Document-Control.html";
     else if (k == "set") $("#gset").click(); else if (k == "conn") $("#gconn").click(); else if (k == "out") $("#gout").click(); }
   const bu = t.closest && t.closest("a[data-bust]"); if (bu && !bu.dataset.u0) { bu.dataset.u0 = bu.getAttribute("href"); }
   if (bu) { const [u, h] = bu.dataset.u0.split("#"); bu.href = u + "?v=" + Date.now() + (h ? "#" + h : ""); }
