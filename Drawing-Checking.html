@@ -355,7 +355,7 @@ const Engine = (() => {
     CHECKS.forEach(([no, name]) => C[no] = { no, name, checked: 0, passText: '', gaps: [], reason: '' });
     const add = (check, level, key, title, detail, marks = []) => F.push({ id: (check + '|' + key).replace(/\s+/g, ' '), check, level, title, detail, marks });
 
-    const call = S.callouts.map(r => ({ mark: normMark(r.mark), view: normView(r.view), nr: num(r.nr), dia: num(r.dia), len: num(r.length), sp: str(r.spacing), det: /det/i.test(str(r.kind)) })).filter(r => r.mark && r.view);
+    const call = S.callouts.map(r => ({ mark: normMark(r.mark), view: normView(r.view), nr: num(r.nr), dia: num(r.dia), len: num(r.length), sp: str(r.spacing), det: /det/i.test(str(r.kind)), pg: str(r.pg) })).filter(r => r.mark && r.view);
     const sch = S.schedule.map((r, i) => ({ i, raw: r, mark: normMark(r.mark), shape: normShape(r.shape), dia: num(r.dia), per: num(r.per), members: num(r.members), total: num(r.total), len: num(r.length), tl: num(r.totalLength), wt: num(r.weight), grade: num(r.grade), dims: parseDims(r.dims) })).filter(r => r.mark);
     const lostC = S.callouts.filter(r => Object.values(r).some(has) && !(normMark(r.mark) && normView(r.view))).length;
     const lostS = S.schedule.filter(r => Object.values(r).some(has) && !normMark(r.mark)).length;
@@ -366,24 +366,30 @@ const Engine = (() => {
     if (lostC) C[1].gaps.push(lostC + ' callout row(s) have no mark or no view and were left out');
     if (lostS) C[2].gaps.push(lostS + ' schedule row(s) have no bar mark and were left out');
 
-    // 1
+    // 1  (one drawing at a time: every drawing has its own elevation and its own section numbers)
+    const GR = [...new Set(call.map(c => c.pg))], multi = GR.length > 1, shortD = g => { const d = str((S.sheets[+g] || {}).dwg), m = d.match(/([A-Z]{1,4}-\d{2,5})(?:-\d{1,2})?$/i); return m ? m[1] : d || 'drawing ' + (+g + 1); };
     if (!hasE || !hasS) C[1].reason = !hasE && !hasS ? 'No callouts entered' : !hasE ? 'No elevation callouts entered' : 'No section callouts entered';
-    else M.filter(m => m.elev.length || m.secs.length).forEach(m => {
-      C[1].checked++;
-      if (!m.secs.length) add(1, 'warn', m.mark + '|E', `Mark ${m.mark} is on the elevation but in no section`, 'Label it in a section, or confirm that no section cuts through this bar.', [m.mark]);
-      if (!m.elev.length) add(1, 'warn', m.mark + '|S', `Mark ${m.mark} is in section ${list([...new Set(m.secs.map(c => c.view))])} but not on the elevation`, 'Add the callout to the elevation, or correct the mark in the section.', [m.mark]);
+    else (multi ? GR : [GR[0]]).forEach(g => {
+      const cg = multi ? call.filter(c => c.pg === g) : call, views = [...new Set(cg.filter(c => c.view !== VIEW_ELEV).map(c => c.view))].sort(natural); if (!cg.some(c => c.view === VIEW_ELEV) || !views.length) return;
+      const n0 = F.length, sf = multi ? ` (${shortD(g)})` : '', Mg = marks.map(mark => ({ mark, elev: cg.filter(c => c.mark === mark && c.view === VIEW_ELEV), secs: cg.filter(c => c.mark === mark && c.view !== VIEW_ELEV) }));
+      Mg.filter(m => m.elev.length || m.secs.length).forEach(m => {
+        C[1].checked++;
+        if (!m.secs.length) add(1, 'warn', m.mark + '|E', `Mark ${m.mark} is on the elevation but in no section${sf}`, 'Label it in a section, or confirm that no section cuts through this bar.', [m.mark]);
+        if (!m.elev.length) add(1, 'warn', m.mark + '|S', `Mark ${m.mark} is in section ${list([...new Set(m.secs.map(c => c.view))])} but not on the elevation${sf}`, 'Add the callout to the elevation, or correct the mark in the section.', [m.mark]);
+      });
+      Mg.forEach(m => views.forEach(v => { const l = m.secs.filter(c => c.view === v); if (l.length && l.every(c => c.det) && m.elev.length) add(1, 'note', m.mark + '|det|' + v, `Mark ${m.mark}: bar detail beside section ${v}, but no label in the section${sf}`, 'The bar shape is drawn for this section. Label the bar in the section as well, or remove the detail.', [m.mark]); }));
+      /* do the sections show the bars that their cut lines cross? */
+      const CT = multi ? ((S.read || {}).cutsBy || [])[+g] || null : (S.read || {}).cuts, cross = m => Object.keys(CT.sec).filter(v => CT.bars[m] && CT.sec[v] > CT.bars[m][0] + CT.tol && CT.sec[v] < CT.bars[m][1] - CT.tol).sort(natural), outside = (m, v) => CT.bars[m] && (CT.sec[v] < CT.bars[m][0] - CT.tol || CT.sec[v] > CT.bars[m][1] + CT.tol);
+      if (CT) {
+        let good = 0; const bad = []; Mg.forEach(m => { if (!CT.bars[m.mark]) return; const cr = cross(m.mark).filter(v => views.includes(v)); Object.keys(CT.sec).filter(v => views.includes(v)).forEach(v => { const has_ = m.secs.some(c => c.view === v); if (cr.includes(v) && has_ || outside(m.mark, v) && !has_) good++; else if (cr.includes(v) && !has_) bad.push([m, v, 1]); else if (outside(m.mark, v) && has_) bad.push([m, v, 0]); }); });
+        if (good > bad.length * 4) { // otherwise the bar shapes are not drawn in line with the beam
+          C[1].cut = (C[1].cut || 0) + good + bad.length;
+          bad.forEach(([m, v, miss]) => { if (miss && !m.secs.length) return; add(1, 'error', m.mark + '|' + (miss ? 'X' : 'Y') + '|' + v, miss ? `Mark ${m.mark} is missing from section ${v}${sf}` : `Mark ${m.mark} should not be in section ${v}${sf}`, miss ? 'The cut line crosses this bar on the elevation.' : 'The cut line does not cross this bar on the elevation.', [m.mark]); });
+          F.slice(n0).filter(f => f.check === 1 && f.id.endsWith('|E')).forEach(f => { const m = f.marks[0]; if (!CT.bars[m]) return; const cr = cross(m).filter(v => views.includes(v)); f.id += '|' + cr.join(); if (cr.length) { f.title = `Mark ${m} is missing from section ${list(cr)}${sf}`; f.detail = 'The cut line crosses this bar on the elevation, but no section shows it.'; } else { f.uncut = true; f.level = 'note'; f.title = `Mark ${m} is in no section${sf}`; f.detail = 'No section cut crosses this bar. Add a section if it needs one.'; } });
+        } else C[1].gaps.push('Bars in the sections were not compared with the cut lines' + sf + ', because the bar shapes do not line up with the elevation');
+      }
+      if (multi) F.slice(n0).forEach(f => { f.id += '|@' + g; });
     });
-    M.forEach(m => views.forEach(v => { const l = m.secs.filter(c => c.view === v); if (l.length && l.every(c => c.det) && m.elev.length) add(1, 'note', m.mark + '|det|' + v, `Mark ${m.mark}: bar detail beside section ${v}, but no label in the section`, 'The bar shape is drawn for this section. Label the bar in the section as well, or remove the detail.', [m.mark]); }));
-    /* do the sections show the bars that their cut lines cross? */
-    const CT = (S.read || {}).cuts, cross = m => Object.keys(CT.sec).filter(v => CT.bars[m] && CT.sec[v] > CT.bars[m][0] + CT.tol && CT.sec[v] < CT.bars[m][1] - CT.tol).sort(natural), outside = (m, v) => CT.bars[m] && (CT.sec[v] < CT.bars[m][0] - CT.tol || CT.sec[v] > CT.bars[m][1] + CT.tol);
-    if (CT && hasE && hasS) {
-      let good = 0; const bad = []; M.forEach(m => { if (!CT.bars[m.mark]) return; const cr = cross(m.mark).filter(v => views.includes(v)); Object.keys(CT.sec).filter(v => views.includes(v)).forEach(v => { const has_ = m.secs.some(c => c.view === v); if (cr.includes(v) && has_ || outside(m.mark, v) && !has_) good++; else if (cr.includes(v) && !has_) bad.push([m, v, 1]); else if (outside(m.mark, v) && has_) bad.push([m, v, 0]); }); });
-      if (good > bad.length * 4) { // otherwise the bar shapes are not drawn in line with the beam
-        C[1].cut = good + bad.length;
-        bad.forEach(([m, v, miss]) => { if (miss && !m.secs.length) return; add(1, 'error', m.mark + '|' + (miss ? 'X' : 'Y') + '|' + v, miss ? `Mark ${m.mark} is missing from section ${v}` : `Mark ${m.mark} should not be in section ${v}`, miss ? 'The cut line crosses this bar on the elevation.' : 'The cut line does not cross this bar on the elevation.', [m.mark]); });
-        F.filter(f => f.check === 1 && f.id.endsWith('|E')).forEach(f => { const m = f.marks[0]; if (!CT.bars[m]) return; const cr = cross(m).filter(v => views.includes(v)); f.id += '|' + cr.join(); if (cr.length) { f.title = `Mark ${m} is missing from section ${list(cr)}`; f.detail = 'The cut line crosses this bar on the elevation, but no section shows it.'; } else { f.uncut = true; f.level = 'note'; f.title = `Mark ${m} is in no section`; f.detail = 'No section cut crosses this bar. Add a section if it needs one.'; } });
-      } else C[1].gaps.push('Bars in the sections were not compared with the cut lines, because the bar shapes do not line up with the elevation');
-    }
     C[1].passText = `${C[1].checked} marks compared between the elevation and ${views.length} sections${C[1].cut ? `; ${C[1].cut} bar positions compared with the section cut lines` : ''}`;
 
     // 2
@@ -398,7 +404,7 @@ const Engine = (() => {
     C[2].passText = `${C[2].checked} marks compared across elevation, sections and schedule`;
 
     // 3
-    const noCount = [];
+    const noCount = [], vks = [...new Map(call.filter(c => c.view !== VIEW_ELEV).map(c => [c.pg + '\u0001' + c.view, [c.pg, c.view]])).values()].sort((a, b) => natural(a[1], b[1]) || natural(a[0], b[0]));
     M.forEach(m => {
       const lab = m.elev.filter(c => !c.det), det = m.elev.filter(c => c.det && c.nr !== null), add_ = a => a.reduce((s, c) => s + c.nr, 0);
       let e = lab.length && lab.every(c => c.nr !== null) ? add_(lab) : null, rep = '';
@@ -409,7 +415,7 @@ const Engine = (() => {
           if (e !== d) add(3, 'error', ['lab', m.mark, e, d].join('|'), `Mark ${m.mark}: the elevation label says ${e} bars, the bar detail says ${d}`, `${m.rows.length && m.rows[0].total !== null ? `The schedule has ${m.rows[0].total}. ` : ''}Correct the one that is wrong.`, [m.mark]);
         }
       }
-      const bySec = views.map(v => { const a = m.secs.filter(c => c.view === v && c.nr !== null), q = a.filter(c => !c.det), l = q.length ? q : a, dt = a.find(c => c.det); if (q.length && dt && !q.some(c => c.nr === dt.nr)) add(3, 'error', ['sd', m.mark, v, dt.nr].join('|'), `Mark ${m.mark}, section ${v}: label says ${q[0].nr}, bar detail says ${dt.nr}`, 'Correct the one that is wrong.', [m.mark]); return l.length ? l.reduce((s, c) => s + c.nr, 0) : null; }).filter(x => x !== null);
+      const bySec = vks.map(([pgk, v]) => { const a = m.secs.filter(c => c.view === v && c.pg === pgk && c.nr !== null), q = a.filter(c => !c.det), l = q.length ? q : a, dt = a.find(c => c.det); if (q.length && dt && !q.some(c => c.nr === dt.nr)) add(3, 'error', ['sd', m.mark, v, dt.nr].join('|') + (GR.length > 1 ? '|@' + pgk : ''), `Mark ${m.mark}, section ${v}: label says ${q[0].nr}, bar detail says ${dt.nr}`, 'Correct the one that is wrong.', [m.mark]); return l.length ? l.reduce((s, c) => s + c.nr, 0) : null; }).filter(x => x !== null);
       const sMax = bySec.length ? Math.max(...bySec) : null, sSum = bySec.length ? bySec.reduce((a, b) => a + b, 0) : null;
       const basis = (S.basis || {})[m.mark] || 'auto';
       m.basisUsed = basis === 'auto' ? (e !== null ? 'elev' : 'max') : basis;
@@ -432,7 +438,7 @@ const Engine = (() => {
     C[3].passText = `${C[3].checked} marks counted against Total Nr`;
 
     // stirrup sets named in a section must exist on the elevation
-    M.forEach(m => { const el = m.elev.filter(c => c.sp && c.nr !== null).map(c => c.nr + '@' + c.sp); if (!el.length) return; m.secs.filter(c => c.sp && c.nr !== null && !el.includes(c.nr + '@' + c.sp)).forEach(c => add(3, 'error', ['zone', m.mark, c.view, c.nr, c.sp].join('|'), `Mark ${m.mark}, section ${c.view}: ${c.nr}ø${c.dia}/${c.sp} is not on the elevation`, `The elevation has ${[...new Set(el)].map(x => x.replace('@', '/')).join(', ')}.`, [m.mark])); });
+    M.forEach(m => { m.secs.filter(c => c.sp && c.nr !== null).forEach(c => { const el = m.elev.filter(e => e.pg === c.pg && e.sp && e.nr !== null).map(e => e.nr + '@' + e.sp); if (!el.length || el.includes(c.nr + '@' + c.sp)) return;  add(3, 'error', ['zone', m.mark, c.view, c.nr, c.sp].join('|'), `Mark ${m.mark}, section ${c.view}: ${c.nr}ø${c.dia}/${c.sp} is not on the elevation`, `The elevation has ${[...new Set(el)].map(x => x.replace('@', '/')).join(', ')}.`, [m.mark]); }); });
 
     // 5
     const withLen = sch.filter(r => r.len !== null), groups = new Map();
@@ -674,8 +680,8 @@ const Engine = (() => {
       const er = (k, t, d) => add(11, 'error', k, t, d), secName = v => 'section ' + v.kind, sv = RF.views.filter(v => v.kind !== VIEW_ELEV), ev = RF.views.filter(v => v.kind === VIEW_ELEV), own = r => S.sheets.some(s => has(s.dwg) && str(s.dwg).toUpperCase().includes(r.toUpperCase()));
       const nms = RF.marks.map(m => m.sec);
       RF.marks.forEach((m, i) => {
-        const id = m.sec + '|' + i; if (!m.sec) return er('mi|' + id, `Section mark ${i + 1} has no section number`, `Symbol reads ${m.no} / ${m.sheet}.`); if (nms.indexOf(m.sec) !== i) er('md|' + id, `Section mark ${m.sec} is on the elevation twice`, 'Use each number once.');
-        const v = sv.find(v => v.kind.split('-')[0] === m.sec);
+        const id = m.sec + '|' + i; if (!m.sec) return er('mi|' + id, `Section mark ${i + 1} has no section number`, `Symbol reads ${m.no} / ${m.sheet}.`); if (RF.marks.findIndex(q => q.pg === m.pg && q.sec === m.sec) !== i) er('md|' + id, `Section mark ${m.sec} is on the elevation twice`, 'Use each number once.');
+        const v = sv.find(v => v.kind.split('-')[0] === m.sec && v.pg === m.pg);
         if (!v) { if (own(m.sheet)) er('mv|' + id, `Section ${m.sec}-${m.sec} is marked but its view is missing`, `The mark refers to view ${m.no} on ${m.sheet}.`); else C[11].gaps.push(`Section ${m.sec}-${m.sec} is on ${m.sheet}, which is not open`); return; }
         if (false) er(['dn', id, m.no, v.no].join('|'), `Section mark ${m.sec} points to view ${m.no}, ${secName(v)} is view ${v.no}`, 'The number in the section mark and in the view title must match.');
         if (m.sheet && v.sheet && m.sheet.replace(/\s/g, '').toUpperCase() !== v.sheet.replace(/\s/g, '').toUpperCase()) er(['sh', id, m.sheet, v.sheet].join('|'), `Section mark ${m.sec} refers to ${m.sheet}, ${secName(v)} is on ${v.sheet}`, 'The sheet numbers must match.');
@@ -683,7 +689,7 @@ const Engine = (() => {
       const sorted = RF.marks.filter(m => m.sec).slice().sort((a, b) => a.px - b.px).map(m => m.sec); if (false) add(11, 'note', 'or|' + sorted.join(), 'Section marks are not in order along the beam', `From left to right: ${sorted.join(', ')}.`);
       RF.views.forEach((v, i) => {
         const id = v.kind + '|' + i, nm = v.kind === VIEW_ELEV ? 'The elevation title' : 'Section ' + v.kind, h = v.kind.split('-');
-        if (v.kind !== VIEW_ELEV) { if (h[0] !== h[1]) er('nn|' + id, `Section title “${v.name}” has two different numbers`, 'Both numbers should be the same.'); if (RF.marks.length && !RF.marks.some(m => m.sec === h[0])) er('vm|' + id, `Section ${v.kind} has no mark on the elevation`, 'Add the section mark, or remove the view.'); }
+        if (v.kind !== VIEW_ELEV) { if (h[0] !== h[1]) er('nn|' + id, `Section title “${v.name}” has two different numbers`, 'Both numbers should be the same.'); if (RF.marks.length && !RF.marks.some(m => m.sec === h[0] && m.pg === v.pg)) er('vm|' + id, `Section ${v.kind} has no mark on the elevation`, 'Add the section mark, or remove the view.'); }
         if (false) er('ti|' + id, `${nm} has no ${!v.no ? 'view number' : 'sheet number'}`, 'Complete the title bubble.'); else { /* view numbers used twice: not checked */ }
         if (v.sheet && S.sheets.some(s => has(s.dwg)) && !own(v.sheet)) er('ts|' + id, `${nm} says sheet ${v.sheet}`, `The drawing number is ${str(S.sheets[0].dwg)}.`);
         const st = null; if (false) er('sc|' + id, `${nm} has no scale`, 'Add the scale under the title.'); else if (false) er(['sm', id, v.meas].join('|'), `${nm}: stated 1:${st}, measures 1:${v.meas}`, 'Measured from the dimension lines at the PDF page size.');
@@ -691,7 +697,7 @@ const Engine = (() => {
       const scs = [...new Set(sv.map(v => v.scale).filter(Boolean))]; if (false) add(11, 'note', 'sd|' + scs.join(), 'Sections use different scales', scs.join(', ') + '.');
       const box = scaleNum(S.sheets[0].scale), all = [...new Set(RF.views.map(v => scaleNum(v.scale)).filter(Boolean))]; if (false) er('as|' + box, `Title block scale is 1:${box}, the views use ${all.map(x => '1:' + x).join(' and ')}`, 'Write “As indicated” when the views have different scales.');
       const nn = x => str(x).toUpperCase().replace(/\bAND\b/g, '&').replace(/[\s.,]/g, '');
-      if (ev.length === 1) S.sheets.forEach((s, i) => { if (has(s.beam) && nn(s.beam) !== nn(ev[0].name)) er(['nm', i, s.beam, ev[0].name].join('|'), `Drawing name on sheet ${i + 1} does not match the elevation title`, `Title block: “${s.beam}”. Elevation: “${ev[0].name}”.`); });
+      S.sheets.forEach((s, i) => { const e1 = ev.filter(v => v.pg === i); if (e1.length === 1 && has(s.beam) && nn(s.beam) !== nn(e1[0].name)) er(['nm', i, s.beam, e1[0].name].join('|'), `Drawing name on sheet ${i + 1} does not match the elevation title`, `Title block: “${s.beam}”. Elevation: “${e1[0].name}”.`); });
       const ms = RF.views.filter(v => v.meas).length; if (!RF.marks.length) C[11].gaps.push('No section marks found on the elevation');
       C[11].checked = RF.marks.length + RF.views.length; C[11].passText = `${RF.marks.length} section marks on the elevation matched with ${RF.views.filter(v => v.kind !== VIEW_ELEV).length} section titles; drawing name compared with the elevation title`;
     }
@@ -770,7 +776,7 @@ const Engine = (() => {
     callouts: { mark: /mark|^bm$|^no\.?$/i, view: /view|section|location|where/i, nr: /^(total)?\s*(nr|qty|count|quantity|number|nos?)\b/i, dia: /dia|ø|size/i, spacing: /spac|@|pitch/i, length: /len|^l$/i, kind: /kind|type/i, callout: /callout|label|text/i },
     schedule: { totalLength: /tot.*len/i, weight: /weight|wieght|wt|kg/i, length: /len|^l\b/i, total: /tot.*(nr|no|qty|num|bar)|^(nr|qty|total)$/i, per: /(per|each|in|\/)\s*(mem|beam|unit)/i, members: /mem|nr.*(beam|unit)/i, mark: /mark|^bm$|^no\.?$/i, shape: /shape|type/i, dims: /dim|bend/i, dia: /dia|ø|size/i, grade: /grade|fy|steel/i },
     summary: { dia: /dia|ø|size/i, length: /len/i, weight: /weight|wt|kg/i } };
-  const ORDER = { callouts: ['mark', 'view', 'nr', 'dia', 'spacing', 'length', 'kind', 'beam'], schedule: ['mark', 'shape', 'dia', 'per', 'members', 'total', 'length', 'totalLength', 'weight', 'grade', 'dims', 'beam'], summary: ['dia', 'length', 'weight', 'beam'] };
+  const ORDER = { callouts: ['mark', 'view', 'nr', 'dia', 'spacing', 'length', 'kind', 'beam', 'pg'], schedule: ['mark', 'shape', 'dia', 'per', 'members', 'total', 'length', 'totalLength', 'weight', 'grade', 'dims', 'beam'], summary: ['dia', 'length', 'weight', 'beam'] };
   function splitCSV(text) {
     text = text.replace(/^\ufeff/, '');
     const first = text.split(/\r?\n/).find(l => l.trim()) || '', sep = first.includes('\t') ? '\t' : (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
@@ -1211,7 +1217,7 @@ function sceneSVG(p) {
 }
 /* ---------- marked-up PDF: original vector sheet + comments ---------- */
 async function markedPDF() {
-  const { PDFDocument, StandardFonts, PDFNumber, PDFName } = PDFLib, want = pages.filter(p => !p.dd && (S.pins.some(n => n.page === p.uid && shown(n)) || S.ui.pages.includes(p.uid))), out = await PDFDocument.create(), F = await out.embedFont(StandardFonts.Helvetica), B = await out.embedFont(StandardFonts.HelveticaBold), src = new Map();
+  const { PDFDocument, StandardFonts, PDFNumber, PDFName } = PDFLib, want = pages.filter(p => !p.dd && (S.pins.some(n => n.page === p.uid && shown(n)) || readSet().includes(p.uid))), out = await PDFDocument.create(), F = await out.embedFont(StandardFonts.Helvetica), B = await out.embedFont(StandardFonts.HelveticaBold), src = new Map();
   const op = (n, ...a) => PDFLib.PDFOperator.of(n, a.map(v => typeof v === 'number' ? PDFNumber.of(+v.toFixed(4)) : v)), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
   for (const p of want) {
     await layoutPage(p); let pg = null, M = null;
@@ -1251,7 +1257,7 @@ const SHEETF = [['dwg', 'Drawing number'], ['beam', 'Beam name'], ['scale', 'Sca
 const blank = () => ({ app: 'shop-drawing-qaqc', v: 1, sample: false, meta: { project: '', beam: '', checker: '', reviewer: '', date: today(), remarks: '' },
   sheets: [{}, {}].map(() => Object.fromEntries([...SHEETF.map(f => f[0]), 'steelNote', 'text'].map(k => [k, '']))),
   callouts: [], schedule: [], summary: [], cover: [], headers: '', manual: {}, read: null, dd: null, ddMap: {}, ddPos: {}, oks: [], pins: [], disp: {}, basis: {}, scaleChecks: [],
-  settings: { lenTol: 5, pct: 0.5, maxLen: 12000, scaleTol: 2, ddOn: ddPref(), ddTop: 0.3, ddBot: 0.125, ddStir: 0.3, ddTol: 50, rules: myRules() }, ui: { tab: 0, beam: '', split: true, mark: '', issues: false, paper: 'A4 portrait', oks: true, bw: false, pages: ['', ''] } });
+  settings: { lenTol: 5, pct: 0.5, maxLen: 12000, scaleTol: 2, ddOn: ddPref(), ddTop: 0.3, ddBot: 0.125, ddStir: 0.3, ddTol: 50, rules: myRules() }, ui: { tab: 0, beam: '', split: true, mark: '', issues: false, paper: 'A4 portrait', oks: true, bw: false, pages: ['', ''], use: [] } });
 
 /* Imported sessions are rebuilt field by field so a damaged file cannot break the app */
 function adopt(j) {
@@ -1274,7 +1280,7 @@ function adopt(j) {
   Object.entries(obj(j.ddMap)).forEach(([k, v]) => { if (/^\d+$/.test(k)) S.ddMap[k] = str(v); }); Object.entries(obj(j.ddPos)).forEach(([k, v]) => { if (['top', 'bot', 'side'].includes(v)) S.ddPos[k] = v; });
   if (j.settings && j.settings.rules) S.settings.rules = cleanRules(j.settings.rules);
   Object.keys(S.settings).filter(k => k !== 'rules').forEach(k => { const n = +obj(j.settings)[k]; if (Number.isFinite(n) && n >= 0) S.settings[k] = n; });
-  const u = obj(j.ui); Object.assign(S.ui, { tab: Math.min(4, Math.max(0, +u.tab || 0)), split: u.split !== false, issues: !!u.issues, oks: u.oks !== false, bw: !!u.bw, beam: str(u.beam), paper: PAPERS[u.paper] ? u.paper : 'A4 portrait', pages: Array.isArray(u.pages) ? [str(u.pages[0]), str(u.pages[1])] : ['', ''] });
+  const u = obj(j.ui); Object.assign(S.ui, { tab: Math.min(4, Math.max(0, +u.tab || 0)), split: u.split !== false, issues: !!u.issues, oks: u.oks !== false, bw: !!u.bw, use: Array.isArray(u.use) ? u.use.map(str).slice(0, 60) : [], beam: str(u.beam), paper: PAPERS[u.paper] ? u.paper : 'A4 portrait', pages: Array.isArray(u.pages) ? [str(u.pages[0]), str(u.pages[1])] : ['', ''] });
   return S;
 }
 const PAPERS = { 'A4 portrait': '210mm 297mm', 'A4 landscape': '297mm 210mm', 'A3 landscape': '420mm 297mm', 'A3 portrait': '297mm 420mm' };
@@ -1329,7 +1335,7 @@ async function openFiles(list) {
   }
   if (dd && !first) { panes.forEach(p => p.options()); return afterDD(); }
   if (first) {
-    const i = pages.indexOf(first), pair = await findSheets(i); S.ui.pages = pair || [first.uid, (pages[i + 1] || first).uid]; panes.forEach((p, k) => p.show(S.ui.pages[k])); save();
+    const i = pages.indexOf(first), pair = await findSheets(i); S.ui.pages = pair || [first.uid, (pages[i + 1] || first).uid]; S.ui.use = pages.filter(p => p.fid === first.fid && p.pg && !p.dd).slice(0, 40).map(p => p.uid); panes.forEach((p, k) => p.show(S.ui.pages[k])); save();
     if (pair) { if (!S.callouts.length && !S.schedule.length || S.sample) await readDrawing(); else toast('This drawing has readable bar data.', 'Read it and check', readDrawing); }
     else if (first.pg) toast(first.sideways ? 'This sheet is sideways. Rotate the PDF upright, save it and open it again.' : 'No bar callouts or schedule text found in this PDF. It may be scanned. Enter the bar data by hand or CSV.');
   }
@@ -1433,7 +1439,7 @@ function goPin(id) {
 }
 function setTool(t) { tool = t; panes.forEach(p => { p.stage.classList.toggle('arm', t !== 'pan'); p.m1 = null; p.box = null; p.pins(); }); renderTools(); }
 function scaleDialog(p, len) {
-  const i = pages.indexOf(p), st = (S.sheets[i] || {}).scale || '';
+  const i = pages.indexOf(p), st = (S.sheets[sheetIx(p, i)] || {}).scale || '';
   ask('Check scale', `<p style="margin:0">Enter the dimension printed between the two points you clicked.</p><label class="fl"><span>Printed dimension (mm)</span><input id="sd" inputmode="decimal" autofocus></label><label class="fl"><span>Stated scale of this view</span><input id="ss" value="${esc(st)}" placeholder="1:50"></label>${p.mm ? '' : `<label class="fl"><span>Paper width of this image (mm), 420 for A3 landscape</span><input id="sp" value="420" inputmode="decimal"></label>`}<p class="err" id="se" style="margin:0"></p>`, 'Save measurement', d => {
     const dim = Engine.num($('#sd', d).value), stated = $('#ss', d).value, pw = p.mm ? 0 : Engine.num($('#sp', d).value), mm = p.mm || pw / p.w;
     if (!(dim > 0) || !Engine.scaleNum(stated) || !(mm > 0) || !(len > 0)) { $('#se', d).textContent = 'Enter the dimension as a number and the scale like 1:50.'; return false; }
@@ -1457,6 +1463,10 @@ function brief(f) { // short wording for the comment on the sheet
 }
 async function pageItems(p, raw) { const v = p.pg.getViewport({ scale: 1 }), t = (await p.pg.getTextContent()).items.filter(x => x.str.trim()).map(x => { const m = pdfjsLib.Util.transform(v.transform, x.transform); return { s: x.str, x: m[4], y: m[5], a: Math.round(Math.atan2(m[1], m[0]) * 180 / Math.PI), h: Math.hypot(m[2], m[3]), w: x.width }; }); const flat = t.filter(x => Math.abs(x.a) < 3).length; if (raw) return { t }; if (flat < t.length / 2) p.sideways = true; return { w: p.w, h: p.h, t: p.sideways ? [] : t }; }
 const extractPage = async p => { if (p.ex) return p.ex; const it = await pageItems(p); let x = Extract.page(it); if (x.callouts.length > 4) try { it.lines = await pageLines(p); x = Extract.page(it); } catch (e) { console.warn(e); } return p.ex = x; };
+/* pages that are read and checked together: any number of pages of the PDF */
+const readSet = () => { const u = (S.ui.use || []).filter(id => pages.some(p => p.uid === id)); return u.length ? u : [...new Set(S.ui.pages)]; };
+const readPages = () => readSet().map(u => pages.find(p => p.uid === u)).filter(p => p && p.pg && !p.dd);
+const sheetIx = (p, i) => { const k = readPages().indexOf(p); return k >= 0 ? k : i; };
 async function findSheets(from) { // first sheet with callouts, then the first with a schedule
   let a = null, b = null; for (const p of pages.slice(from, from + 40)) { if (!p.pg || p.dd) continue; try { const x = await extractPage(p); if (!a && x.callouts.length > 4) a = p; if (!b && x.schedule.length && (a || p !== pages[from])) b = p; } catch (e) { console.warn(e); } if (a && b) break; }
   return a || b ? [(a || b).uid, (b || a).uid] : null;
@@ -1468,24 +1478,24 @@ async function takeDD(fid) {
 }
 async function toggleDD() {
   S.settings.ddOn = S.settings.ddOn ? 0 : 1; try { localStorage.setItem(DKEY, String(S.settings.ddOn)); } catch (e) { }
-  A = Engine.audit(S); S.pins.filter(p => p.type !== 'unread').forEach(p => p.n = 0); number(); const vis = pages.filter(p => S.ui.pages.includes(p.uid) && !p.dd && p.pg), need = S.settings.ddOn && S.dd && S.read && vis.length && A.findings.some(f => f.check === 13) && !S.pins.some(p => p.auto && p.finding.split('\n').some(i => i.startsWith('13|')));
+  A = Engine.audit(S); S.pins.filter(p => p.type !== 'unread').forEach(p => p.n = 0); number(); const vis = pages.filter(p => readSet().includes(p.uid) && !p.dd && p.pg), need = S.settings.ddOn && S.dd && S.read && vis.length && A.findings.some(f => f.check === 13) && !S.pins.some(p => p.auto && p.finding.split('\n').some(i => i.startsWith('13|')));
   if (need) { const t = S.ui.tab; await readDrawing(true); S.ui.tab = t; } else for (const p of vis) await layoutPage(p);
   renderTools(); refresh(); const n = A.findings.filter(f => f.check === 13).length;
   toast(!S.settings.ddOn ? 'DD comparison is off. DD comments are hidden.' : !S.dd ? 'DD comparison is on. Open the DD drawing to compare.' : `DD comparison is on: ${n} difference${n === 1 ? '' : 's'} found.`);
 }
-async function afterDD() { if (!S.settings.ddOn) { S.ui.tab = 4; refresh(); return toast(`DD drawing read: ${Object.keys(S.dd.beams).length} beam types. The comparison is turned off.`, 'Turn on', toggleDD); } const n = Object.keys(S.dd.beams).length; if (S.read && pages.some(p => S.ui.pages.includes(p.uid) && !p.dd && p.pg)) { await readDrawing(true); S.ui.tab = 4; refresh(); toast(`DD drawing read: ${n} beam types. Shop drawing compared.`); } else { S.ui.tab = 4; refresh(); toast(`DD drawing read: ${n} beam types. Now open the shop drawing.`); } }
+async function afterDD() { if (!S.settings.ddOn) { S.ui.tab = 4; refresh(); return toast(`DD drawing read: ${Object.keys(S.dd.beams).length} beam types. The comparison is turned off.`, 'Turn on', toggleDD); } const n = Object.keys(S.dd.beams).length; if (S.read && pages.some(p => readSet().includes(p.uid) && !p.dd && p.pg)) { await readDrawing(true); S.ui.tab = 4; refresh(); toast(`DD drawing read: ${n} beam types. Shop drawing compared.`); } else { S.ui.tab = 4; refresh(); toast(`DD drawing read: ${n} beam types. Now open the shop drawing.`); } }
 async function readDrawing(keepD) {
-  const use = [...new Set(S.ui.pages)].map(u => pages.find(p => p.uid === u)).filter(p => p && p.pg && !p.dd); if (!use.length) return toast('Open the PDF drawing first.');
+  const use = readPages(); if (!use.length) return toast('Open the PDF drawing first.');
   toast('Reading the drawing…'); const ex = []; for (const p of use) ex.push([p, await extractPage(p)]);
-  const nC = ex.reduce((s, [, x]) => s + x.callouts.length, 0), nS = ex.reduce((s, [, x]) => s + x.schedule.length, 0); if (!nC && !nS) return toast(use.some(p => p.sideways) ? 'This sheet is sideways. Rotate the PDF upright, save it and open it again.' : 'No bar callouts or schedule text found on these two pages. Choose other pages, or enter the data by hand.');
+  const nC = ex.reduce((s, [, x]) => s + x.callouts.length, 0), nS = ex.reduce((s, [, x]) => s + x.schedule.length, 0); if (!nC && !nS) return toast(use.some(p => p.sideways) ? 'This sheet is sideways. Rotate the PDF upright, save it and open it again.' : 'No bar callouts or schedule text found on the pages you chose. Choose other pages, or enter the data by hand.');
   const old = JSON.stringify(S), keep = S.sample ? { ...blank(), dd: S.dd } : S, U = keep; U.sample = false; const all = k => ex.flatMap(([, x]) => x[k]);
   /* several beams (several schedule tables) on the drawing: check one beam at a time */
   const BM = [...new Set(ex.flatMap(([, x]) => [...x.callouts.map(c => c.row.beam), ...x.schedule.map(r => r.row.beam)]).filter(Boolean))].sort(); if (BM.length > 1) { if (!BM.includes(U.ui.beam)) U.ui.beam = BM[0]; } else U.ui.beam = '';
   const bm = U.ui.beam; if (bm) ex.forEach((e, i) => { const x = e[1]; ex[i] = [e[0], { ...x, callouts: x.callouts.filter(c => !c.row.beam || c.row.beam === bm), schedule: x.schedule.filter(r => !r.row.beam || r.row.beam === bm), summary: x.summary.filter(r => !r.beam || r.beam === bm) }]; });
-  U.callouts = all('callouts').map(c => ({ ...c.row })); U.schedule = all('schedule').map(r => Object.fromEntries(Engine.ORDER.schedule.map(k => [k, str(r.row[k])]))); U.summary = all('summary'); U.headers = [...new Set(all('headers'))].join('\n'); U.cover = all('cover'); U.basis = {}; if (keepD !== true) { U.disp = {}; U.scaleChecks = []; }
-  U.sheets = ex.map(([, x]) => ({ ...blank().sheets[0], ...x.sheet })); while (U.sheets.length < 2) U.sheets.push({ ...blank().sheets[0] }); U.meta.beam = U.sheets[0].beam; U.ui.pages = [...S.ui.pages];
-  const all2 = k => ex.flatMap(([p, x]) => x.refs[k].map(o => ({ ...o, p: p.uid }))), f = k => (ex.find(([, x]) => x[k]) || [0, {}])[1][k];
-  U.read = { beams: BM, info: `${bm ? 'Beam ' + bm.toUpperCase() + ' (' + BM.length + ' beams on this drawing): ' : ''}${ex.reduce((s, [, x]) => s + x.callouts.length, 0)} callouts and ${ex.reduce((s, [, x]) => s + x.schedule.length, 0)} schedule rows read from ${use.map(p => 'page ' + (pages.indexOf(p) + 1)).join(' and ')}`, tableTitle: (bm && ex.flatMap(([, x]) => x.tableTitles || []).find(t => Engine.beamKey(t) === bm)) || f('tableTitle') || '', totalMark: f('totalMark') || null, doubled: all('doubled').map(t => t.s), noMark: all('noMark').map(t => t.s), lateral: f('lateral') || null, refs: { marks: all2('marks').map(({ sheet, no, sec, px }) => ({ sheet, no, sec, px })), views: all2('views').map(({ name, kind, no, sheet, scale, meas }) => ({ name, kind, no, sheet, scale, meas })) }, geo: f('geo') ? { ...f('geo'), ranges: f('geo').ranges.map(({ r, ...o }) => o) } : null, cuts: f('cuts') || null, dims: ex.flatMap(([, x]) => x.dims || []).map(({ r, ...d }) => ({ ...d })) };
+  U.callouts = ex.flatMap(([, x], i) => x.callouts.map(c => ({ ...c.row, pg: String(i) }))); U.schedule = all('schedule').map(r => Object.fromEntries(Engine.ORDER.schedule.map(k => [k, str(r.row[k])]))); U.summary = all('summary'); U.headers = [...new Set(all('headers'))].join('\n'); U.cover = all('cover'); U.basis = {}; if (keepD !== true) { U.disp = {}; U.scaleChecks = []; }
+  U.sheets = ex.map(([, x]) => ({ ...blank().sheets[0], ...x.sheet })); while (U.sheets.length < 2) U.sheets.push({ ...blank().sheets[0] }); U.meta.beam = U.sheets[0].beam; U.ui.pages = [...S.ui.pages]; U.ui.use = use.map(p => p.uid);
+  const all2 = k => ex.flatMap(([p, x], i) => x.refs[k].map(o => ({ ...o, p: p.uid, pg: i }))), f = k => (ex.find(([, x]) => x[k]) || [0, {}])[1][k];
+  U.read = { beams: BM, info: `${bm ? 'Beam ' + bm.toUpperCase() + ' (' + BM.length + ' beams on this drawing): ' : ''}${ex.reduce((s, [, x]) => s + x.callouts.length, 0)} callouts and ${ex.reduce((s, [, x]) => s + x.schedule.length, 0)} schedule rows read from ${use.length > 1 ? use.length + ' pages (' + use.map(p => pages.indexOf(p) + 1).join(', ') + ')' : 'page ' + (pages.indexOf(use[0]) + 1)}`, tableTitle: (bm && ex.flatMap(([, x]) => x.tableTitles || []).find(t => Engine.beamKey(t) === bm)) || f('tableTitle') || '', totalMark: f('totalMark') || null, doubled: all('doubled').map(t => t.s), noMark: all('noMark').map(t => t.s), lateral: f('lateral') || null, refs: { marks: all2('marks').map(({ sheet, no, sec, px, pg }) => ({ sheet, no, sec, px, pg })), views: all2('views').map(({ name, kind, no, sheet, scale, meas, pg }) => ({ name, kind, no, sheet, scale, meas, pg })) }, geo: f('geo') ? { ...f('geo'), ranges: f('geo').ranges.map(({ r, ...o }) => o) } : null, cuts: f('cuts') || null, cutsBy: ex.map(([, x]) => x.cuts || null), dims: ex.flatMap(([, x]) => x.dims || []).map(({ r, ...d }) => ({ ...d })) };
   /* where every value sits on the sheet */
   const L = { E: {}, ED: {}, S: {}, SD: {}, T: {}, W: {}, H: {}, SUM: {}, N: null }, put = (o, k, p, r) => (o[k] = o[k] || []).push({ p: p.uid, r }); U.oks = [];
   ex.forEach(([p, x]) => {
@@ -1534,7 +1544,7 @@ async function readText(i) {
   const p = pages.find(p => p.uid === S.ui.pages[i]); if (!p) return toast('Open a PDF first.'); if (!p.pg) return toast('This page is an image, so there is no text to read. Type the text instead.');
   const items = (await p.pg.getTextContent()).items.filter(t => t.str.trim()); if (!items.length) return toast('This page has no selectable text. It is probably scanned or uses line lettering. Type the text instead.');
   const lines = []; items.map(t => ({ s: t.str, x: t.transform[4], y: t.transform[5] })).sort((a, b) => b.y - a.y).forEach(t => { const l = lines[lines.length - 1]; if (l && Math.abs(l.y - t.y) < 2.5) l.t.push(t); else lines.push({ y: t.y, t: [t] }); });
-  const text = lines.map(l => l.t.sort((a, b) => a.x - b.x).map(t => t.s).join(' ')).join('\n'), sh = S.sheets[i]; sh.text = text; const d = text.match(/\b[A-Z]{2,}(?:-[A-Z]{1,5}){1,4}-\d{3,}(?:-\w{1,2})?\b/); let m = `${items.length} text items read from page ${pages.indexOf(p) + 1}.`;
+  const text = lines.map(l => l.t.sort((a, b) => a.x - b.x).map(t => t.s).join(' ')).join('\n'), sh = S.sheets[sheetIx(p, i)] || S.sheets[i]; sh.text = text; const d = text.match(/\b[A-Z]{2,}(?:-[A-Z]{1,5}){1,4}-\d{3,}(?:-\w{1,2})?\b/); let m = `${items.length} text items read from page ${pages.indexOf(p) + 1}.`;
   if (d && !sh.dwg) { sh.dwg = d[0]; m += ` Drawing number ${d[0]} filled in; please confirm it.`; } refresh(); toast(m);
 }
 
@@ -1619,7 +1629,7 @@ function tab3() {
 function renderBody() { const b = $('#body'), t = b.scrollTop; b.innerHTML = [tab0, tab1, tab2, tab3, tab4][S.ui.tab](); b.scrollTop = t; }
 function renderTabs() { $('#tabs').innerHTML = TABS.map((t, i) => { const n = i !== 3 ? A.findings.filter(f => inTab(f, i) && f.disp === 'open' && f.level !== 'note').length : 0; return `<button role="tab" data-tab="${i}" aria-selected="${i === S.ui.tab}">${esc(t)}${n ? `<b class="num">${n}</b>` : ''}</button>`; }).join(''); }
 function renderTools() { document.body.classList.toggle('bw', !!S.ui.bw);
-  $('#tools').innerHTML = `<button class="btn sm" data-t="pan" aria-pressed="${tool === 'pan'}" title="V">Pan</button><span class="sep"></span>${Object.entries(TYPES).map(([k, t], i) => `<button class="btn sm t-${k}" data-t="${k}" aria-pressed="${tool === k}" title="${TIP[k]} (key ${i + 1})"><i class="sym"></i>${t}</button>`).join('')}<span class="sep"></span><button class="btn sm" data-t="scale" aria-pressed="${tool === 'scale'}">Measure scale</button><span class="sep"></span><button class="btn sm t-ok" data-a="oks" aria-pressed="${S.ui.oks}"><i class="sym" style="border-radius:0"></i>Show checked</button><button class="btn sm" data-a="bw" aria-pressed="${!!S.ui.bw}" title="Show the original drawing in black and white so the markup stands out. Also applies to the saved marked PDF.">Black &amp; white: ${S.ui.bw ? 'On' : 'Off'}</button><button class="btn sm" data-a="ddon" aria-pressed="${!!S.settings.ddOn}">Compare DD: ${S.settings.ddOn ? 'On' : 'Off'}</button>${S.read && S.read.beams && S.read.beams.length > 1 ? `<span class="sep"></span><label class="mute" style="display:inline-flex;gap:5px;align-items:center" title="This drawing has ${S.read.beams.length} schedule tables. Choose the beam to check.">Beam<select id="tbBeam" aria-label="Beam to check" style="min-height:24px">${S.read.beams.map(b => `<option value="${esc(b)}" ${b === S.ui.beam ? 'selected' : ''}>${esc(b.toUpperCase())}</option>`).join('')}</select></label>` : ''}<span class="sep"></span><label class="mute" style="display:inline-flex;gap:5px;align-items:center">Checked by<input data-meta="checker" id="tbChecker" maxlength="40" placeholder="Your name" aria-label="Checker name" value="${esc(S.meta.checker)}" style="width:120px;min-height:24px"></label><span style="margin-left:auto"></span><button class="btn sm" data-a="split" aria-pressed="${S.ui.split}" title="S">Split view</button>`;
+  $('#tools').innerHTML = `<button class="btn sm" data-t="pan" aria-pressed="${tool === 'pan'}" title="V">Pan</button><span class="sep"></span>${Object.entries(TYPES).map(([k, t], i) => `<button class="btn sm t-${k}" data-t="${k}" aria-pressed="${tool === k}" title="${TIP[k]} (key ${i + 1})"><i class="sym"></i>${t}</button>`).join('')}<span class="sep"></span><button class="btn sm" data-t="scale" aria-pressed="${tool === 'scale'}">Measure scale</button><span class="sep"></span><button class="btn sm t-ok" data-a="oks" aria-pressed="${S.ui.oks}"><i class="sym" style="border-radius:0"></i>Show checked</button><button class="btn sm" data-a="pgs" title="Choose which pages of the PDF are read and checked together">Pages to check: ${readPages().length}</button><button class="btn sm" data-a="bw" aria-pressed="${!!S.ui.bw}" title="Show the original drawing in black and white so the markup stands out. Also applies to the saved marked PDF.">Black &amp; white: ${S.ui.bw ? 'On' : 'Off'}</button><button class="btn sm" data-a="ddon" aria-pressed="${!!S.settings.ddOn}">Compare DD: ${S.settings.ddOn ? 'On' : 'Off'}</button>${S.read && S.read.beams && S.read.beams.length > 1 ? `<span class="sep"></span><label class="mute" style="display:inline-flex;gap:5px;align-items:center" title="This drawing has ${S.read.beams.length} schedule tables. Choose the beam to check.">Beam<select id="tbBeam" aria-label="Beam to check" style="min-height:24px">${S.read.beams.map(b => `<option value="${esc(b)}" ${b === S.ui.beam ? 'selected' : ''}>${esc(b.toUpperCase())}</option>`).join('')}</select></label>` : ''}<span class="sep"></span><label class="mute" style="display:inline-flex;gap:5px;align-items:center">Checked by<input data-meta="checker" id="tbChecker" maxlength="40" placeholder="Your name" aria-label="Checker name" value="${esc(S.meta.checker)}" style="width:120px;min-height:24px"></label><span style="margin-left:auto"></span><button class="btn sm" data-a="split" aria-pressed="${S.ui.split}" title="S">Split view</button>`;
 }
 function head() { $('#dwgno').textContent = S.sheets.map(s => s.dwg).filter(Boolean).join(', ') || 'No drawing number yet'; }
 function refresh(keepBody) { A = Engine.audit(S); number(); if (S.ui.mark && !A.matrix.some(m => m.mark === S.ui.mark)) S.ui.mark = ''; head(); renderTabs(); if (!keepBody) renderBody(); panes.forEach(p => p.pins()); save(); }
@@ -1652,11 +1662,12 @@ function applyImport(text, replace) {
 function pasteDialog() { ask('Paste ' + KIND[dk].toLowerCase(), `<p class="mute" style="margin:0;max-width:620px">With a header row, columns can be in any order. Without one, use: ${COLS[dk].map(c => c[1].replace(/ \(.*/, '')).join(', ')}.${dk === 'callouts' ? ' A “Callout” column such as 2ø25@150 L=8600 is also read.' : ''}</p><textarea id="ptxt" rows="12" style="width:min(640px,86vw)" aria-label="Pasted data" autofocus></textarea><label><input type="checkbox" id="prep" checked> Replace the current rows</label><p class="err" id="perr" style="margin:0"></p>`, 'Import rows', d => { try { applyImport($('#ptxt', d).value, $('#prep', d).checked); } catch (e) { $('#perr', d).textContent = e.message; return false; } }); }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 const TMPL = { callouts: 'Bar Mark,View,Nr,Diameter (mm),Spacing (mm),Length (mm)\n1,Elevation,3,25,,11850\n1,Section 1-1,3,25,,\n8,Elevation,42,10,150,\n', schedule: 'Bar Mark,Shape,Diameter (mm),Nr per member,Members,Total Nr,Bar Length (mm),Total Length (m),Total Weight (kg),Grade,Bending dims\n1,Straight,25,3,1,3,11850,35.55,136.98,390,\n2,L,25,2,1,2,3207,6.41,24.72,390,"A=300, B=2957"\n', summary: 'Diameter (mm),Total Length (m),Total Weight (kg)\n25,41.96,161.70\nTotal,41.96,161.70\n' };
-const baseName = () => {   // Checked_CASA-SD-ST-0304-0305_20261224
-  const cl = v => String(v).trim().replace(/-\d{1,2}$/, '').replace(/[^\w.-]+/g, '_'), L = [...new Set(S.sheets.map(x => x.dwg).filter(Boolean).map(cl))];
-  let id = L[0] || String(S.meta.beam || 'drawing').replace(/[^\w.-]+/g, '_');
-  const pre = L[0] ? L[0].split('-').slice(0, -1).join('-') : ''; for (const d of L.slice(1)) { const b = d.split('-'); id += pre && b.slice(0, -1).join('-') === pre ? '-' + b[b.length - 1] : '_' + d; }
-  return 'Checked_' + id + '_' + String(S.meta.date || today()).replace(/\D/g, '').slice(0, 8);
+const baseName = () => {   // Checked_ST-0348,0349,0350_261225
+  const dw = [...new Set(S.sheets.map(x => String(x.dwg || '').trim()).filter(Boolean))], by = {}, rest = [];
+  dw.forEach(d => { const m = d.toUpperCase().match(/([A-Z]{1,4})-(\d{2,5})(?:-\d{1,2})?$/); if (m) (by[m[1]] = by[m[1]] || []).push(m[2]); else rest.push(d.replace(/[^\w.-]+/g, '_')); });
+  const id = [...Object.entries(by).map(([k, v]) => k + '-' + [...new Set(v)].join(',')), ...rest].join('_') || String(S.meta.beam || 'drawing').replace(/[^\w.-]+/g, '_');
+  const d8 = String(S.meta.date || today()).replace(/\D/g, '').slice(0, 8);
+  return 'Checked_' + id + '_' + (d8.length === 8 ? d8.slice(2) : d8);
 };
 async function importSession(f) { try { const n = adopt(JSON.parse(await f.text())); S = n; selPin = ''; setTool('pan'); layout(); const at = n.ui.pages; panes.forEach((p, i) => p.show(pages.some(q => q.uid === at[i]) ? at[i] : (pages[i] || pages[0] || {}).uid || '')); refresh(); toast(pages.length || !S.pins.length ? 'Session imported.' : 'Session imported. Open the drawing file to see the pins.'); } catch (e) { toast(e instanceof SyntaxError ? 'This file is not valid JSON.' : e.message); } }
 async function loadSample() {
@@ -1693,6 +1704,9 @@ addEventListener('beforeprint', () => { buildReport(); document.title = baseName
 function layout() { panes[1].el.hidden = !S.ui.split; renderTools(); }
 function theme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem(TKEY, t); } catch (e) { } $('#themeb').textContent = t === 'dark' ? 'Light theme' : 'Dark theme'; }
 const ACT = {
+  pgs: () => { const old = $('#pgpanel'); if (old) return old.remove(); const set = new Set(readSet()), d = document.createElement('div'); d.id = 'pgpanel'; d.style.cssText = 'position:fixed;z-index:60;left:16px;top:100px;width:360px;max-height:70vh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--mute);border-radius:6px;padding:10px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:grid;gap:6px';
+    d.innerHTML = `<b>Pages to check together</b><span class="mute">Tick every page of this set: the bar details and the schedule pages.</span>${pages.filter(p => p.pg && !p.dd).map(p => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-pgc="${esc(p.uid)}" ${set.has(p.uid) ? 'checked' : ''}><span style="white-space:nowrap">Page ${pages.indexOf(p) + 1}</span> <span class="mute">${p.ex && p.ex.sheet && p.ex.sheet.dwg ? esc(p.ex.sheet.dwg) : ''}</span></label>`).join('')}<div class="r" style="display:flex;gap:6px"><button class="btn sm" data-pgall="1">All</button><button class="btn sm" data-pgall="0">None</button><button class="btn sm" id="pgok" style="margin-left:auto">Check these pages</button><button class="btn sm" id="pgx">Close</button></div>`;
+    document.body.append(d); d.onclick = e => { const b = e.target.closest('[data-pgall]'); if (b) d.querySelectorAll('[data-pgc]').forEach(c => c.checked = b.dataset.pgall === '1'); if (e.target.id === 'pgx') d.remove(); if (e.target.id === 'pgok') { const ids = [...d.querySelectorAll('[data-pgc]:checked')].map(c => c.dataset.pgc); d.remove(); if (!ids.length) return toast('Tick at least one page.'); S.ui.use = ids; save(); readDrawing(); } }; },
   bw: () => { S.ui.bw = !S.ui.bw; document.body.classList.toggle('bw', S.ui.bw); save(); renderTools(); },
   togrules: () => { try { localStorage.setItem('qa_hide_rules', rulesHidden() ? '0' : '1'); } catch (e) { } renderBody(); }, a4: () => { S.ui.paper = 'A4 portrait'; save(); toast('In the print window choose “Save as PDF”, paper A4.'); setTimeout(printReport, 600); }, open: () => $('#fdraw').click(), opendd: () => $('#fdraw').click(), rmdd: async () => { const id = S.dd.file; S.dd = null; S.ddMap = {}; pages = pages.filter(p => p.fid !== id); files.delete(id); try { await DB.run('readwrite', s => s.delete(id)); } catch (e) { } S.pins = S.pins.filter(p => !(p.auto && p.finding.startsWith('13|'))); panes.forEach(p => p.options()); refresh(); }, read: () => { const go = () => { readDrawing(); }; if ((S.callouts.length || S.schedule.length) && !S.sample && !S.read) ask('Replace the bar data?', '<p style="margin:0;max-width:420px">Reading the drawing replaces the callouts, schedule, summary, cover and title block data you entered.</p>', 'Read drawing', go); else go(); }, data: b => openData(b.dataset.k), sample: loadSample, imp: () => $('#fjson').click(), print: printReport, markup: saveMarkup, ddon: toggleDD, oks: () => { S.ui.oks = !S.ui.oks; layout(); refresh(); }, arrange: async () => { const u = S.ui.pages; for (const p of pages.filter(p => u.includes(p.uid))) await layoutPage(p, true); refresh(); },
   exp: () => { trimRows(); download(baseName() + '.json', JSON.stringify(S, null, 1), 'application/json'); toast('Session exported. The drawing file itself is not inside it.'); },
@@ -1729,7 +1743,7 @@ document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (t.id === 'tbBeam') { S.ui.beam = t.value; readDrawing(true); return; }
   if (d.d !== undefined) (S.disp[d.d] = S.disp[d.d] || { s: 'open', c: '' }).s = t.value; else if (d.basis !== undefined) { if (t.value === 'auto') delete S.basis[d.basis]; else S.basis[d.basis] = t.value; }
-  else if (d.ddmap !== undefined || d.ddpos !== undefined) { if (d.ddmap !== undefined) S.ddMap[d.ddmap] = t.value; else S.ddPos[d.ddpos] = t.value; if (pages.some(p => S.ui.pages.includes(p.uid) && !p.dd && p.pg)) readDrawing(true).then(() => { S.ui.tab = 4; refresh(); }); else refresh(); return; }
+  else if (d.ddmap !== undefined || d.ddpos !== undefined) { if (d.ddmap !== undefined) S.ddMap[d.ddmap] = t.value; else S.ddPos[d.ddpos] = t.value; if (pages.some(p => readSet().includes(p.uid) && !p.dd && p.pg)) readDrawing(true).then(() => { S.ui.tab = 4; refresh(); }); else refresh(); return; }
   else if (d.rule) { S.settings.rules = { ...S.settings.rules, [d.rule]: t.value }; try { localStorage.setItem(RKEY, JSON.stringify(S.settings.rules)); } catch (e) { } refresh(); Promise.all(pages.filter(p => S.ui.pages.includes(p.uid)).map(p => layoutPage(p))).then(() => refresh()); return; }
   else if (d.set) { const n = parseFloat(t.value); if (n >= 0) S.settings[d.set] = n; } else if (d.pf === 'type') { const n = S.pins.find(p => p.id === selPin), was = n.type, ids = (n.finding || '').split('\n').filter(Boolean);
     if (t.value === 'accept' && n.auto) { ids.forEach(id => S.disp[id] = { s: 'accept', c: ACC }); const pg = pages.find(p => p.uid === n.page); refresh(); if (pg) layoutPage(pg).then(() => refresh(true)); return; }
