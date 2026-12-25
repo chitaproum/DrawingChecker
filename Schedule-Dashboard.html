@@ -711,7 +711,7 @@ function buckets(s, f, sc){
   return out;
 }
 const TMC = {'Late': 'var(--late)', 'Ahead': 'var(--ahead)', 'On time': 'var(--done)'}, TMK = {'Late': 'late', 'Ahead': 'ahead', 'On time': 'ontime'};
-const timingChip = r => r.tm ? `<span class="tm ${TMK[r.tm]}">${r.tm}${r.dv ? ' ' + r.dv + ' d' : ''}</span>` : '';
+const timingChip = r => r.tm ? `<span class="tm ${TMK[r.tm]}"${r.dv ? ` title="${r.dv} d"` : ''}>${r.tm}</span>` : '';
 function timingCounts(leaves){ const c = {'On time': 0, 'Ahead': 0, 'Late': 0}; for (const r of leaves) if (r.tm) c[r.tm]++; return c; }
 // "Month Hide": hide the months that have already passed in the Gantt timeline. Remembered separately for each view (project / sub-project).
 const mhMap = () => { try { return JSON.parse(localStorage.getItem('schedule-dashboard-monthhide')) || {}; } catch(e) { return {}; } };
