@@ -678,15 +678,15 @@ const Engine = (() => {
         const v = sv.find(v => v.kind.split('-')[0] === m.sec);
         if (!v) { if (own(m.sheet)) er('mv|' + id, `Section ${m.sec}-${m.sec} is marked but its view is missing`, `The mark refers to view ${m.no} on ${m.sheet}.`); else C[11].gaps.push(`Section ${m.sec}-${m.sec} is on ${m.sheet}, which is not open`); return; }
         if (false) er(['dn', id, m.no, v.no].join('|'), `Section mark ${m.sec} points to view ${m.no}, ${secName(v)} is view ${v.no}`, 'The number in the section mark and in the view title must match.');
-        if (false) er(['sh', id, m.sheet, v.sheet].join('|'), `Section mark ${m.sec} refers to ${m.sheet}, ${secName(v)} is on ${v.sheet}`, 'The sheet numbers must match.');
+        if (m.sheet && v.sheet && m.sheet.replace(/\s/g, '').toUpperCase() !== v.sheet.replace(/\s/g, '').toUpperCase()) er(['sh', id, m.sheet, v.sheet].join('|'), `Section mark ${m.sec} refers to ${m.sheet}, ${secName(v)} is on ${v.sheet}`, 'The sheet numbers must match.');
       });
       const sorted = RF.marks.filter(m => m.sec).slice().sort((a, b) => a.px - b.px).map(m => m.sec); if (false) add(11, 'note', 'or|' + sorted.join(), 'Section marks are not in order along the beam', `From left to right: ${sorted.join(', ')}.`);
       RF.views.forEach((v, i) => {
         const id = v.kind + '|' + i, nm = v.kind === VIEW_ELEV ? 'The elevation title' : 'Section ' + v.kind, h = v.kind.split('-');
         if (v.kind !== VIEW_ELEV) { if (h[0] !== h[1]) er('nn|' + id, `Section title “${v.name}” has two different numbers`, 'Both numbers should be the same.'); if (RF.marks.length && !RF.marks.some(m => m.sec === h[0])) er('vm|' + id, `Section ${v.kind} has no mark on the elevation`, 'Add the section mark, or remove the view.'); }
-        if (false) er('ti|' + id, `${nm} has no ${!v.no ? 'view number' : 'sheet number'}`, 'Complete the title bubble.'); else { const j = RF.views.findIndex(x => x.no === v.no); if (j !== i) er('dv|' + id, `View number ${v.no} is used twice`, `“${RF.views[j].name}” and “${v.name}”.`); }
-        if (false) er('ts|' + id, `${nm} says sheet ${v.sheet}`, `The drawing number is ${str(S.sheets[0].dwg)}.`);
-        const st = null; if (false) er('sc|' + id, `${nm} has no scale`, 'Add the scale under the title.'); else if (v.meas && Math.abs(v.meas - st) / st * 100 > set.scaleTol) er(['sm', id, v.meas].join('|'), `${nm}: stated 1:${st}, measures 1:${v.meas}`, 'Measured from the dimension lines at the PDF page size.');
+        if (false) er('ti|' + id, `${nm} has no ${!v.no ? 'view number' : 'sheet number'}`, 'Complete the title bubble.'); else { /* view numbers used twice: not checked */ }
+        if (v.sheet && S.sheets.some(s => has(s.dwg)) && !own(v.sheet)) er('ts|' + id, `${nm} says sheet ${v.sheet}`, `The drawing number is ${str(S.sheets[0].dwg)}.`);
+        const st = null; if (false) er('sc|' + id, `${nm} has no scale`, 'Add the scale under the title.'); else if (false) er(['sm', id, v.meas].join('|'), `${nm}: stated 1:${st}, measures 1:${v.meas}`, 'Measured from the dimension lines at the PDF page size.');
       });
       const scs = [...new Set(sv.map(v => v.scale).filter(Boolean))]; if (false) add(11, 'note', 'sd|' + scs.join(), 'Sections use different scales', scs.join(', ') + '.');
       const box = scaleNum(S.sheets[0].scale), all = [...new Set(RF.views.map(v => scaleNum(v.scale)).filter(Boolean))]; if (false) er('as|' + box, `Title block scale is 1:${box}, the views use ${all.map(x => '1:' + x).join(' and ')}`, 'Write “As indicated” when the views have different scales.');
