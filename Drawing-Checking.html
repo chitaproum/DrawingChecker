@@ -859,7 +859,7 @@ const Extract = (() => {
     });
     /* schedule tables */
     T.filter(t => flat(t) && (/^total\s*(nr|no\.?|qty)/i.test(t.s) || /^total$/i.test(t.s.trim()) && T.some(u => u !== t && flat(u) && /^(nr|no\.?|qty)$/i.test(u.s.trim()) && Math.abs(cx(u) - cx(t)) < Math.max(t.w, u.w) * .6 && u.y > t.y && u.y - t.y < t.h * 2.2))).forEach(tn => { // header may wrap: “Total” above “Nr”
-      const near = T.filter(t => flat(t) && Math.abs(t.y - tn.y) < tn.h * 1.3 && /[A-Za-z]/.test(t.s)), cl = [];
+      const near = T.filter(t => flat(t) && Math.abs(t.y - tn.y) < Math.max(t.h, tn.h) * 1.9 && Math.abs(t.y - tn.y) < Math.max(t.h, tn.h) * 3.2 && /[A-Za-z]/.test(t.s) && !/schedule/i.test(t.s)), cl = [];  // header lines may differ in font size
       near.sort((a, b) => cx(a) - cx(b)).forEach(t => { const c = cl.find(c => Math.min(c.x1, t.x + t.w) - Math.max(c.x0, t.x) > Math.min(t.w, c.x1 - c.x0) * .5); if (c) { c.t.push(t); c.x0 = Math.min(c.x0, t.x); c.x1 = Math.max(c.x1, t.x + t.w); } else cl.push({ x0: t.x, x1: t.x + t.w, t: [t] }); });
       cl.forEach(c => { c.s = c.t.sort((a, b) => a.y - b.y).map(t => t.s.trim()).join(' '); c.c = (c.x0 + c.x1) / 2; });
       const isM = c => /mark/i.test(c.s), at = cl.findIndex(c => c.t.includes(tn)); let i0 = at; while (i0 > 0 && !isM(cl[i0])) i0--; let i1 = at; while (i1 + 1 < cl.length && !isM(cl[i1 + 1]) && cl[i1 + 1].x0 - cl[i1].x1 < P.w * .2) i1++;
