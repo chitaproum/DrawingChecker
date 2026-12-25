@@ -547,6 +547,8 @@ const Engine = (() => {
       if (r.cWt === undefined || r.tl === null || r.wt === null) short.push(r.mark);
       if (r.cTl === undefined) return;
       if (r.tl !== null || r.wt !== null) C[8].checked++;
+      const LST = /^[TBA]\d?-/.test(r.mark); // slab lists: bars of one mark may differ in length, the listed length is the longest
+      if (LST && r.tl !== null && r.tl < r.cTl && !ok(r.tl, r.raw.totalLength, r.cTl)) { r.varLen = true; r.cTl = r.tl; r.cWt = r.tl * r.uw; }
       if (r.tl !== null && !ok(r.tl, r.raw.totalLength, r.cTl)) { r.badTl = true; add(8, 'error', ['L', r.mark, r.tl, r.cTl.toFixed(3)].join('|'), `Mark ${r.mark}: total length ${r.raw.totalLength} m, calculated ${fmt(r.cTl, 2)} m`, `${r.total} × ${fmt(r.len)} mm ÷ 1000. Schedule is off by ${sgn(pc(r.tl, r.cTl))}.`, [r.mark]); }
       if (r.wt !== null && r.cWt !== undefined && !ok(r.wt, r.raw.weight, r.cWt)) {
         r.badWt = true; const follows = r.badTl && ok(r.wt, r.raw.weight, r.tl * r.uw);
@@ -604,7 +606,7 @@ const Engine = (() => {
         else if (p.seq !== a.p.seq + 1) add(9, 'warn', 'sq|' + pair, 'Drawing numbers are not in sequence', `${pair}: a step of ${p.seq - a.p.seq}.`);
       }
       const nb = x => str(x).toLowerCase().replace(/\band\b/g, '&').replace(/[\s.]/g, '');
-      if (has(s.beam) && has(a.s.beam) && nb(s.beam) !== nb(a.s.beam)) add(9, 'error', ['bm', a.s.beam, s.beam].join('|'), 'Beam name differs between sheets', `Sheet ${a.s.i + 1}: “${a.s.beam}”. ${nm}: “${s.beam}”.`);
+      if (has(s.beam) && has(a.s.beam) && !/slab/i.test(s.beam + a.s.beam) && nb(s.beam) !== nb(a.s.beam)) add(9, 'error', ['bm', a.s.beam, s.beam].join('|'), 'Beam name differs between sheets', `Sheet ${a.s.i + 1}: “${a.s.beam}”. ${nm}: “${s.beam}”.`);
       if (has(s.rev) && has(a.s.rev) && revNorm(s.rev) !== revNorm(a.s.rev)) add(9, 'warn', ['r2', a.s.rev, s.rev].join('|'), 'Sheets are at different revisions', `Sheet ${a.s.i + 1}: ${a.s.rev}. ${nm}: ${s.rev}.`);
       if (has(s.date) && has(a.s.date) && str(s.date) !== str(a.s.date)) add(9, 'note', ['dt', a.s.date, s.date].join('|'), 'Sheets carry different dates', `Sheet ${a.s.i + 1}: ${a.s.date}. ${nm}: ${s.date}.`);
       if (has(s.status) && has(a.s.status) && str(s.status).toLowerCase() !== str(a.s.status).toLowerCase()) add(9, 'warn', ['st', a.s.status, s.status].join('|'), 'Sheets have different issue status', `Sheet ${a.s.i + 1}: ${a.s.status}. ${nm}: ${s.status}.`);
@@ -831,6 +833,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
 const Extract = (() => {
   const E = typeof Engine !== 'undefined' ? Engine : require('./engine.js');
   const CALL = /^(\d+)?\s*[øØφ⌀Φ∅]\s*(\d{1,2})(?:\s*[\/@]\s*(\d{2,3}))?(?:\s*,?\s*L\s*=\s*([\d,.]+)\s*(?:mm)?)?$/;
+  /* slab labels: 8ø10/150-T1.  1ø10-B1.  1x31ø10/300-T2.  (layer T1 T2 B1 B2, “1x” = additional bars) */
+  const SLAB = /^(?:(\d+)\s*[xX×]\s*)?(\d+)\s*[øØφ⌀Φ∅]\s*(\d{1,2})(?:\s*[\/@]\s*(\d{2,3}))?\s*-\s*([A-Za-z]{1,3}\d?)\.?$/;
+  const LISTID = s => { const m = String(s).match(/\b(top|bottom|additional)\b[^]*?\blist\b\s*0?(\d)?/i) || String(s).match(/\b(additional)\b[^]*?\brein/i); if (!m) return ''; const k = m[1].toLowerCase(); return k === 'additional' ? 'A' : (k === 'top' ? 'T' : 'B') + (m[2] === '2' ? '2' : '1'); };
   const cx = t => t.x + t.w / 2, flat = t => Math.abs(t.a) < 3;
   function box(t, k = 1) { // text rectangle corners, slightly shrunk
     const r = t.a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), x0 = t.w * .06, x1 = t.w * .94, y0 = -t.h * .06, y1 = -t.h * .6 * k;
@@ -850,18 +855,29 @@ const Extract = (() => {
     const bx = t => { const q = box(t).concat(box(t, 1.25)), xs = q.map(p => p[0]), ys = q.map(p => p[1]), px = 1.4 + (flat(t) ? t.w * .05 : 0), x = Math.min(...xs) - px, y = Math.min(...ys) - 1; return [x, y, Math.max(...xs) - x + px, Math.max(...ys) - y + 1]; }, uni = a => { const x = Math.min(...a.map(r => r[0])), y = Math.min(...a.map(r => r[1])); return [x, y, Math.max(...a.map(r => r[0] + r[2])) - x, Math.max(...a.map(r => r[1] + r[3])) - y]; };
     const R = { headBoxes: [], sumBoxes: {}, noteBox: null, doubled, callouts: [], noMark: [], schedule: [], summary: [], headers: [], sheet: {}, overlaps: [], cover: [], lateral: null, tableTitle: '', totalMark: null, words: {} };
     /* view titles sit below their view */
-    const views = T.filter(t => flat(t) && t.h >= 9 && t.x < P.w * .83).map(t => { const m = t.s.match(/^(?:CROSS\s*)?SECTION\s+([A-Z0-9]+\s*-\s*[A-Z0-9]+)/i); return m ? { t, v: m[1].replace(/\s/g, '') } : /DETAIL|DETIAL|ELEVATION|\bREIN/i.test(t.s) ? { t, v: E.VIEW_ELEV } : null; }).filter(Boolean).sort((a, b) => a.t.y - b.t.y);
+    const views = T.filter(t => flat(t) && t.h >= 9 && t.x < P.w * .83).map(t => { const m = t.s.match(/^(?:CROSS\s*)?SECTION\s+([A-Z0-9]+\s*-\s*[A-Z0-9]+)/i); return m ? { t, v: m[1].replace(/\s/g, '') } : /^DETAIL[\s-]*(\d|SECTION)/i.test(t.s.trim()) ? { t, v: 'LOCAL' } : /DETAIL|DETIAL|ELEVATION|\bREIN/i.test(t.s) ? { t, v: E.VIEW_ELEV } : null; }).filter(Boolean).sort((a, b) => a.t.y - b.t.y);
     const rows = []; views.forEach(v => { const l = rows[rows.length - 1]; if (l && v.t.y - l[0].t.y < 30) l.push(v); else rows.push([v]); });
     const viewOf = t => { const r = rows.find(r => Math.max(...r.map(v => v.t.y)) > t.y); if (!r) return ''; const s = [...r].sort((a, b) => a.t.x - b.t.x); let v = s[0]; s.forEach(k => { if (k.t.x - k.t.h * 3.8 <= t.x) v = k; }); return v.v; };
     /* callouts: number in a bubble followed by Nr ø dia */
     const EVT = views.filter(v => v.v === E.VIEW_ELEV).sort((a, b) => a.t.y - b.t.y), beamOf = (t, view) => { if (EVT.length < 2) return ''; const w = view === E.VIEW_ELEV ? (EVT.find(v => v.t.y + v.t.h >= t.y - 2) || EVT[EVT.length - 1]) : ([...EVT].reverse().find(v => v.t.y <= t.y + 2) || EVT[0]); return E.beamKey(w.t.s); };
     const usedMark = new Set();
+    const slabLab = [];
     T.forEach(t => {
-      const m = t.s.normalize('NFC').trim().match(CALL); if (!m || !m[1] && !m[4]) return;
-      const b = T.filter(u => u !== t && !usedMark.has(u) && /^[A-Z]?\d{1,3}[A-Za-z]?$/.test(u.s.trim()) && Math.abs(u.a - t.a) < 3 && Math.abs(u.y - t.y) < t.h * .5).map(u => ({ u, g: t.x - u.x - u.w })).filter(o => o.g > -1 && o.g < t.h * 1.3).sort((a, b) => a.g - b.g)[0];
-      const view = viewOf(t); if (!b) { R.noMark.push({ s: t.s, view, x: t.x, y: t.y }); return; } usedMark.add(b.u);
-      R.callouts.push({ row: { mark: b.u.s.trim(), view, nr: m[1] || '', dia: m[2], spacing: m[3] || '', length: m[4] || '', kind: m[4] ? 'detail' : 'label', beam: beamOf(t, view) }, x: b.u.x, y: b.u.y, h: b.u.h, r: uni([bx(b.u), bx(t)]) });
+      const txt = t.s.normalize('NFC').trim(); let m = txt.match(CALL), sl = null; if (!m) { sl = txt.match(SLAB); if (sl) m = [txt, String((+sl[1] || 1) * +sl[2]), sl[3], sl[4] || '', '']; }
+      if (!m || !m[1] && !m[4]) return;
+      const ar = t.a * Math.PI / 180, ux = Math.cos(ar), uy = Math.sin(ar);   // text direction: labels may be rotated
+      const b = T.filter(u => u !== t && !usedMark.has(u) && /^[A-Z]?\d{1,3}[A-Za-z]?$/.test(u.s.trim()) && Math.abs(u.a - t.a) < 3).map(u => { const vx = t.x - u.x, vy = t.y - u.y; return { u, g: vx * ux + vy * uy - u.w, q: Math.abs(-vx * uy + vy * ux) }; }).filter(o => o.q < t.h * .5 && o.g > -1 && o.g < t.h * 1.3).sort((a, b) => a.g - b.g)[0];
+      const view = viewOf(t); if (view === 'LOCAL') { R.local = (R.local || 0) + 1; if (b) usedMark.add(b.u); return; } /* local detail views (DETAIL-1, DETAIL SECTION A-A) have their own mark numbers and are not compared */
+      if (!b) { R.noMark.push({ s: t.s, view, x: t.x, y: t.y }); return; } usedMark.add(b.u);
+      const c = { row: { mark: b.u.s.trim(), view, nr: m[1] || '', dia: m[2], spacing: m[3] || '', length: m[4] || '', kind: m[4] ? 'detail' : 'label', beam: beamOf(t, view) }, x: b.u.x, y: b.u.y, h: b.u.h, r: uni([bx(b.u), bx(t)]) };
+      if (sl) { c.layer = sl[5].toUpperCase(); c.list = sl[1] ? 'A' : c.layer; slabLab.push(c); }
+      R.callouts.push(c);
     });
+    if (slabLab.length) { /* slab drawing: a bar mark belongs to one list (layer), so “12” on T1 and “12” on B2 are different bars */
+      R.slab = true; const by = {}; slabLab.forEach(c => (by[c.row.mark] = by[c.row.mark] || []).push(c));
+      R.callouts.forEach(c => { if (!c.list) { const l = by[c.row.mark] || [], ly = [...new Set(l.map(x => x.list))], same = [...new Set(l.filter(x => x.row.dia === c.row.dia).map(x => x.list))]; const pick = ly.length === 1 ? ly[0] : same.length === 1 ? same[0] : ''; if (pick) c.list = pick; } });
+      R.callouts.forEach(c => { if (c.list) c.row.mark = c.list + '-' + c.row.mark; });
+    }
     /* schedule tables */
     T.filter(t => flat(t) && (/^total\s*(nr|no\.?|qty)/i.test(t.s) || /^total$/i.test(t.s.trim()) && T.some(u => u !== t && flat(u) && /^(nr|no\.?|qty)$/i.test(u.s.trim()) && Math.abs(cx(u) - cx(t)) < Math.max(t.w, u.w) * .6 && u.y > t.y && u.y - t.y < t.h * 2.2))).forEach(tn => { // header may wrap: “Total” above “Nr”
       const near = T.filter(t => flat(t) && Math.abs(t.y - tn.y) < Math.max(t.h, tn.h) * 1.9 && Math.abs(t.y - tn.y) < Math.max(t.h, tn.h) * 3.2 && /[A-Za-z]/.test(t.s) && !/schedule/i.test(t.s)), cl = [];  // header lines may differ in font size
@@ -872,15 +888,16 @@ const Extract = (() => {
       const C = {}; keys.forEach((k, i) => { if (k) C[k] = cols[i]; }); const last = Math.max(...keys.map((k, i) => k ? i : 0)); cols.slice(0, last + 1).forEach(c => { R.headBoxes.push({ s: c.s, r: uni(c.t.map(bx)) }); if (!R.headers.includes(c.s)) R.headers.push(c.s); });
       const y0 = Math.max(...near.map(t => t.y)), marks = []; let py = null, pitch = null;
       T.filter(t => flat(t) && t.y > y0 + 2 && /^[A-Z]?\d{1,3}[A-Za-z]?$/.test(t.s.trim()) && Math.abs(cx(t) - C.mark.c) < 9).sort((a, b) => a.y - b.y).forEach(t => { if (py !== null) { const d = t.y - py; if (pitch && d > pitch * 2.2) return; pitch = pitch || d; } py = t.y; marks.push(t); });
-      const dimK = Object.keys(C).includes('dims'), cell = (k, y) => { if (!C[k]) return ''; const o = T.filter(t => flat(t) && Math.abs(t.y - y) < 3 && Math.abs(cx(t) - C[k].c) < Math.max(12, (C[k].x1 - C[k].x0) * .6)).sort((a, b) => Math.abs(cx(a) - C[k].c) - Math.abs(cx(b) - C[k].c))[0]; if (o) cells[k] = bx(o); return o ? o.s.trim() : ''; };
+      const ti0 = T.filter(t => flat(t) && t.y < tn.y && t.y > tn.y - tn.h * 6 && cx(t) > C.mark.x0 && cx(t) < cols[last].x1 && /schedule|rein\.?\s*list|bar\s*list/i.test(t.s))[0], lid = ti0 ? LISTID(ti0.s) : '';
+      const dimK = !lid && Object.keys(C).includes('dims'), cell = (k, y) => { if (!C[k]) return ''; const o = T.filter(t => flat(t) && Math.abs(t.y - y) < 3 && Math.abs(cx(t) - C[k].c) < Math.max(12, (C[k].x1 - C[k].x0) * .6)).sort((a, b) => Math.abs(cx(a) - C[k].c) - Math.abs(cx(b) - C[k].c))[0]; if (o) cells[k] = bx(o); return o ? o.s.trim() : ''; };
       const n0 = R.schedule.length; let cells = {}; marks.forEach((t, i) => {
-        cells = { mark: bx(t) }; const o = { mark: t.s.trim() }; ['dia', 'per', 'members', 'total', 'length', 'totalLength', 'weight', 'grade'].forEach(k => o[k] = cell(k, t.y)); if (!o.length && !o.dia) return;
+        cells = { mark: bx(t) }; const o = { mark: (lid ? lid + '-' : '') + t.s.trim() }; ['dia', 'per', 'members', 'total', 'length', 'totalLength', 'weight', 'grade'].forEach(k => o[k] = cell(k, t.y)); if (!o.length && !o.dia) return;
         const half = (marks[i + 1] ? marks[i + 1].y - t.y : i ? t.y - marks[i - 1].y : 30) / 2, up = i ? (t.y - marks[i - 1].y) / 2 : half;
         if (dimK) { const lo = Math.max(...Object.keys(C).filter(k => C[k].c < C.dims.c).map(k => C[k].x1)), hi = Math.min(...Object.keys(C).filter(k => C[k].c > C.dims.c).map(k => C[k].x0));
           const d = T.filter(u => /^\d{2,5}$/.test(u.s.trim()) && u.x > lo + 2 && u.x < hi && u.y > t.y - up && u.y <= t.y + half).sort((a, b) => a.x - b.x).map(u => u.s.trim()); o.dims = d.join(' + '); o.shape = d.length === 1 ? 'Straight' : d.length === 2 ? 'L' : d.length ? 'Bent' : ''; }
         R.schedule.push({ cells, row: o, x: t.x, y: t.y });
       });
-      const ti = T.filter(t => flat(t) && t.y < tn.y && t.y > tn.y - tn.h * 5 && cx(t) > C.mark.x0 && cx(t) < cols[last].x1 && /schedule/i.test(t.s))[0]; if (ti) { if (!R.tableTitle) R.tableTitle = ti.s; (R.tableTitles = R.tableTitles || []).push(ti.s); const bk = E.beamKey(ti.s); R.schedule.slice(n0).forEach(r => r.row.beam = bk); R.tables = (R.tables || []).concat(bk ? [bk] : []); }
+      const ti = ti0; if (ti) { if (!R.tableTitle) R.tableTitle = ti.s; (R.tableTitles = R.tableTitles || []).push(ti.s); const bk = E.beamKey(ti.s); R.schedule.slice(n0).forEach(r => r.row.beam = bk); R.tables = (R.tables || []).concat(bk ? [bk] : []); }
     });
     /* summary by diameter */
     T.filter(t => flat(t) && /^bar\s*dia|^dia/i.test(t.s)).forEach(h => {
