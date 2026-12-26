@@ -926,7 +926,7 @@ function cacheHub(){
   const t = roll(ok.flatMap(p => p.c.leaves));
   const projects = ok.map(p => { const x = p.c.tot; return {name: p.name, a: x.a, a0: lmActAt(p.c.leaves, lmDate()), pl: x.pl, cat: catOf(x.a, x.pl), n: p.c.n, late: p.c.leaves.filter(r => r.st == 'Late').length, subs: p.divisions.length}; });
   let staff = null;
-  if (STAFF.length) { const {by} = teamData(), bd = {}; STAFF.forEach(x => { const k = x.div || 'Other'; bd[k] = (bd[k] || 0) + 1; }); staff = {n: STAFF.length, active: STAFF.filter(x => by.has(x)).length, byDiv: bd}; }
+  if (STAFF.length) { const {by} = teamData(), bd = {}; STAFF.forEach(x => { const k = x.div || 'Other'; bd[k] = (bd[k] || 0) + 1; }); const bb = {}; STAFF.forEach(x => { const k = (x.base || 'Other').trim() || 'Other'; bb[k] = (bb[k] || 0) + 1; }); staff = {n: STAFF.length, active: STAFF.filter(x => by.has(x)).length, byDiv: bd, byBase: bb}; }
   try { localStorage.setItem('hub_progress', JSON.stringify({t: Date.now(), tot: {a: t.a, a0: lmActAt(ok.flatMap(p => p.c.leaves), lmDate()), pl: t.pl}, projects, staff})); } catch(e) {}
 }
 // ---------- Technical Team board (tab "Technical Team": Name, Position, Division, Base) matched with the draftsmen in the schedules

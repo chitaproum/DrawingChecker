@@ -1629,7 +1629,7 @@ td.bad { color: var(--err); font-weight: 700; }
 .hubgrid { gap: 14px; } .tool { min-height: 0 !important; padding: 14px 16px; gap: 14px; border-radius: 16px; }
 .tool-ic { width: 64px !important; height: 64px !important; border-radius: 14px !important; } .tool-ic svg { width: 40px !important; height: 40px !important; }
 .tool-tx b { font-size: 16px; } .tool-tx > span { font-size: 12.5px; margin-top: 3px; } .tool-tx em { margin-top: 6px; font-size: 12px; }
-.hp-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.hp-grid { display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 @container (max-width: 900px) { .hp-grid { grid-template-columns: 1fr; } }
 @container (max-width: 700px) { .hp-grid { grid-template-columns: 1fr; } }
 .hp-pn { background: var(--bg-surface); border: 1px solid var(--card-bd); border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); display: flex; flex-direction: column; min-width: 0; }
@@ -1648,6 +1648,7 @@ table.hp-t td { height: 32px; border: 1px solid var(--line); padding: 0; positio
 .hp-q b { font-size: 12.5px; color: var(--text-main); } .hp-q .in { display: grid; gap: 6px; margin: 6px 0 10px; } .hp-q input { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; background: var(--bg-surface); color: var(--text-main); min-width: 0; } .hp-q { min-width: 0; } .hp-q .in { grid-template-columns: minmax(0, 1fr); } .hp-q input { width: 100%; box-sizing: border-box; } .hp-q .r2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; } .hp-q .r2 input { padding: 6px 4px; }
 .hp-ev { font-size: 12px; margin-bottom: 8px; display: flex; gap: 6px; align-items: flex-start; } .hp-ev > div { flex: 1; } .hp-ev b { display: block; font-size: 12px; } .hp-ev span { color: var(--text-soft); } .hp-ev button { border: 0; background: none; color: var(--text-soft); cursor: pointer; font-size: 14px; }
 .hp-pr { margin-bottom: 12px; } .hp-pr .l { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; font-size: 13px; margin-bottom: 5px; } .hp-pr .l b { color: var(--text-main); font-size: 13px; } .hp-pr small { color: var(--text-soft); display: block; font-size: 11.5px; }
+.hp-pie { border-top: 1px solid var(--line); margin-top: 6px; padding: 10px 0; } .hp-pie > b { font-size: 12.5px; color: var(--text-main); display: block; margin-bottom: 6px; } .hp-pie > div { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; } .hp-pl { font-size: 12px; line-height: 1.8; color: var(--text-main); } .hp-pl i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; } .hp-pl b { margin-left: 4px; color: #1e4fd8; }
 .hp-bar { height: 8px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; } .hp-bar i { display: block; height: 100%; border-radius: 99px; }
 .hp-tag { align-self: flex-start; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 3px 10px; white-space: nowrap; } .hp-tag.ok { background: #e0f5e8; color: #117a3b; } .hp-tag.bad { background: #fde3e3; color: #b3262c; } .hp-tag.mid { background: #fdf0d2; color: #8a5a00; }
 .hp-tot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; } .hp-tot b { font-size: 13px; color: var(--text-main); } .hp-tot small { color: var(--text-soft); display: block; font-size: 11.5px; } .hp-tot .big { font-size: 26px; font-weight: 800; color: #117a3b; text-align: right; }
@@ -4299,12 +4300,24 @@ function hubPanels(files, tags) {
   const b = $("#hnApprB"); if (b) { b.hidden = !rev.length; b.textContent = rev.length; }
   if ($("#hnPend")) $("#hnPend").textContent = rev.length;
 }
+const HP_PAL = ["#1f5f8b", "#b5532b", "#2f8f6b", "#c9a227", "#7a5aa6", "#4a9ab5", "#9aa7b1"];
+function hpPie(st) {
+  if (!st || !st.byBase) return "";
+  let rows = Object.entries(st.byBase).sort((a, b) => b[1] - a[1]); if (rows.length > 6) rows = [...rows.slice(0, 5), ["Other", rows.slice(5).reduce((x, y) => x + y[1], 0)]];
+  const tot = rows.reduce((x, r) => x + r[1], 0); if (!tot) return ""; const R = 56, C = 60; let a0 = -Math.PI / 2, g = "";
+  rows.forEach(([l, v], i) => { const f = v / tot, a1 = a0 + f * 2 * Math.PI, col = HP_PAL[i % HP_PAL.length];
+    g += f > .9999 ? `<circle cx="${C}" cy="${C}" r="${R}" fill="${col}"/>` : `<path d="M${C},${C} L${C + R * Math.cos(a0)},${C + R * Math.sin(a0)} A${R},${R} 0 ${f > .5 ? 1 : 0} 1 ${C + R * Math.cos(a1)},${C + R * Math.sin(a1)} Z" fill="${col}" stroke="var(--bg-surface,#fff)" stroke-width="1.5"/>`;
+    if (f >= .09) { const am = (a0 + a1) / 2; g += `<text x="${C + R * .62 * Math.cos(am)}" y="${C + R * .62 * Math.sin(am) + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${Math.round(f * 100)}%</text>`; }
+    a0 = a1; });
+  return `<div class="hp-pie"><b>Staff by base · ${tot}</b><div><svg viewBox="0 0 120 120" width="120" height="120">${g}</svg><div class="hp-pl">${rows.map(([l, v], i) => `<div><i style="background:${HP_PAL[i % HP_PAL.length]}"></i>${esc(l)} <b>${v}</b></div>`).join("")}</div></div></div>`;
+}
 function hubProg() {
   const el = $("#hpProg"); if (!el) return; let d = null; try { d = JSON.parse(localStorage.getItem("hub_progress") || "null"); } catch (e) {}
   if (!d || !d.projects) { el.innerHTML = `<div class="hp-empty">No progress yet. Open the <a href="Schedule-Dashboard.html" target="_blank" rel="noopener" data-bust>Schedule Dashboard</a> once and it appears here.</div>`; return; }
   $("#hpProgS").textContent = "From the Schedule Dashboard · updated " + hpTime(d.t);
   const pc = x => Math.round(x * 1000) / 10 + "%";
   el.innerHTML = d.projects.slice(0, 6).map(p => `<div class="hp-pr"><div class="l"><div><b>${esc(p.name)}</b><small>Actual ${pc(p.a)} · Planned ${pc(p.pl)}${p.a0 != null ? ` · Last month ${pc(p.a0)} (${p.a - p.a0 >= 0 ? "+" : ""}${Math.round((p.a - p.a0) * 100)} pts)` : ""}</small></div><span class="hp-tag ${HP_TAG(p.cat)}">${esc(p.cat)}</span></div><div class="hp-bar"><i style="width:${Math.max(2, Math.min(100, p.a * 100))}%;background:${HP_COL(p.cat)}"></i></div></div>`).join("")
+    + hpPie(d.staff)
     + `<div class="hp-tot"><div><b>${d.staff ? d.staff.n + " Personnel · " + d.staff.active + " with tasks" : d.projects.length + " projects"}</b><small>${d.staff ? Object.entries(d.staff.byDiv).map(([k, v]) => v + " " + esc(k)).join(" · ") : ""}</small></div><div><div class="big">${pc(d.tot.a)}</div><small style="text-align:right">Actual vs ${pc(d.tot.pl)} plan${d.tot.a0 != null ? "<br>Last month " + pc(d.tot.a0) : ""}</small></div></div>`;
   if ($("#hnProj")) $("#hnProj").textContent = d.projects.length; if ($("#hnStaff")) $("#hnStaff").textContent = d.staff ? d.staff.n : "–";
   const pb = $("#hnProjB"); if (pb) { pb.hidden = false; pb.textContent = d.projects.length + " Projects"; }
