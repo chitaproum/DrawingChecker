@@ -451,14 +451,25 @@ async function readConfig(){
 }
 // Staff list (tab "Technical Team": Name, Position, Division, Base): used to fill in a draftsman's division and base
 let STAFF = [], KDIV = new Set();
+// Starting Date cell -> Date (Google 'Date(y,m,d)' value, a real Date, or text such as 22-Feb-2016)
+function stDate(c){
+  if (c == null || c.v == null || c.v === '') return null;
+  let v = c.v, m = typeof v === 'string' && /^Date\((\d+),(\d+),(\d+)/.exec(v);
+  if (m) return new Date(+m[1], +m[2], +m[3]);
+  if (v instanceof Date) return isNaN(v) ? null : v;
+  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 864e5) + new Date().getTimezoneOffset() * 6e4);   // spreadsheet serial day
+  const d = new Date(String(c.f || v).replace(/(\d+)-([A-Za-z]{3})[a-z]*-(\d{4})/, '$1 $2 $3')); return isNaN(d) ? null : d;
+}
+const fmtSD = d => d ? d.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}).replace(/ /g, '-') : '';
+function tenure(d){ if (!d) return ''; const m = Math.floor((new Date() - d) / 2629800000); if (m < 0) return 'starts later'; return m < 12 ? m + ' mo' : (m / 12).toFixed(m % 12 ? 1 : 0) + ' yr'; }
 async function loadStaff(){
   STAFF = []; if (!CFG.sheet) return;
   try {
-    let t; try { t = await gviz(sheetId(CFG.sheet), 'Technical Team', 'A1:J200'); }
-    catch(e) { if (!signedIn()) return; t = await apiRead({sheet: CFG.sheet, tab: 'Technical Team'}, 'A1:J200', 10, []); }
+    let t; try { t = await gviz(sheetId(CFG.sheet), 'Technical Team', 'A1:M200'); }
+    catch(e) { if (!signedIn()) return; t = await apiRead({sheet: CFG.sheet, tab: 'Technical Team'}, 'A1:M200', 10, []); }
     const rows = t.rows || [], H = ((rows[0] && rows[0].c) || []).map(c => cellText(c)), ix = rx => H.findIndex(h => rx.test(h));
-    const n = ix(/^name/i), dv = ix(/^division/i), bs = ix(/^base/i), ps = ix(/^position/i), rp = ix(/^(report|manager|supervisor|line)/i); if (n < 0) return;
-    STAFF = rows.slice(1).map(r => { const c = r.c || []; return {id: '', name: cellText(c[n]), div: dv < 0 ? '' : cellText(c[dv]), base: bs < 0 ? '' : cellText(c[bs]), pos: ps < 0 ? '' : cellText(c[ps]), rt: rp < 0 ? '' : cellText(c[rp])}; }).filter(x => x.name);
+    const n = ix(/^name/i), dv = ix(/^division/i), bs = ix(/^base/i), ps = ix(/^position/i), rp = ix(/^(report|manager|supervisor|line)/i), sd = ix(/^start/i); if (n < 0) return;
+    STAFF = rows.slice(1).map(r => { const c = r.c || []; return {id: '', name: cellText(c[n]), div: dv < 0 ? '' : cellText(c[dv]), base: bs < 0 ? '' : cellText(c[bs]), pos: ps < 0 ? '' : cellText(c[ps]), rt: rp < 0 ? '' : cellText(c[rp]), start: sd < 0 ? null : stDate(c[sd])}; }).filter(x => x.name);
   } catch(e) { STAFF = []; }
 }
 function staffOf(t){
@@ -943,7 +954,7 @@ function teamInner(){
     const l = all.filter(s => s.div == dv); if (!l.length) return '';
     return `<h2 class="tm-h">${esc(dv)} <small>${l.length}</small></h2><div class="tm-g">${l.map(s => { const e = by.get(s), o = e ? roll(e.leaves) : null, c = o ? catOf(o.a, o.pl) : null, late = e ? e.leaves.filter(r => r.st == 'Late').length : 0;
       return `<div class="tm-c${e ? '' : ' idle'}"><div class="tm-t"><span class="tm-av">${esc(initials(s.name))}</span><span><b>${esc(s.name)}</b><small>${esc(s.pos)}</small></span>${c ? pmBadge(c) : ''}</div>
-       <div class="pm-chips"><span class="pm-dc" style="background:#eef1f6;color:#4a5670">${esc(s.base || '—')}</span></div>
+       <div class="pm-chips"><span class="pm-dc" style="background:#eef1f6;color:#4a5670">${esc(s.base || '—')}</span>${s.start ? `<span class="pm-dc" style="background:#eaf4ee;color:#2a6a45" title="Resource starting date">Starting ${fmtSD(s.start)} · ${tenure(s.start)}</span>` : ''}</div>
        ${e ? `<div class="pm-pl" style="margin-top:10px"><span>Actual <b>${pct(o.a)}</b></span><span>Planned <b>${pct(o.pl)}</b></span></div>${pmBar(o.a, o.pl, CAT[c][2], 8)}<p class="pm-note" style="margin-top:8px">${e.leaves.length} tasks · ${late} late · ${[...e.projects].map(esc).join(', ')}</p>` : '<p class="pm-note" style="margin-top:10px">No tasks assigned in the schedules</p>'}</div>`; }).join('')}</div>`;
   }).join('') || '<div class="card" style="text-align:center"><b>No staff match the filter.</b></div>';
   const unl = [...un].sort((a, b) => b[1].leaves.length - a[1].leaves.length);
@@ -992,7 +1003,7 @@ function orgProject(p){
   let body = '';
   secs.forEach(sc => { let n = 0; body += `<tr class="osec"><td colspan="5">${esc(sc)}</td></tr>`;
     list.filter(x => x.dv == sc).sort((x, y) => x.rk - y.rk || x.name.localeCompare(y.name)).forEach(x => { n++; const cc = catOf(x.o.a, x.o.pl);
-      body += `<tr class="${orgVac(x.name) ? 'vac' : ''}"><td>${n}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.s ? x.s.pos : '')}</td><td>${x.L.length} tasks${p.divisions.length > 1 ? ' · ' + x.subs.map(esc).join(', ') : ''}</td><td>${esc(x.s && x.s.base ? x.s.base + ' · ' : '')}<b style="color:${CAT[cc][1]}">${pct(x.o.a)}</b> / ${pct(x.o.pl)}${x.late ? ` · <span style="color:#b3262c">${x.late} late</span>` : ''}</td></tr>`; }); });
+      body += `<tr class="${orgVac(x.name) ? 'vac' : ''}"><td>${n}</td><td><b>${esc(x.name)}</b>${x.s && x.s.start ? `<br><small style="color:#5a6678">Starting ${fmtSD(x.s.start)}</small>` : ''}</td><td>${esc(x.s ? x.s.pos : '')}</td><td>${x.L.length} tasks${p.divisions.length > 1 ? ' · ' + x.subs.map(esc).join(', ') : ''}</td><td>${esc(x.s && x.s.base ? x.s.base + ' · ' : '')}<b style="color:${CAT[cc][1]}">${pct(x.o.a)}</b> / ${pct(x.o.pl)}${x.late ? ` · <span style="color:#b3262c">${x.late} late</span>` : ''}</td></tr>`; }); });
   return `<div class="opc"><div class="opn"><b>${esc(p.name)}</b><span>${esc(fmt(t.s))} – ${esc(fmt(t.f))}${p.base ? ' · ' + esc(p.base) : ''}</span>${pmBadge(c)}</div><div class="pm-pl"><span>Overall actual <b>${pct(t.a)}</b></span><span>Planned <b>${pct(t.pl)}</b></span></div>${pmBar(t.a, t.pl, CAT[c][2], 8)}
     <div class="otbl"><table><thead><tr><th>No.</th><th>Resource</th><th>Role</th><th>Manage / Work on</th><th>Base · Actual / Planned</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
@@ -1237,7 +1248,9 @@ function reportView(){
   <tr><td>7 Key achievements</td><td>Drawings issued, drawings finished ahead of plan (days saved), top issuers</td></tr>
   <tr><td>8 Issues and risks</td><td>Most overdue drawings, the people responsible and how many days late</td></tr>
   <tr><td>9 Team and workload</td><td>Staff by division with open, late and completed drawings (from the Technical Team tab)</td></tr>
-  <tr><td>10 Plan for the next period</td><td>Drawings due each coming month, the first ones to issue, target progress</td></tr></tbody></table></div>`;
+  <tr><td>10 Organization chart · 11 Team composition</td><td>Technical Dept. organization chart and pie charts of staff by division and by base</td></tr>
+  <tr><td>12+ Project staff</td><td>All staff of each project with role, tasks, progress and late items, with a pie chart of each person's share of the tasks</td></tr>
+  <tr><td>Last: Plan for the next period</td><td>Drawings due each coming month, the first ones to issue, target progress</td></tr></tbody></table></div>`;
 }
 function rpSlides(D){
   const M = D.M, co = M.company, by = M.by, dt = M.date || today.toLocaleDateString('en-GB', {day: '2-digit', month: 'long', year: 'numeric'});
@@ -1304,6 +1317,38 @@ function rpSlides(D){
     return {t, staff, op: op.length, lt: lt.length, dn: dn.length}; });
   const T = k => trs.reduce((x, r) => x + r[k], 0);
   S.push(sl('Team and workload', trs.length ? `<table class="rtb"><thead><tr><th>Division</th><th>Staff</th><th>Open drawings</th><th>Open per person</th><th>Late</th><th>Issued in period</th></tr></thead><tbody>${trs.map(r => `<tr><td><b>${esc(r.t)}</b></td><td>${r.staff}</td><td>${r.op}</td><td>${r.staff ? (r.op/r.staff).toFixed(1) : '—'}</td><td>${r.lt}</td><td>${r.dn}</td></tr>`).join('')}<tr class="rtt"><td>Total</td><td>${T('staff')}</td><td>${T('op')}</td><td>${T('staff') ? (T('op')/T('staff')).toFixed(1) : '—'}</td><td>${T('lt')}</td><td>${T('dn')}</td></tr></tbody></table><p class="rsrc">Staff from the Technical Team tab. Drawings are counted by the division in the schedule. Open per person shows where the load is heaviest.</p>` : `<p class="rempty">No staff list found. Add the Technical Team tab to show the team and workload.</p>`));
+  /* organization chart + staff by project, with pie charts */
+  const PAL = ['#1f5f8b', '#b5532b', '#2f8f6b', '#c9a227', '#7a5aa6', '#4a9ab5', '#9aa7b1', '#d06a8a'];
+  const pie = (rows, sz) => { const tot = rows.reduce((x, r) => x + r.v, 0); if (!tot) return '<p class="rempty">No data</p>'; const R = sz / 2 - 4, C = sz / 2; let a0 = -Math.PI / 2, g = '';
+    rows.forEach((r, i) => { const f = r.v / tot, a1 = a0 + f * 2 * Math.PI, col = PAL[i % PAL.length];
+      if (f >= .9999) g += `<circle cx="${C}" cy="${C}" r="${R}" fill="${col}"/>`; else g += `<path d="M${C},${C} L${C + R * Math.cos(a0)},${C + R * Math.sin(a0)} A${R},${R} 0 ${f > .5 ? 1 : 0} 1 ${C + R * Math.cos(a1)},${C + R * Math.sin(a1)} Z" fill="${col}" stroke="#f7f5f1" stroke-width="2"/>`;
+      if (f >= .09) { const am = (a0 + a1) / 2; g += `<text x="${C + R * .62 * Math.cos(am)}" y="${C + R * .62 * Math.sin(am) + 6}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">${Math.round(f * 100)}%</text>`; }
+      a0 = a1; });
+    return `<div class="rpie"><svg viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}">${g}</svg><div class="rpl">${rows.map((r, i) => `<div><i style="background:${PAL[i % PAL.length]}"></i>${esc(r.l)} <b>${r.v}</b></div>`).join('')}</div></div>`; };
+  const cnt = (arr, f) => { const m = new Map(); arr.forEach(x => { const k = f(x) || 'Other'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].map(([l, v]) => ({l, v})).sort((a, b) => b.v - a.v); };
+  if (STAFF.length) {
+    const HQ = STAFF.filter(x => /technical\s*dept/i.test(x.base || '')), heads = HQ.filter(x => orgRank(x.pos) == 0), colsM = new Map();
+    HQ.filter(x => orgRank(x.pos) != 0).forEach(x => { const k = orgCol(x); (colsM.get(k) || colsM.set(k, []).get(k)).push(x); });
+    const box = (x, cls) => `<div class="rob ${cls || ''}"><b>${esc(x.name)}</b><span>${esc(x.pos)}</span></div>`;
+    const cols = [...colsM].sort((a, b) => b[1].length - a[1].length);
+    if (HQ.length) S.push(sl('Technical Department organization chart', `<div class="rorg"><div class="rorr"><b>TECHNICAL DEPARTMENT</b><span>HQ-Office · ${HQ.length} staff</span></div>${heads.length ? `<div class="rorh">${heads.sort((a, b) => a.name.localeCompare(b.name)).map(x => box(x, 'hd')).join('')}</div>` : ''}
+      <div class="rorc">${cols.map(([k, l], ci) => `<div class="rcol"><div class="rcl" style="background:${PAL[ci % PAL.length]}">${esc(k)} · ${l.length}</div>${l.sort((x, y) => orgRank(x.pos) - orgRank(y.pos) || x.name.localeCompare(y.name)).map(x => box(x)).join('')}</div>`).join('')}</div></div><p class="rsrc">From the Technical Team tab, staff whose Base is Technical Dept.</p>`));
+    S.push(sl('Team composition', `<div class="rtwo" style="grid-template-columns:1fr 1fr"><div><h3>Staff by division (${STAFF.length})</h3>${pie(cnt(STAFF, x => orgCol(x)), 250)}</div><div><h3>Staff by base</h3>${pie(cnt(STAFF, x => x.base), 250)}</div></div><p class="rsrc">All staff in the Technical Team tab.</p>`));
+    /* staff of each project */
+    D.ok.forEach(p => {
+      const per = new Map();
+      for (const r of p.c.leaves) { const w = (r.t.who || '').trim(); if (!w || (!staffOf(w) && KDIV.has(w.toLowerCase()))) continue; const sp = staffOf(w), k = sp ? sp.name : w; if (!per.has(k)) per.set(k, {s: sp, name: k, L: []}); per.get(k).L.push(r); }
+      const L = [...per.values()].map(e => ({...e, o: roll(e.L), late: e.L.filter(r => r.st == 'Late').length, dv: e.s ? orgCol(e.s) : (e.L[0].div && e.L[0].div.division) || 'Other', rk: e.s ? orgRank(e.s.pos) : 6}))
+        .sort((x, y) => x.dv.localeCompare(y.dv) || x.rk - y.rk || x.name.localeCompare(y.name));
+      if (!L.length) return;
+      const t = p.c.tot, pg = Math.ceil(L.length / 9), dvr = cnt(L, x => x.dv), tk = (() => { const r = L.map(x => ({l: x.name, v: x.L.length})).sort((x, y) => y.v - x.v); return r.length > 7 ? [...r.slice(0, 7), {l: 'Others', v: r.slice(7).reduce((x, y) => x + y.v, 0)}] : r; })();
+      for (let i = 0; i < pg; i++) {
+        const part = L.slice(i * 9, i * 9 + 9);
+        S.push(sl(`${p.name} · project staff${pg > 1 ? ` (${i + 1}/${pg})` : ''}`, `<div class="rtwo" style="grid-template-columns:1fr 330px"><div><table class="rtb"><thead><tr><th>Resource</th><th>Role</th><th>Division</th><th>Tasks</th><th>Actual / Plan</th><th>Late</th></tr></thead><tbody>${part.map(x => `<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.s ? x.s.pos : '')}</td><td>${esc(x.dv)}</td><td>${x.L.length}</td><td>${pc(x.o.a)} / ${pc(x.o.pl)}</td><td>${x.late || '—'}</td></tr>`).join('')}</tbody></table></div>
+          <div class="rnote"><h3>${L.length} staff · progress ${pc(t.a)} / plan ${pc(t.pl)}</h3><p style="margin:0 0 6px;font-size:15px">Share of tasks by person</p>${pie(tk, 150)}</div></div>`));
+      }
+    });
+  }
   /* plan */
   S.push(sl('Plan for the next period', `<div class="rcols">${D.next.map(m => `<div class="rpc"><em>${mlab(m.k)}</em><h3>${m.due.length} drawings due</h3><ul>${m.due.slice(0, 4).map(r => `<li>${esc(r.t.n)} · ${esc(r.proj.name)}</li>`).join('') || '<li>—</li>'}</ul><b>Target: ${pc(m.pl)} progress</b></div>`).join('')}</div><p class="rsrc">Target = planned progress at month end from the Plan Start and Plan Finish dates. ${D.overdue.length} overdue drawings are carried over.</p>`));
   return S;
@@ -1321,6 +1366,10 @@ const RPCSS = `#rpt{position:fixed;inset:0;z-index:9999;background:#222a33;displ
 .sl i{font-style:normal;font-weight:700;border-radius:4px;padding:2px 9px;font-size:14px}.sl i.ok{background:#dcf0e4;color:#16703f}.sl i.mid{background:#fdecc8;color:#8a5a06}.sl i.bad{background:#f7d9d6;color:#a3261d}
 .sl .rsrc{font-size:14px;color:#6b7580;margin-top:14px}.sl .rtwo{display:grid;grid-template-columns:1fr 390px;gap:30px}.sl .rnote{background:#e7e9e6;padding:24px 26px;border-radius:6px;font-size:17px}.sl .rnote h3{margin:0 0 14px;font-size:21px}
 .sl .rlg{display:flex;gap:10px;align-items:center;font-size:16px;margin-bottom:8px}.sl .rlg i{width:16px;height:16px;padding:0;border-radius:2px;display:inline-block;margin-left:12px}.sl .rbc{width:100%}.sl .rbl{font-size:15px;fill:#333}.sl .rbm{font-size:17px;fill:#1d2b3a}
+.sl .rpie{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.sl .rpl{font-size:15px;line-height:1.7}.sl .rpl i{display:inline-block;width:13px;height:13px;padding:0;border-radius:2px;margin-right:7px}.sl .rpl b{color:#1f5f8b;margin-left:4px}
+.sl .rorg{display:flex;flex-direction:column;align-items:center;gap:12px}.sl .rorr{background:#1d2b3a;color:#fff;border-radius:6px;padding:10px 30px;text-align:center}.sl .rorr b{display:block;font-size:19px}.sl .rorr span{font-size:13px;opacity:.8}
+.sl .rorh{display:flex;gap:14px;justify-content:center}.sl .rorc{display:flex;gap:14px;align-items:flex-start;justify-content:center;width:100%}.sl .rcol{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}.sl .rcl{color:#fff;font-weight:700;font-size:15px;text-align:center;border-radius:4px;padding:6px}
+.sl .rob{background:#e7e9e6;border-radius:5px;padding:6px 8px;text-align:center;border-left:4px solid #1f5f8b}.sl .rob.hd{border-left-color:#b5532b;min-width:240px}.sl .rob b{display:block;font-size:14px}.sl .rob span{font-size:11.5px;color:#555}
 .sl .rcards,.sl .rcols{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.sl .rcd,.sl .rpc{background:#e7e9e6;border-radius:6px;padding:24px;min-height:350px}.sl em{font-style:normal;color:#b5532b;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:14px}.sl h3{font-size:23px;margin:10px 0}.sl .rcd p{font-size:17px}.sl .rcd b,.sl .rpc b{display:block;margin-top:14px;color:#1f5f8b;font-size:18px}.sl .rpc ul{padding-left:20px;font-size:17px;line-height:1.7}
 .sl .rempty{font-size:21px;color:#6b7580;max-width:760px;line-height:1.6}
 @media print{body.rp>*:not(#rpt){display:none!important}#rpt{position:static!important;display:block!important;background:none!important}#rpt .rb{display:none!important}#rpt .rs{display:block!important;overflow:visible!important}#rpt .rw{transform:none!important;width:auto!important;height:auto!important}.sl{display:block!important;break-after:page;page-break-after:always}@page{size:1280px 720px;margin:0}}

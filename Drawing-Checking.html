@@ -258,7 +258,7 @@ const Engine = (() => {
 
   /* ---- steel grade note ---- */
   function parseSteelNote(text) {
-    let s = str(text).normalize('NFKC').replace(/N\s*\/\s*mm\s*[²2]?|MPa/gi, ' ')
+    let s = str(text).normalize('NFKC').replace(/\bf\s*[γνᵧᵥv](?![a-z0-9])/gi, 'fy').replace(/N\s*\/\s*mm\s*[²2]?|MPa/gi, ' ')
       .replace(/<=|=<|≤/g, '≤').replace(/>=|=>|≥/g, '≥')
       .replace(/less than or equal to|not (more|greater) than|up to/gi, '≤').replace(/(greater|more) than or equal to|not less than/gi, '≥')
       .replace(/less than|smaller than|below|under/gi, '<').replace(/greater than|more than|larger than|above|over/gi, '>');
