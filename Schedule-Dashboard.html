@@ -1268,8 +1268,12 @@ function rpData(){
   return {M, N, end, months, ok, leaves, tot, per, sum, overdue, next, W: leaves.length};
 }
 function rpStyle(){ if (document.getElementById('rpcss')) return; const st = document.createElement('style'); st.id = 'rpcss'; st.textContent = RPCSS; document.head.appendChild(st); }
+const RPLIST = [['General', [['cover', 'Cover'], ['exec', 'Executive summary']]], ['Scorecard', [['score', 'Progress scorecard'], ['flags', 'Data checks (figures that do not reconcile)'], ['out', 'Drawing output by month']]], ['Project status', [['proj', 'Progress by project'], ['chg', 'Last month vs current month']]], ['Overdue risks', [['over', 'Critical overdue drawings'], ['tri', 'Overdue triage (by project and division)']]], ['Workload', [['work', 'Team and workload'], ['org', 'Organization chart']]], ['Recovery', [['plan', 'Plan for the next period'], ['rec', 'Recovery plan'], ['dec', 'Decisions needed from management']]], ['Appendix', [['apx', 'Appendix divider'], ['comp', 'Team composition'], ['staff', 'Staff of each project'], ['ach', 'Key achievements'], ['notes', 'Definitions and open inputs']]], ['Closing', [['close', 'Data checks and decisions (one slide)']]]];
+const RPSUM = ['cover', 'exec', 'proj', 'over', 'close'], RPALL = RPLIST.flatMap(g => g[1].map(x => x[0]));
+function rpSel(){ try { const v = JSON.parse(localStorage.getItem('rpt_sel')); if (Array.isArray(v)) return v.filter(k => RPALL.includes(k)); } catch(e) {} return RPSUM.slice(); }
+function rpSelSave(a){ try { localStorage.setItem('rpt_sel', JSON.stringify(a)); } catch(e) {} }
 function reportView(){
-  rpStyle();
+  rpStyle(); const SEL = rpSel();
   const M = RPM(), D = rpData(), now = mkd(today), opts = Array.from({length: 12}, (_, i) => now - i);
   return `<div class="tr"><div><h1>Progress Report</h1><p class="sub">Executive reports for the Top Management Team. Every figure is taken from the schedules in this dashboard; inputs the schedules do not hold are marked [TBD / Insert].</p></div></div>
   <div class="rpbox"><div class="rpf"><label>Period<select data-rp="n"><option value="1" ${D.N == 1 ? 'selected' : ''}>1 month</option><option value="3" ${D.N == 3 ? 'selected' : ''}>3 months</option></select></label>
@@ -1278,7 +1282,10 @@ function reportView(){
   <label>Presented by<input data-rp="by" value="${esc(M.by)}" placeholder="Name, position"></label>
   <label>Date<input data-rp="date" value="${esc(M.date || today.toLocaleDateString('en-GB', {day: '2-digit', month: 'long', year: 'numeric'}))}"></label></div>
   <div class="rpch"><div class="rpc2"><h3>Full Detail Report</h3><p>Executive deck in six sections plus an appendix: Executive Summary, Scorecard with data checks, Project Status, Critical Overdue Risks and Triage, Workload and Capacity, Recovery Plan and Decisions Needed. Staff tables are in the Appendix.</p><button type="button" class="btn" data-rp-go="full">Generate Full Detail Report</button></div>
-  <div class="rpc2 alt"><h3>Short Summary Report</h3><p>Five slides for a quick read: cover, executive summary, status by project, critical overdue risks, and data checks with decisions needed.</p><button type="button" class="btn" data-rp-go="short">Generate Short Summary</button></div></div>
+  <div class="rpc2 alt"><h3>Custom Report</h3><p>Tick the slides you want. Start from a preset, then adjust.</p>
+  <div class="rpk-b"><button type="button" class="btn" data-rps-p="all">Select all</button><button type="button" class="btn" data-rps-p="sum">Summary (5)</button><button type="button" class="btn" data-rps-p="none">Clear</button></div>
+  <div class="rpk">${RPLIST.map(g => `<div class="rpg"><b>${g[0]}</b>${g[1].map(x => `<label><input type="checkbox" data-rps="${x[0]}" ${SEL.includes(x[0]) ? 'checked' : ''}> ${x[1]}</label>`).join('')}</div>`).join('')}</div>
+  <button type="button" class="btn" data-rp-go="custom">Generate Custom Report</button> <span class="rpn" id="rpn">${SEL.length} slide types selected</span></div></div>
   <p class="sub" style="margin-top:12px">${esc(D.months.map(mlab).join(' – '))} · ${D.W} drawings from ${D.ok.length} projects · ${STAFF.length} staff</p></div>
   <div class="ocard" style="margin-top:18px"><h2 class="olab">What the Full Detail Report contains</h2><table class="rpt"><tbody>
   <tr><td>Cover · Executive summary</td><td>Scope, progress vs plan, drawings issued, on-time rate, overdue items, biggest gaps, data caution, decisions</td></tr>
@@ -1290,7 +1297,7 @@ function reportView(){
   <tr><td>Appendix</td><td>Team composition pies, all staff of each project, key achievements, definitions and open inputs</td></tr></tbody></table></div>`;
 }
 const escG = esc, fixTy = v => String(v == null ? '' : v).replace(/Arragement/gi, m => m[0] == 'A' ? 'Arrangement' : 'arrangement').replace(/\bAs[\s-]*Stake(d)?\s+Drawing/gi, 'As-Staked Drawing');
-function rpSlides(D, mode){
+function rpSlides(D, mode, sel){
   const esc = v => escG(fixTy(v)), uq = L => L.filter((r, i) => L.findIndex(x => x.t.n == r.t.n && x.proj === r.proj) == i);
   const M = D.M, co = M.company, by = M.by, dt = M.date || today.toLocaleDateString('en-GB', {day: '2-digit', month: 'long', year: 'numeric'});
   const per = D.months.length == 1 ? mlab(D.months[0]) : mlab(D.months[0]) + ' – ' + mlab(D.months[D.months.length - 1]), pc = v => Math.round(v*100) + '%', TBD = '<span class="tbd">[TBD / Insert]</span>', fx = v => v == null || v === '' ? TBD : esc(v);
@@ -1301,7 +1308,7 @@ function rpSlides(D, mode){
   const cats = D.ok.map(p => ({p, c: catOf(p.c.tot.a, p.c.tot.pl), g: (p.c.tot.a - p.c.tot.pl)*100})), worst = [...cats].sort((a, b) => a.g - b.g)[0], nLate = cats.filter(x => x.c == 'Late').length, nRisk = cats.filter(x => x.c == 'At Risk').length;
   const upc = D.leaves.filter(r => r.a < 1 && r.f >= today).sort((a, b) => a.f - b.f)[0] || D.overdue[0];
   const P = {}, put = (k, h) => { (P[k] = P[k] || []).push(h); };
-  put('cover', sl('', `<div class="rti"><p class="reyebrow">For the Top Management Team · ${mode == 'short' ? 'Summary' : 'Full detail'}</p><h1>Technical Department<br>progress ${mode == 'short' ? 'summary' : 'report'}</h1><div class="rtg"><span>Company</span><b>${fx(co)}</b><span>Period</span><b>${esc(per)}</b><span>Scope</span><b>${D.ok.length} projects · ${D.W} drawings · ${STAFF.length} staff</b><span>Presented by</span><b>${fx(by)}</b><span>Date</span><b>${esc(dt)}</b></div></div>`, 'cover'));
+  put('cover', sl('', `<div class="rti"><p class="reyebrow">For the Top Management Team · ${mode == 'short' ? 'Summary' : mode == 'custom' ? 'Selected sections' : 'Full detail'}</p><h1>Technical Department<br>progress ${mode == 'short' ? 'summary' : 'report'}</h1><div class="rtg"><span>Company</span><b>${fx(co)}</b><span>Period</span><b>${esc(per)}</b><span>Scope</span><b>${D.ok.length} projects · ${D.W} drawings · ${STAFF.length} staff</b><span>Presented by</span><b>${fx(by)}</b><span>Date</span><b>${esc(dt)}</b></div></div>`, 'cover'));
   /* scorecard */
   const mc = D.months.map(mlab), row = (name, vals, st) => `<tr><td>${name}</td>${vals.map(v => `<td>${v === '' || v == null ? DASH : v}</td>`).join('')}<td>${st}</td></tr>`, tag = (ok, t1, t2) => `<i class="${ok ? 'ok' : 'bad'}">${ok ? t1 : t2}</i>`;
   const done = D.leaves.filter(r => r.a >= 1).length;
@@ -1458,7 +1465,9 @@ function rpSlides(D, mode){
 
   /* assemble */
   const g = k => P[k] || [], sec = (name, arr) => arr.flat().map(h => h.replace('@@S@@', ' · ' + name));
-  const fin = mode == 'short' ? [...g('cover'), ...g('exec'), ...g('proj'), ...g('over'), ...g('close')]
+  const gs = ks => ks.filter(k => !sel || sel.includes(k)).map(g);
+  const fin = mode == 'custom' ? [...gs(['cover']).flat(), ...gs(['exec']).flat(), ...sec('Scorecard', gs(['score', 'flags', 'out'])), ...sec('Project status', gs(['proj', 'chg'])), ...sec('Critical overdue risks &amp; triage', gs(['over', 'tri'])), ...sec('Workload &amp; capacity', gs(['work', 'org'])), ...sec('Recovery plan &amp; decisions', gs(['plan', 'rec', 'dec'])), ...sec('Appendix', gs(['apx', 'comp', 'staff', 'ach', 'notes'])), ...gs(['close']).flat()]
+    : mode == 'short' ? [...g('cover'), ...g('exec'), ...g('proj'), ...g('over'), ...g('close')]
     : [...g('cover'), ...g('exec'), ...sec('Scorecard', [g('score'), g('flags'), g('out')]), ...sec('Project status', [g('proj'), g('chg')]), ...sec('Critical overdue risks &amp; triage', [g('over'), g('tri')]), ...sec('Workload &amp; capacity', [g('work'), g('org')]), ...sec('Recovery plan &amp; decisions', [g('plan'), g('rec'), g('dec')]), ...sec('Appendix', [g('apx'), g('comp'), g('staff'), g('ach'), g('notes')])];
   return fin.map((h, i) => h.replace('@@S@@', '').replace('@@N@@', i + 1));
 }
@@ -1484,7 +1493,7 @@ const RPCSS = `#rpt{position:fixed;inset:0;z-index:9999;background:#222a33;displ
 .sl .rtb.sm{font-size:15px}.sl .rtb.sm td{padding:9px 8px;white-space:normal}.sl .rtb.sm th{padding:8px}.sl .rbr{display:block;height:14px;background:#1f5f8b;border-radius:2px;min-width:3px}
 .sl .rfl{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;background:#e7e9e6;border-radius:6px;padding:10px 16px;margin-bottom:8px;border-left:5px solid #b5532b}.sl .rfl.ok{border-left-color:#2f8f6b}.sl .rfl .ltr{font-size:30px;font-weight:700;color:#b5532b;line-height:1.1}.sl .rfl h3{margin:0 0 3px;font-size:18px}.sl .rfl p{margin:0 0 2px;font-size:15px;line-height:1.4}
 .sl .rdl,.sl .rdn{margin:0;padding-left:22px;font-size:16px;line-height:1.45}.sl .rdl li,.sl .rdn li{margin-bottom:9px}.sl .rdl span{color:#555;font-size:14.5px}
-.rpch{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.rpc2{border:1px solid var(--rule);border-radius:14px;padding:18px;display:grid;gap:8px;align-content:start}.rpc2 h3{margin:0;font-size:17px}.rpc2 p{margin:0;font-size:13.5px;color:var(--mute);line-height:1.5}.rpc2 .btn{justify-self:start;margin-top:6px;background:#168a5a;color:#fff;border-color:#168a5a}.rpc2.alt .btn{background:#1f5f8b;border-color:#1f5f8b}
+.rpch{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.rpc2{border:1px solid var(--rule);border-radius:14px;padding:18px;display:grid;gap:8px;align-content:start}.rpc2 h3{margin:0;font-size:17px}.rpc2 p{margin:0;font-size:13.5px;color:var(--mute);line-height:1.5}.rpc2 .btn{justify-self:start;margin-top:6px;background:#168a5a;color:#fff;border-color:#168a5a}.rpc2.alt .btn{background:#1f5f8b;border-color:#1f5f8b}.rpc2 .rpk-b{display:flex;gap:8px;flex-wrap:wrap}.rpc2 .rpk-b .btn{margin:0;background:var(--panel);color:var(--ink);border-color:var(--rule);padding:5px 12px;font-size:12.5px}.rpk{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.rpg{display:grid;gap:3px;align-content:start}.rpg b{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}.rpg label{display:flex;gap:7px;align-items:flex-start;font-size:13.5px;line-height:1.35;cursor:pointer}.rpg input{margin-top:2px}.rpn{font-size:12.5px;color:var(--mute);margin-left:8px}
 .sl .rempty{font-size:21px;color:#6b7580;max-width:760px;line-height:1.6}
 @media print{body.rp>*:not(#rpt){display:none!important}#rpt{position:static!important;display:block!important;background:none!important}#rpt .rb{display:none!important}#rpt .rs{display:block!important;overflow:visible!important}#rpt .rw{transform:none!important;width:auto!important;height:auto!important}.sl{display:block!important;break-after:page;page-break-after:always}@page{size:1280px 720px;margin:0}}
 .rpbox{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:20px;margin-top:14px}.rpf{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.rpf label{display:grid;gap:5px;font-size:12.5px;font-weight:700;color:var(--mute)}.rpf input,.rpf select{min-height:40px;border:1px solid var(--rule);border-radius:9px;padding:0 10px;font:inherit;background:var(--panel);color:var(--ink)}.rpa{display:flex;gap:16px;align-items:center;margin-top:16px;flex-wrap:wrap}
@@ -1494,17 +1503,18 @@ function rpFit(){ const w = document.querySelector('#rpt .rw'); if (!w) return; 
 function rpShow(i){ RPI = Math.max(0, Math.min(RPS.length - 1, i)); document.querySelectorAll('#rpt .sl').forEach((s, j) => s.classList.toggle('cur', j == RPI)); const c = document.querySelector('#rpt .cnt'); if (c) c.textContent = (RPI + 1) + ' / ' + RPS.length; }
 let RPMODE = 'full';
 function rpOpen(mode){
-  const D = rpData(); if (!D.W) return alert('No schedule data loaded yet.'); RPMODE = mode == 'short' ? 'short' : 'full'; RPS = rpSlides(D, RPMODE); rpStyle();
+  const D = rpData(); if (!D.W) return alert('No schedule data loaded yet.'); RPMODE = mode == 'short' ? 'short' : mode == 'custom' ? 'custom' : 'full'; let sel = null; if (RPMODE == 'custom') { sel = rpSel(); if (!sel.length) return alert('Tick at least one slide.'); } RPS = rpSlides(D, RPMODE, sel); if (!RPS.length) return alert('The selected slides have no content for this data.'); rpStyle();
   let el = document.getElementById('rpt'); if (!el) { el = document.createElement('div'); el.id = 'rpt'; document.body.appendChild(el); }
   el.innerHTML = `<div class="rb"><button data-rp-x="prev">‹ Prev</button><span class="cnt"></span><button data-rp-x="next">Next ›</button><button class="go" data-rp-x="pdf">Save as PDF</button><button data-rp-x="close">Close (Esc)</button></div><div class="rs"><div class="rw">${RPS.join('')}</div></div>`;
   el.classList.add('on'); document.body.classList.add('rp'); rpShow(0); rpFit();
 }
 const rpClose = () => { const el = document.getElementById('rpt'); if (el) el.classList.remove('on'); document.body.classList.remove('rp'); };
 document.addEventListener('click', e => { const t = e.target; const go = t.closest('[data-rp-go]'); if (go) return rpOpen(go.dataset.rpGo);
-  const x = t.closest('[data-rp-x]'); if (!x) return; const a = x.dataset.rpX; if (a == 'prev') rpShow(RPI - 1); else if (a == 'next') rpShow(RPI + 1); else if (a == 'close') rpClose(); else if (a == 'pdf') { document.title = RPMODE == 'short' ? 'Technical_Department_Progress_Summary' : 'Technical_Department_Progress_Report'; window.print(); } });
+  const pr = t.closest('[data-rps-p]'); if (pr) { const v = pr.dataset.rpsP, a = v == 'all' ? RPALL : v == 'sum' ? RPSUM : []; rpSelSave(a); document.querySelectorAll('[data-rps]').forEach(c => c.checked = a.includes(c.dataset.rps)); const n = document.getElementById('rpn'); if (n) n.textContent = a.length + ' slide types selected'; return; }
+  const x = t.closest('[data-rp-x]'); if (!x) return; const a = x.dataset.rpX; if (a == 'prev') rpShow(RPI - 1); else if (a == 'next') rpShow(RPI + 1); else if (a == 'close') rpClose(); else if (a == 'pdf') { document.title = RPMODE == 'short' ? 'Technical_Department_Progress_Summary' : RPMODE == 'custom' ? 'Technical_Department_Progress_Custom_Report' : 'Technical_Department_Progress_Report'; window.print(); } });
 document.addEventListener('keydown', e => { const el = document.getElementById('rpt'); if (!el || !el.classList.contains('on')) return; if (e.key == 'Escape') rpClose(); else if (/Arrow(Right|Down)|PageDown| /.test(e.key)) { rpShow(RPI + 1); e.preventDefault(); } else if (/Arrow(Left|Up)|PageUp/.test(e.key)) rpShow(RPI - 1); });
 addEventListener('resize', rpFit);
-document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.rp; if (!k) return; const M = RPM(); M[k] = k == 'n' ? +e.target.value : e.target.value; try { localStorage.setItem('rpt_meta', JSON.stringify(M)); } catch(x) {} if (k == 'n' || k == 'end') render(); });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.rps) { const a = RPALL.filter(k => { const c = document.querySelector('[data-rps="' + k + '"]'); return c && c.checked; }); rpSelSave(a); const n = document.getElementById('rpn'); if (n) n.textContent = a.length + ' slide types selected'; return; } const k = e.target.dataset && e.target.dataset.rp; if (!k) return; const M = RPM(); M[k] = k == 'n' ? +e.target.value : e.target.value; try { localStorage.setItem('rpt_meta', JSON.stringify(M)); } catch(x) {} if (k == 'n' || k == 'end') render(); });
 
 CFG = readCfg();
 render();
