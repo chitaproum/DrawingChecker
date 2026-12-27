@@ -266,6 +266,7 @@ aside h3{display:flex;align-items:center;justify-content:space-between}.pinb{bor
 @media print{.pm-tool{display:none}.pm-sub{display:block!important}.pm-ub{display:block!important}.pm-k{grid-template-columns:repeat(5,1fr);gap:6px}.pm-kc{padding:8px;box-shadow:none}.pm-kv strong{font-size:20px}.pm-card,.pm-two>.card,.pm-un{break-inside:avoid;box-shadow:none}.pm-two{grid-template-columns:1fr 1fr}.pm-ph,.pm-dr{padding:6px 10px;gap:10px}}
 .sbase{margin:14px 6px 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700}
 .tm-h{margin:18px 2px 10px;font-size:16px;display:flex;gap:8px;align-items:baseline}.tm-h small{color:var(--mute);font-size:13px}
+.tm-r2{margin-top:8px}.tm-o{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px}.tm-o li{padding:6px 0;border-top:1px dashed var(--rule)}.tm-o small{display:block;color:var(--mute);margin-top:2px}.tm-lt{color:#b3262c;font-weight:700;font-size:11.5px}.tm-dn{color:#117a3b;font-weight:700;font-size:11.5px}
 .tm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.tm-c{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:14px;box-shadow:var(--sh)}.tm-c.idle{opacity:.72}
 .tm-t{display:flex;gap:10px;align-items:center;margin-bottom:8px}.tm-t>span:nth-child(2){flex:1;min-width:0}.tm-t b{display:block;font-size:14px}.tm-t small{display:block;color:var(--mute);font-size:12px}.tm-av{width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
 .pm-r input[type=search],.pm-r select{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
@@ -450,7 +451,7 @@ async function readConfig(){
   return out;
 }
 // Staff list (tab "Technical Team": Name, Position, Division, Base): used to fill in a draftsman's division and base
-let STAFF = [], KDIV = new Set();
+let STAFF = [], KDIV = new Set(), STT = [];
 // Starting Date cell -> Date (Google 'Date(y,m,d)' value, a real Date, or text such as 22-Feb-2016)
 function stDate(c){
   if (c == null || c.v == null || c.v === '') return null;
@@ -463,25 +464,42 @@ function stDate(c){
 const fmtSD = d => d ? d.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}).replace(/ /g, '-') : '';
 function tenure(d){ if (!d) return ''; const m = Math.floor((new Date() - d) / 2629800000); if (m < 0) return 'starts later'; return m < 12 ? m + ' mo' : (m / 12).toFixed(m % 12 ? 1 : 0) + ' yr'; }
 async function loadStaff(){
-  STAFF = []; if (!CFG.sheet) return;
+  STAFF = []; STT = []; if (!CFG.sheet) return;
   try {
     let t; try { t = await gviz(sheetId(CFG.sheet), 'Technical Team', 'A1:M200'); }
     catch(e) { if (!signedIn()) return; t = await apiRead({sheet: CFG.sheet, tab: 'Technical Team'}, 'A1:M200', 10, []); }
     const rows = t.rows || [], H = ((rows[0] && rows[0].c) || []).map(c => cellText(c)), ix = rx => H.findIndex(h => rx.test(h));
-    const n = ix(/^name/i), dv = ix(/^division/i), bs = ix(/^base/i), ps = ix(/^position/i), rp = ix(/^(report|manager|supervisor|line)/i), sd = ix(/^start/i); if (n < 0) return;
-    STAFF = rows.slice(1).map(r => { const c = r.c || []; return {id: '', name: cellText(c[n]), div: dv < 0 ? '' : cellText(c[dv]), base: bs < 0 ? '' : cellText(c[bs]), pos: ps < 0 ? '' : cellText(c[ps]), rt: rp < 0 ? '' : cellText(c[rp]), start: sd < 0 ? null : stDate(c[sd])}; }).filter(x => x.name);
+    const n = ix(/^name/i), dv = ix(/^division/i), bs = ix(/^base/i), ps = ix(/^position/i), rp = ix(/^(report|manager|supervisor|line)/i), sd = ix(/^start/i), sn = ix(/^short/i); if (n < 0) return;
+    STAFF = rows.slice(1).map(r => { const c = r.c || []; return {id: '', name: cellText(c[n]), div: dv < 0 ? '' : cellText(c[dv]), base: bs < 0 ? '' : cellText(c[bs]), pos: ps < 0 ? '' : cellText(c[ps]), rt: rp < 0 ? '' : cellText(c[rp]), start: sd < 0 ? null : stDate(c[sd]), sn: sn < 0 ? '' : cellText(c[sn])}; }).filter(x => x.name);
   } catch(e) { STAFF = []; }
+  await loadStaffTasks();
+}
+// Tab "Staff Tasks" (header in row 5): work that is not a drawing row. Name must match the Technical Team tab.
+async function loadStaffTasks(){
+  STT = [];
+  try {
+    let t; try { t = await gviz(sheetId(CFG.sheet), 'Staff Tasks', 'A5:K505'); }
+    catch(e) { if (!signedIn()) return; t = await apiRead({sheet: CFG.sheet, tab: 'Staff Tasks'}, 'A5:K505', 11, [5, 6]); }
+    const rows = t.rows || [], H = ((rows[0] && rows[0].c) || []).map(c => cellText(c)), ix = rx => H.findIndex(h => rx.test(h));
+    const I = {n: ix(/^name/i), p: ix(/^project/i), t: ix(/^task/i), ty: ix(/^type/i), ro: ix(/^role/i), s: ix(/^plan\s*start/i), f: ix(/^plan\s*finish/i), a: ix(/^actual/i), st: ix(/^status/i), rm: ix(/^remark/i)}; if (I.n < 0 || I.t < 0) return;
+    const td = new Date(); td.setHours(0, 0, 0, 0);
+    STT = rows.slice(1).map(r => { const c = r.c || [], g = i => i < 0 ? null : c[i], nm = cellText(g(I.n)); if (!nm || /^\(example\)/i.test(nm)) return null;
+      const av = g(I.a) && typeof g(I.a).v === 'number' ? g(I.a).v : null, a = av == null ? 0 : Math.max(0, Math.min(1, av > 1 ? av/100 : av)), st = cellText(g(I.st)), f = cellDate(g(I.f));
+      const timing = /done|complete/i.test(st) || a >= 1 ? 'Done' : /hold/i.test(st) ? 'On hold' : f && f < td ? 'Late' : 'On time';
+      return {name: nm, who: staffOf(nm), project: cellText(g(I.p)), task: cellText(g(I.t)), type: cellText(g(I.ty)), role: cellText(g(I.ro)), s: cellDate(g(I.s)), f, a, status: st, timing, rm: cellText(g(I.rm))}; }).filter(x => x && x.task);
+  } catch(e) { STT = []; }
 }
 function staffOf(t){
   t = String(t || '').trim().toLowerCase(); if (!t || !STAFF.length) return null;
   const e = STAFF.find(x => x.name.toLowerCase() == t); if (e) return e;
   if (t.length < 3) return null;
-  const m = STAFF.filter(x => x.name.toLowerCase().split(/\s+/).includes(t)); return m.length == 1 ? m[0] : null;
+  const m = STAFF.filter(x => x.name.toLowerCase().split(/\s+/).includes(t)); if (m.length == 1) return m[0];
+  const q = STAFF.filter(x => (x.sn || '').toLowerCase() == t); return q.length == 1 ? q[0] : null;   // or the Short name column
 }
 // Column map from the header row (row 12). Works with the old layout (Code, Work item, Draftsman, Start, Finish, Actual %)
 // and the new one (Code, Design step, Division, Actual Start, Actual Finish, Actual %, Plan Start, Plan Finish, Plan %, Remark).
-const COLRX = {c: /^code\b/i, n: /design step|work item|description|task|drawing/i, who: /^(draftsman|draftman|designer)/i, dv: /^(division|discipline|team)/i, bs: /^(base|site|location)$/i,
-  as: /actual\s*start/i, af: /actual\s*finish/i, a: /^actual\s*(%|progress)?$/i, ps: /^(plan(ned)?\s*)?start$/i, pf: /^(plan(ned)?\s*)?finish$/i, pp: /plan(ned)?\s*(%|progress)/i, rm: /remark|comment|note/i};
+const COLRX = {c: /^code\b/i, n: /design step|work item|description|task|drawing/i, who: /^(draftsman|draftman|designer(?!\s*\/?\s*engineer))/i, dv: /^(division|discipline|team)/i, bs: /^(base|site|location)$/i,
+  as: /actual\s*start/i, af: /actual\s*finish/i, a: /^actual\s*(%|progress)?$/i, ps: /^(plan(ned)?\s*)?start$/i, pf: /^(plan(ned)?\s*)?finish$/i, pp: /plan(ned)?\s*(%|progress)/i, rm: /remark|comment|note/i, des: /^(designer|design engineer|engineer)\b/i, chk: /^check/i};
 function colMap(hdr){
   const m = {}, used = new Set();
   for (const k of Object.keys(COLRX)) { const i = hdr.findIndex((h, j) => !used.has(j) && COLRX[k].test(String(h).trim())); if (i >= 0) { m[k] = i; used.add(i); } }
@@ -515,7 +533,7 @@ async function loadDivision(src){
     const sp2 = staffOf(who), bs = M.bs != null ? cellText(g(M.bs)) : '';
     dv = dv || (sp2 && sp2.div) || src.division || ''; const bsE = bs || (sp2 && sp2.base) || src.base || '';
     const t = {c: code, n: cellText(g(M.n)), who, dv, bs: bsE, s: cellDate(g(M.ps)), f: cellDate(g(M.pf)), as: cellDate(g(M.as)), af: cellDate(g(M.af)),
-      a: frac(num(g(M.a))), pp: frac(num(g(M.pp))), rm: cellText(g(M.rm))};
+      a: frac(num(g(M.a))), pp: frac(num(g(M.pp))), rm: cellText(g(M.rm)), des: cellText(g(M.des)), chk: cellText(g(M.chk))};
     if (t.s && !t.f) t.f = t.s; if (t.f && !t.s) t.s = t.f;
     tasks.push(t);
   }
@@ -945,23 +963,36 @@ function teamData(){
     if (!m.has(k)) m.set(k, {leaves: [], projects: new Set()});
     const e = m.get(k); e.leaves.push(r); e.projects.add(p.name);
   }
-  return {by, un};
+  const ex = new Map(), get = sp => { if (!ex.has(sp)) ex.set(sp, {des: [], chk: [], oth: []}); return ex.get(sp); };
+  const names = v => String(v || '').split(/[,;\/&+]|\band\b/i).map(x => x.trim()).filter(Boolean);
+  for (const p of ok) for (const r of p.c.leaves) for (const k of ['des', 'chk']) for (const w of names(r.t[k])) { const sp = staffOf(w); if (sp) get(sp)[k].push({r, p}); }
+  for (const x of STT) if (x.who) get(x.who).oth.push(x);
+  return {by, un, ex};
 }
 const initials = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+const pj = L => [...new Set(L.map(y => y.p.name))].map(esc).join(', ');
+function teamRoles(e, x){
+  const chip = (t, n, c) => n ? `<span class="pm-dc" style="background:${c[0]};color:${c[1]}">${t} ${n}</span>` : '';
+  const chips = chip('Draftsman', e ? e.leaves.length : 0, ['#eef1f6', '#4a5670']) + chip('Designer', x.des.length, ['#e8f0fe', '#1f4fa8']) + chip('Checker', x.chk.length, ['#f3e9fb', '#6b2fa0']) + chip('Other tasks', x.oth.length, ['#fff4d6', '#8a5a00']);
+  const lines = [x.des.length ? `Designer on ${pj(x.des)}` : '', x.chk.length ? `Checker on ${pj(x.chk)}` : ''].filter(Boolean).map(t => `<p class="pm-note" style="margin-top:6px">${t}</p>`).join('');
+  const ord = x.oth.slice().sort((a, b) => (b.timing == 'Late') - (a.timing == 'Late') || (a.f || 8e15) - (b.f || 8e15)), top = ord.slice(0, 3);
+  const li = top.map(t => `<li><b>${esc(t.task)}</b> ${t.timing == 'Late' ? '<span class="tm-lt">Late</span>' : t.timing == 'Done' ? '<span class="tm-dn">Done</span>' : ''}<small>${[t.project, t.type, t.role, Math.round(t.a*100) + '%', t.f ? 'due ' + fmtSD(t.f) : ''].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('');
+  return `<div class="pm-chips tm-r2">${chips}</div>${lines}${li ? `<ul class="tm-o">${li}</ul>${ord.length > 3 ? `<p class="pm-note">+${ord.length - 3} more other tasks</p>` : ''}` : ''}`;
+}
 function teamInner(){
-  const {by, un} = teamData(), all = STAFF.filter(s => (TM.div == 'ALL' || s.div == TM.div) && (TM.base == 'ALL' || s.base == TM.base) && (!TM.q || (s.name + ' ' + s.pos).toLowerCase().includes(TM.q.toLowerCase())));
+  const {by, un, ex} = teamData(), all = STAFF.filter(s => (TM.div == 'ALL' || s.div == TM.div) && (TM.base == 'ALL' || s.base == TM.base) && (!TM.q || (s.name + ' ' + s.pos).toLowerCase().includes(TM.q.toLowerCase())));
   const divs = [...new Set(STAFF.map(s => s.div).filter(Boolean))], bases = [...new Set(STAFF.map(s => s.base).filter(Boolean))];
-  const act = STAFF.filter(s => by.has(s)), lateN = [...by.values()].reduce((x, e) => x + e.leaves.filter(r => r.st == 'Late').length, 0);
+  const act = STAFF.filter(s => by.has(s) || ex.has(s)), sttN = STT.filter(x => x.who), sttLate = sttN.filter(x => x.timing == 'Late').length, lateN = [...by.values()].reduce((x, e) => x + e.leaves.filter(r => r.st == 'Late').length, 0);
   const kc = (t, v, s) => `<div class="pm-kc"><div class="pm-kt"><span>${t}</span></div><div class="pm-kv"><strong>${v}</strong><span>${s}</span></div></div>`;
-  const kpi = `<section class="pm-k">${kc('Technical Team', STAFF.length, 'staff in the list')}${kc('Divisions', divs.length, divs.slice(0, 4).map(esc).join(' · '))}${kc('Bases', bases.length, bases.slice(0, 4).map(esc).join(' · '))}${kc('With tasks', act.length, 'staff named in a schedule')}${kc('Late tasks', lateN, 'assigned to listed staff')}</section>`;
+  const kpi = `<section class="pm-k">${kc('Technical Team', STAFF.length, 'staff in the list')}${kc('Divisions', divs.length, divs.slice(0, 4).map(esc).join(' · '))}${kc('Bases', bases.length, bases.slice(0, 4).map(esc).join(' · '))}${kc('With tasks', act.length, 'staff named in a schedule')}${kc('Late tasks', lateN, 'assigned to listed staff')}${STT.length ? kc('Other tasks', sttN.length, sttLate + ' late · from Staff Tasks') : ''}</section>`;
   const tool = `<section class="pm-tool"><div class="pm-tabs">${['ALL', ...divs].map(d => `<button type="button" data-tact="div:${esc(d)}" class="${TM.div == d ? 'on' : ''}">${d == 'ALL' ? 'All Divisions' : esc(d)}</button>`).join('')}</div>
     <div class="pm-r"><span class="pm-sl">Base:</span><select id="tmBase" aria-label="Base"><option value="ALL">All bases</option>${bases.map(b => `<option${TM.base == b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select><input id="tmQ" type="search" placeholder="Search name or position" value="${esc(TM.q)}" aria-label="Search staff"></div></section>`;
   const secs = (TM.div == 'ALL' ? divs : [TM.div]).map(dv => {
     const l = all.filter(s => s.div == dv); if (!l.length) return '';
-    return `<h2 class="tm-h">${esc(dv)} <small>${l.length}</small></h2><div class="tm-g">${l.map(s => { const e = by.get(s), o = e ? roll(e.leaves) : null, c = o ? catOf(o.a, o.pl) : null, late = e ? e.leaves.filter(r => r.st == 'Late').length : 0;
-      return `<div class="tm-c${e ? '' : ' idle'}"><div class="tm-t"><span class="tm-av">${esc(initials(s.name))}</span><span><b>${esc(s.name)}</b><small>${esc(s.pos)}</small></span>${c ? pmBadge(c) : ''}</div>
+    return `<h2 class="tm-h">${esc(dv)} <small>${l.length}</small></h2><div class="tm-g">${l.map(s => { const e = by.get(s), x = ex.get(s), o = e ? roll(e.leaves) : null, c = o ? catOf(o.a, o.pl) : null, late = e ? e.leaves.filter(r => r.st == 'Late').length : 0;
+      return `<div class="tm-c${e || x ? '' : ' idle'}"><div class="tm-t"><span class="tm-av">${esc(initials(s.name))}</span><span><b>${esc(s.name)}</b><small>${esc(s.pos)}</small></span>${c ? pmBadge(c) : ''}</div>
        <div class="pm-chips"><span class="pm-dc" style="background:#eef1f6;color:#4a5670">${esc(s.base || '—')}</span>${s.start ? `<span class="pm-dc" style="background:#eaf4ee;color:#2a6a45" title="Resource starting date">Starting ${fmtSD(s.start)} · ${tenure(s.start)}</span>` : ''}</div>
-       ${e ? `<div class="pm-pl" style="margin-top:10px"><span>Actual <b>${pct(o.a)}</b></span><span>Planned <b>${pct(o.pl)}</b></span></div>${pmBar(o.a, o.pl, CAT[c][2], 8)}<p class="pm-note" style="margin-top:8px">${e.leaves.length} tasks · ${late} late · ${[...e.projects].map(esc).join(', ')}</p>` : '<p class="pm-note" style="margin-top:10px">No tasks assigned in the schedules</p>'}</div>`; }).join('')}</div>`;
+       ${e ? `<div class="pm-pl" style="margin-top:10px"><span>Actual <b>${pct(o.a)}</b></span><span>Planned <b>${pct(o.pl)}</b></span></div>${pmBar(o.a, o.pl, CAT[c][2], 8)}<p class="pm-note" style="margin-top:8px">${e.leaves.length} tasks · ${late} late · ${[...e.projects].map(esc).join(', ')}</p>` : x ? '' : '<p class="pm-note" style="margin-top:10px">No tasks assigned in the schedules</p>'}${x ? teamRoles(e, x) : ''}</div>`; }).join('')}</div>`;
   }).join('') || '<div class="card" style="text-align:center"><b>No staff match the filter.</b></div>';
   const unl = [...un].sort((a, b) => b[1].leaves.length - a[1].leaves.length);
   const other = unl.length ? `<div class="card" style="margin-top:16px"><h2>Draftsmen not in the Technical Team list</h2><p class="sub">Names used in the schedules that do not match a staff member. Add them to the “Technical Team” tab (or use the full name in the schedule) to include them above.</p><div class="pm-chips">${unl.map(([n, e]) => `<span class="pm-dc" style="background:#f4f1ea;color:#6a5a2a;padding:4px 10px">${esc(n)} · ${e.leaves.length}</span>`).join('')}</div></div>` : '';
@@ -970,7 +1001,7 @@ function teamInner(){
 function teamView(){
   CUR = {name: 'technical-team', leaves: []};
   if (!STAFF.length) return `<div class="tr"><div><h1>Technical Team</h1><p class="sub">Add a tab called “Technical Team” to the Projects Google Sheet with the columns Name, Position, Division and Base. It is read from the same sheet as the Projects tab.</p></div></div>${stamp()}`;
-  return `<div class="tr"><div><h1>Technical Team</h1><p class="sub">${STAFF.length} staff · progress of the tasks each person is named on (Draftsman column)</p></div><div class="tacts"><button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button></div></div><div id="tm">${teamInner()}</div>${stamp()}`;
+  return `<div class="tr"><div><h1>Technical Team</h1><p class="sub">${STAFF.length} staff · progress of the tasks each person is named on (Draftsman column), plus Designer, Checker and Staff Tasks roles</p></div><div class="tacts"><button type="button" class="btn" id="pdf" title="Save this page as a PDF">${IC.pdf} Export PDF</button></div></div><div id="tm">${teamInner()}</div>${stamp()}`;
 }
 
 // ---------- Organization chart: built live from the "Technical Team" tab (Name, Position, Division, Base, optional "Reports to") and the draftsmen named in the schedules
