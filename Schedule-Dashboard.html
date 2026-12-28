@@ -402,10 +402,22 @@ function gAuth(){ return gsi().then(() => new Promise((ok, no) => {
     callback: r => { if (r.error) return no(new Error('Google sign-in failed: ' + r.error)); gTok = r.access_token; gExp = Date.now() + (+r.expires_in || 3000)*1000; try { sessionStorage.setItem('sch_gtok', JSON.stringify({t: gTok, e: gExp})); } catch(e) {} ok(gTok); },
     error_callback: e => no(new Error('Google sign-in was closed or blocked. Allow pop-ups for this site and try again.'))}).requestAccessToken({prompt: ''});
 })); }
+const apiLog = [];
+async function apiSlot(){   // at most 40 requests in any rolling 60 seconds
+  for (;;) { const now = Date.now(); while (apiLog.length && now - apiLog[0] > 60000) apiLog.shift();
+    if (apiLog.length < 40) { apiLog.push(now); return; }
+    await new Promise(ok => setTimeout(ok, apiLog[0] + 60000 - now + 50)); }
+}
 async function sheetsApi(id, tab, range, render){
   if (!signedIn()) { needSign = true; throw new Error('Restricted sheet: click “Sign in with Google” (use an account the sheet is shared with).'); }
   const u = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${encodeURIComponent("'" + tab.replace(/'/g, "''") + "'!" + range)}?valueRenderOption=${render}&dateTimeRenderOption=SERIAL_NUMBER`;
-  const r = await fetch(u, {headers: {Authorization: 'Bearer ' + gTok}});
+  let r;
+  for (let k = 0; k < 5; k++) {   // Google allows 60 read requests per minute per user: stay under it, and wait and retry on 429
+    await apiSlot();
+    r = await fetch(u, {headers: {Authorization: 'Bearer ' + gTok}});
+    if (r.status != 429) break;
+    await new Promise(ok => setTimeout(ok, 15000 + k*5000));
+  }
   if (r.status == 401) { gTok = null; try { sessionStorage.removeItem('sch_gtok'); } catch(e) {} needSign = true; throw new Error('Google session expired: click “Sign in with Google”.'); }
   if (r.status == 403 || r.status == 404) { needSign = true; throw new Error('No access to this sheet or tab “' + tab + '”. Sign in with an account it is shared with, and check the Sheets API is enabled.'); }
   if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch(e) {}
