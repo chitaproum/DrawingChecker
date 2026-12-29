@@ -1044,7 +1044,7 @@ function orgTree(){
 }
 const siteKey = t => String(t || '').toLowerCase().replace(/\bsite\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // finished here (100%) and the staff list now says another base → "Transferred to <base>"
-function xfer(p, s, o){ return s && s.base && p.base && o.a >= 1 && siteKey(s.base) && siteKey(p.base) && siteKey(s.base) != siteKey(p.base) ? 'Transferred to ' + s.base : ''; }
+function xfer(p, s, o){ if (s && p.base && /technical\s*dept/i.test(s.base) && !/technical\s*dept/i.test(p.base)) return 'Support from HQ'; return s && s.base && p.base && o.a >= 1 && siteKey(s.base) && siteKey(p.base) && siteKey(s.base) != siteKey(p.base) ? 'Transferred to ' + s.base : ''; }
 function orgProject(p){
   const per = new Map();
   for (const r of p.c.leaves) { const w = (r.t.who || '').trim(); if (!w || (!staffOf(w) && KDIV.has(w.toLowerCase()))) continue;
