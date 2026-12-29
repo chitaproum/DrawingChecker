@@ -1045,17 +1045,27 @@ function orgTree(){
 const siteKey = t => String(t || '').toLowerCase().replace(/\bsite\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // finished here (100%) and the staff list now says another base → "Transferred to <base>"
 function xfer(p, s, o){ if (s && p.base && /technical\s*dept/i.test(s.base) && !/technical\s*dept/i.test(p.base)) return 'Support from HQ'; return s && s.base && p.base && o.a >= 1 && siteKey(s.base) && siteKey(p.base) && siteKey(s.base) != siteKey(p.base) ? 'Transferred to ' + s.base : ''; }
+const nameList = v => String(v || '').split(/[,;\/&+]|\band\b/i).map(x => x.trim()).filter(Boolean);
+// people named as Designer / Checker in a project's schedule, or in Staff Tasks for that project, besides the Draftsman column
+function addRoles(p, per){
+  const get = sp => { if (!per.has(sp.name)) per.set(sp.name, {s: sp, name: sp.name, L: []}); const e = per.get(sp.name); e.D = e.D || []; e.C = e.C || []; e.O = e.O || []; return e; };
+  for (const r of p.c.leaves) for (const [k, f] of [['des', 'D'], ['chk', 'C']]) for (const w of nameList(r.t[k])) { const sp = staffOf(w); if (sp) get(sp)[f].push(r); }
+  const pk = String(p.name).toLowerCase().replace(/\s+/g, '');
+  for (const x of STT) if (x.who && x.project && (pk.includes(String(x.project).toLowerCase().replace(/\s+/g, '')) || String(x.project).toLowerCase().replace(/\s+/g, '').includes(pk))) get(x.who).O.push(x);
+}
+const roleTxt = e => [e.L.length ? e.L.length + ' tasks' : '', e.D && e.D.length ? 'Designer ' + e.D.length : '', e.C && e.C.length ? 'Checker ' + e.C.length : '', e.O && e.O.length ? 'Other tasks ' + e.O.length : ''].filter(Boolean).join(' · ');
 function orgProject(p){
   const per = new Map();
   for (const r of p.c.leaves) { const w = (r.t.who || '').trim(); if (!w || (!staffOf(w) && KDIV.has(w.toLowerCase()))) continue;
     const sp = staffOf(w), k = sp ? sp.name : w; if (!per.has(k)) per.set(k, {s: sp, name: k, L: []}); per.get(k).L.push(r); }
-  const list = [...per.values()].map(e => { const o = roll(e.L), subs = [...new Set(e.L.map(r => r.div && r.div.name).filter(Boolean))]; return {...e, o, subs, late: e.L.filter(r => r.st == 'Late').length, dv: e.s ? orgCol(e.s) : (e.L[0].div && e.L[0].div.division) || 'Other', rk: e.s ? orgRank(e.s.pos) : 6}; });
+  addRoles(p, per);
+  const list = [...per.values()].map(e => { const AL = [...new Set([...e.L, ...(e.D || []), ...(e.C || [])])], o = AL.length ? roll(AL) : {a: 0, pl: 0}, subs0 = AL, subs = [...new Set(e.L.map(r => r.div && r.div.name).filter(Boolean))]; return {...e, o, subs, late: e.L.filter(r => r.st == 'Late').length, dv: e.s ? orgCol(e.s) : (e.L[0].div && e.L[0].div.division) || 'Other', rk: e.s ? orgRank(e.s.pos) : 6}; });
   if (!list.length) return '';
   const secs = [...new Set(list.map(x => x.dv))].sort(), t = p.c.tot, c = catOf(t.a, t.pl);
   let body = '';
   secs.forEach(sc => { let n = 0; body += `<tr class="osec"><td colspan="5">${esc(sc)}</td></tr>`;
     list.filter(x => x.dv == sc).sort((x, y) => x.rk - y.rk || x.name.localeCompare(y.name)).forEach(x => { n++; const cc = catOf(x.o.a, x.o.pl);
-      body += `<tr class="${orgVac(x.name) ? 'vac' : ''}"><td>${n}</td><td><b>${esc(x.name)}</b>${x.s && x.s.start ? `<br><small style="color:#5a6678">Starting ${fmtSD(x.s.start)}</small>` : ''}${xfer(p, x.s, x.o) ? `<br><small style="color:#b45f06;font-weight:700">${esc(xfer(p, x.s, x.o))}</small>` : ''}</td><td>${esc(x.s ? x.s.pos : '')}</td><td>${x.L.length} tasks${p.divisions.length > 1 ? ' · ' + x.subs.map(esc).join(', ') : ''}</td><td>${esc(x.s && x.s.base ? x.s.base + ' · ' : '')}<b style="color:${CAT[cc][1]}">${pct(x.o.a)}</b> / ${pct(x.o.pl)}${x.late ? ` · <span style="color:#b3262c">${x.late} late</span>` : ''}</td></tr>`; }); });
+      body += `<tr class="${orgVac(x.name) ? 'vac' : ''}"><td>${n}</td><td><b>${esc(x.name)}</b>${x.s && x.s.start ? `<br><small style="color:#5a6678">Starting ${fmtSD(x.s.start)}</small>` : ''}${xfer(p, x.s, x.o) ? `<br><small style="color:#b45f06;font-weight:700">${esc(xfer(p, x.s, x.o))}</small>` : ''}</td><td>${esc(x.s ? x.s.pos : '')}</td><td>${roleTxt(x)}${p.divisions.length > 1 && x.subs.length ? ' · ' + x.subs.map(esc).join(', ') : ''}</td><td>${esc(x.s && x.s.base ? x.s.base + ' · ' : '')}${x.o.n === undefined && !x.o.s ? '—' : `<b style="color:${CAT[cc][1]}">${pct(x.o.a)}</b> / ${pct(x.o.pl)}`}${x.late ? ` · <span style="color:#b3262c">${x.late} late</span>` : ''}</td></tr>`; }); });
   return `<div class="opc"><div class="opn"><b>${esc(p.name)}</b><span>${esc(fmt(t.s))} – ${esc(fmt(t.f))}${p.base ? ' · ' + esc(p.base) : ''}</span>${pmBadge(c)}</div><div class="pm-pl"><span>Overall actual <b>${pct(t.a)}</b></span><span>Planned <b>${pct(t.pl)}</b></span></div>${pmBar(t.a, t.pl, CAT[c][2], 8)}
     <div class="otbl"><table><thead><tr><th>No.</th><th>Resource</th><th>Role</th><th>Manage / Work on</th><th>Base · Actual / Planned</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
