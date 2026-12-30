@@ -1854,6 +1854,10 @@ body:has(.workspace.nofile) .topbar-actions { margin-left: auto; }
 @container (max-width: 1260px) { .hx-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) !important; } }
 @container (max-width: 980px) { .hx-bottom { grid-template-columns: minmax(0, 1fr) !important; } }
 @container (max-width: 640px) { .hx-split { grid-template-columns: minmax(0, 1fr); } .hx-sc { border-left: 0; padding-left: 0; border-top: 1px solid var(--hxl); padding-top: 12px; } }
+body:has(.workspace.nofile) .topbar { display: none !important; }
+.hx-theme { flex-direction: row !important; align-items: center; justify-content: space-between; font-size: 13px; color: #bccbe5; font-weight: 500; }
+.hx-theme .btn { width: 34px; height: 34px; min-width: 0; padding: 0; border-radius: 10px !important; background: rgba(255,255,255,.07) !important; border: 1px solid rgba(255,255,255,.14) !important; color: #e2eaf8 !important; display: inline-grid; place-items: center; cursor: pointer; }
+.hx-theme .btn svg { width: 17px; height: 17px; }
 </style>
 </head>
 <body class="locked">
@@ -1951,8 +1955,7 @@ body:has(.workspace.nofile) .topbar-actions { margin-left: auto; }
       </div>
     </div>
 
-    <label class="hx-search" for="hubSearch"><svg class="hx-ic"><use href="#hx-search"/></svg><input id="hubSearch" type="search" placeholder="Search tools, projects, files…" autocomplete="off" aria-label="Search tools"><kbd>Ctrl K</kbd></label>
-    <div class="topbar-actions">
+        <div class="topbar-actions">
             <a class="btn" id="schLink" href="Schedule-Dashboard.html" target="_blank" rel="noopener" title="Open the Drawing Schedule Dashboard (reads your Google Sheet) in a new tab" style="text-decoration:none;background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700;"><svg class="tb-ic" viewBox="0 0 24 24" style="stroke:#fff"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 5v-2M15 5v-2M8 14h4M8 17h7"/></svg> Schedule</a>
             <a class="btn" id="rcLink" href="RC-Section-Design.html" target="_blank" rel="noopener" title="Open the RC Section Design (EC2) tool in a new tab" style="text-decoration:none;background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700;"><svg class="tb-ic" viewBox="0 0 24 24" style="stroke:#fff"><rect x="5" y="4" width="14" height="16" rx="1"/><circle cx="9" cy="16" r="1.2"/><circle cx="15" cy="16" r="1.2"/><circle cx="9" cy="8" r="1.2"/><circle cx="15" cy="8" r="1.2"/></svg>RC Design</a>
             <a class="btn" id="calcLink" href="CalcPrime.html" target="_blank" rel="noopener" title="Open CalcPrime, the engineering worksheet notebook, in a new tab" style="text-decoration:none;background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700;"><svg class="tb-ic" viewBox="0 0 24 24" style="stroke:#fff"><path d="M18 5H6l6 7-6 7h12"/></svg>CalcPrime</a>
@@ -1964,10 +1967,6 @@ body:has(.workspace.nofile) .topbar-actions { margin-left: auto; }
         <input type="file" id="fileTop" multiple hidden><svg class="tb-ic" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>Upload
       </label>
             <button class="btn" id="newNoteBtn" title="Create a new Markdown/Text note in current folder"><svg class="tb-ic" viewBox="0 0 24 24"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L12 14.6 8 15.5l.9-4Z"/></svg>+ New Note</button>
-            <button class="btn hx-only" type="button" data-hp-mark><svg class="hx-ic" style="width:14px;height:14px;margin-right:5px"><use href="#hx-calendar"/></svg>Mark Appointment</button>
-            <button class="hx-bell hx-only" id="hxBell" type="button" title="Pending approvals" aria-label="Pending approvals"><svg class="hx-ic"><use href="#hx-bell"/></svg></button>
-            <span class="hx-status hx-only" id="hxStat"><i></i><span id="hxStatT">Drive not connected</span></span>
-            <button class="btn btn-icon" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"></button>
             <button class="btn" id="saveRevTopBtn" hidden>💾 Save Version</button>
             <button class="btn" id="shareLinkTopBtn" hidden>🔗 Share Link</button>
     </div>
@@ -1978,7 +1977,6 @@ body:has(.workspace.nofile) .topbar-actions { margin-left: auto; }
 
     <!-- LEFT MENU -->
     <aside class="hubnav" id="hubnav" aria-label="Main menu">
-      <div class="hx-brand">Thach Chitaproum<br>Technical Dept.</div>
       <div class="hx-prof"><div class="hx-av">TC</div><div><div class="hx-pname">Thach Chitaproum</div><div class="hx-prole">Deputy Head · Technical Dept.</div><div class="hx-pst"><i></i>Online</div></div></div>
       <div class="hx-nl">Workspace</div>
       <nav class="hx-nav">
@@ -1999,6 +1997,7 @@ body:has(.workspace.nofile) .topbar-actions { margin-left: auto; }
         <a href="#" data-hn="set"><svg class="hx-ic"><use href="#hx-settings"/></svg>Settings</a>
       </nav>
       <div class="hx-foot">
+        <div class="hx-card hx-theme"><span>Theme</span><button class="btn btn-icon" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"></button></div>
         <div class="hx-card"><div class="hx-st"><span>Active Projects</span><b id="hnProj">–</b></div><div class="hx-st"><span>Staff</span><b id="hnStaff">–</b></div><div class="hx-st"><span>Approvals</span><b id="hnPend">0</b></div></div>
         <div class="hx-card hx-drv"><div class="hx-dr"><svg class="hx-ic"><use href="#hx-drive"/></svg><span>Google Drive Sync</span><i id="hxDot" class="off"></i></div>
           <div class="hx-db"><button type="button" class="hx-sb pri" data-hn="conn">Connect Drive</button><button type="button" class="hx-sb" data-hn="out">Sign Out</button></div></div>
