@@ -4745,7 +4745,8 @@ async function ifc4(file,inc,say4){
 function grp4(){if(!M4)return[];if(M4._g)return M4._g;const m=new Map();for(const e of M4.el){const k=e[2]+'|'+e[3];let g=m.get(k);if(!g)m.set(k,g={k,lv:e[2],cat:e[3],n:0,vol:0});g.n++;g.vol+=e[5]}return M4._g=[...m.values()].sort((a,b)=>a.lv-b.lv||a.cat.localeCompare(b.cat))}
 const pk4=g=>{const[r,f,c]=[0,1,2].map(i=>{const u=(g||[])[i];return u&&BY[u]?u:0});return c?r&&f?[r,f,c]:r?[r,c]:f?[f,f,c]:[c]:r&&f?[r,f]:r?[r]:f?[f]:[]};
 function chk4(){const G=grp4().filter(x=>/^(Footing|Pile|Slab|Beam|Column|Wall|Roof)$/.test(x.cat)&&pk4(S.map4[x.k]).length),fnd=/^(Footing|Pile)$/,ver=/^(Column|Wall|Stair|Ramp|Member)$/,key=x=>fnd.test(x.cat)?-1:x.lv*2+(ver.test(x.cat)?1:0),ks=[...new Set(G.map(key))].sort((a,b)=>a-b),lab=x=>x.cat+' '+M4.lv[x.lv],o=[],seen=new Set();
- for(let i=0;i+1<ks.length;i++)for(const A of G.filter(x=>key(x)==ks[i]))for(const B of G.filter(x=>key(x)==ks[i+1])){const a=pk4(S.map4[A.k]),b=pk4(S.map4[B.k]),u=a.at(-1),v=b.at(-1);if(u==v||seen.has(u+'|'+v))continue;seen.add(u+'|'+v);o.push([lab(A),lab(B),u,v,a[0]])}return o}
+ for(let i=0;i+1<ks.length;i++)for(const A of G.filter(x=>key(x)==ks[i]))for(const B of G.filter(x=>key(x)==ks[i+1])){const a=pk4(S.map4[A.k]),b=pk4(S.map4[B.k]),u=a.at(-1),v=b.at(-1);if(u==v||seen.has(u+'|'+v))continue;seen.add(u+'|'+v);o.push([lab(A),lab(B),u,v,a[0]])}
+ for(const c of['Slab','Beam','Column','Wall']){const H=G.filter(x=>x.cat==c).sort((p,q)=>p.lv-q.lv);for(let i=0;i+1<H.length;i++){const a=pk4(S.map4[H[i].k]),b=pk4(S.map4[H[i+1].k]),u=a.at(-1),v=b.at(-1);if(u==v||seen.has(u+'|'+v))continue;seen.add(u+'|'+v);o.push([lab(H[i]),lab(H[i+1]),u,v,a[0]])}}return o}
 function relink4(){if(!M4||M4.fixed)return;S.map4??={};for(const e of M4.el)e[4]=pk4(S.map4[e[2]+'|'+e[3]]);M4.chk=chk4();H4.lk=null}
 /* matching of level and type words to activity names */
 const ORDW={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10};
