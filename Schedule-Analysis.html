@@ -4710,13 +4710,17 @@ async function ifc4(file,inc,say4){
   for(const e of ids(W.IFCRELCONTAINEDINSPATIALSTRUCTURE)){const l=ln(e);if(!l)continue;const s=val(l.RelatingStructure);for(const r of l.RelatedElements||[])stOf.set(val(r),s)}
   for(const e of ids(W.IFCRELAGGREGATES)){const l=ln(e);if(!l)continue;const p=val(l.RelatingObject);for(const r of l.RelatedObjects||[])par.set(val(r),p)}
   const stIds=new Set(sts.map(s=>s.e)),findSt=e=>{for(let i=0;i<6&&e!=null;i++){if(stOf.has(e)){const s=stOf.get(e);return stIds.has(s)?s:null}e=par.get(e)}return null};
-  const raw=[];let nm=0;say4('Building the 3D model…');await wait();
+  let raw=[];let nm=0;const skip=[];say4('Building the 3D model…');await wait();
   api.StreamAllMeshes(id,mesh=>{const eid=mesh.expressID;let tn;try{tn=api.GetNameFromTypeCode(api.GetLineType(id,eid))}catch(e){return}const cat=catOf(tn,inc);if(!cat)return;
    const PS=[],IS=[];let off=0;for(let k=0;k<mesh.geometries.size();k++){const pg=mesh.geometries.get(k),g=api.GetGeometry(id,pg.geometryExpressID),v=api.GetVertexArray(g.GetVertexData(),g.GetVertexDataSize()),ix=api.GetIndexArray(g.GetIndexData(),g.GetIndexDataSize()),m=pg.flatTransformation,n=v.length/6,P=new Float32Array(n*3);
     for(let i=0;i<n;i++){const x=v[i*6],y=v[i*6+1],z=v[i*6+2];P[i*3]=(m[0]*x+m[4]*y+m[8]*z+m[12])*f0;P[i*3+1]=(m[1]*x+m[5]*y+m[9]*z+m[13])*f0;P[i*3+2]=(m[2]*x+m[6]*y+m[10]*z+m[14])*f0}
     PS.push(P);const I=new Uint32Array(ix.length);for(let j=0;j<ix.length;j++)I[j]=ix[j]+off;IS.push(I);off+=n;g.delete()}
    if(!off)return;const P=new Float32Array(off*3);let o=0;for(const a of PS){P.set(a,o);o+=a.length}const I=new Uint32Array(IS.reduce((s,a)=>s+a.length,0));o=0;for(const a of IS){I.set(a,o);o+=a.length}
    const l=ln(eid);raw.push({eid,cat,name:String(val(l&&l.Name)||tn).slice(0,60),P,I,st:findSt(eid)});nm++});
+  if(!raw.length)throw new Error('No building elements were found in this file.');
+  /* elements whose size is far outside the building (broken geometry from the export) are left out */
+  {const bb=raw.map(r=>{const P=r.P,m=[1e30,1e30,1e30,-1e30,-1e30,-1e30];for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){const q=P[i+k];if(q<m[k])m[k]=q;if(q>m[k+3])m[k+3]=q}return m}),pc=(k,f)=>{const v=bb.map(m=>(m[k]+m[k+3])/2).sort((p,q)=>p-q);return v[Math.floor((v.length-1)*f)]},lo=[0,1,2].map(k=>pc(k,.02)),hi=[0,1,2].map(k=>pc(k,.98)),D=Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]);
+   if(raw.length>20&&D>0)raw=raw.filter((r,i)=>{const m=bb[i],ext=Math.max(m[3]-m[0],m[4]-m[1],m[5]-m[2]),c=[0,1,2].map(k=>(m[k]+m[k+3])/2),out=Math.max(...[0,1,2].map(k=>Math.max(lo[k]-c[k],c[k]-hi[k],0)));if(ext>1.2*D||out>.5*D){skip.push(r.name);return false}return true})}
   if(!raw.length)throw new Error('No building elements were found in this file.');
   /* size, units */
   let a=[1e30,1e30,1e30],z=[-1e30,-1e30,-1e30];for(const r of raw){const P=r.P;let b0=1e30,b1=1e30,c0=0,c1=0,c2=0;for(let i=0;i<P.length;i+=3){for(let k=0;k<3;k++){const q=P[i+k];if(q<a[k])a[k]=q;if(q>z[k])z[k]=q}if(P[i+1]<b0)b0=P[i+1];c0+=P[i];c2+=P[i+2]}const n=P.length/3;r.bot=b0;r.cx=c0/n;r.cz=c2/n}
@@ -4734,12 +4738,12 @@ async function ifc4(file,inc,say4){
   /* pack */
   const V=54,L=Math.max(z[0]-a[0],z[1]-a[1],z[2]-a[2]),dx=z[0]-a[0],dy=z[1]-a[1],dz=z[2]-a[2],Q=65535/L;
   const vs=[],ts=[],el=[];let nt=0;
-  for(const r of list){const P=r.P,I=r.I;let vol=0;for(let i=0;i<I.length;i+=3){const p=I[i]*3,q=I[i+1]*3,s=I[i+2]*3;vol+=(P[p]*(P[q+1]*P[s+2]-P[q+2]*P[s+1])-P[p+1]*(P[q]*P[s+2]-P[q+2]*P[s])+P[p+2]*(P[q]*P[s+1]-P[q+1]*P[s]))/6}vol=Math.abs(vol);
+  for(const r of list){const P=r.P,I=r.I;let vol=0,bx=[1e30,1e30,1e30,-1e30,-1e30,-1e30];for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){const q=P[i+k];if(q<bx[k])bx[k]=q;if(q>bx[k+3])bx[k+3]=q}const ox=bx[0],oy=bx[1],oz=bx[2],bv=(bx[3]-bx[0])*(bx[4]-bx[1])*(bx[5]-bx[2]);for(let i=0;i<I.length;i+=3){const p=I[i]*3,q=I[i+1]*3,s=I[i+2]*3,ax=P[p]-ox,ay=P[p+1]-oy,az=P[p+2]-oz,bx1=P[q]-ox,by=P[q+1]-oy,bz=P[q+2]-oz,cx=P[s]-ox,cy=P[s+1]-oy,cz=P[s+2]-oz;vol+=(ax*(by*cz-bz*cy)-ay*(bx1*cz-bz*cx)+az*(bx1*cy-by*cx))/6}vol=Math.min(Math.abs(vol),bv);
    const tri=I.length/3,CH=20000,parts=Math.ceil(tri/CH);if(!(vol>1e-6)){let b=[1e30,1e30,1e30,-1e30,-1e30,-1e30];for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){b[k]=Math.min(b[k],P[i+k]);b[k+3]=Math.max(b[k+3],P[i+k])}vol=(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2])*.3}
    for(let c=0;c<parts;c++){const map=new Map(),pv=[],pt=[];for(let i=c*CH*3;i<Math.min(I.length,(c+1)*CH*3);i++){const o=I[i]*3,x=Math.round((P[o]-a[0])*Q),yy=Math.round((z[2]-P[o+2])*Q),h=Math.round((P[o+1]-a[1])*Q),key=x*4294967296+yy*65536+h;let n=map.get(key);if(n===undefined){n=pv.length/3;map.set(key,n);pv.push(x,yy,h)}pt.push(n)}
     if(pt.length<3||pv.length/3>65535)continue;vs.push(Uint16Array.from(pv));ts.push(Uint16Array.from(pt));el.push([r.name,r.eid,r.lv,r.cat,[],vol/parts,r.seq,r.cnt,pv.length/3,pt.length/3,0]);nt+=pt.length/3}}
   const cat=(A)=>{let n=0;for(const x of A)n+=x.length;const o=new Uint16Array(n);n=0;for(const x of A){o.set(x,n);n+=x.length}return o};
-  return{lv:lvn,el,lo:[-(dx/L*V)/2,-(dz/L*V)/2,11-(dy/L*V)/2],sc:V/65535,v:b64(cat(vs)),t:b64(cat(ts)),hull:[[-12,-12],[12,-12],[12,12],[-12,12]],dig:null,end:null,chk:[],file:file.name,imp:1,gy:11-(dy/L*V)/2-.6,dy:11-(dy/L*V)/2-1.4,nm,stor:sts.length}
+  return{lv:lvn,el,lo:[-(dx/L*V)/2,-(dz/L*V)/2,11-(dy/L*V)/2],sc:V/65535,v:b64(cat(vs)),t:b64(cat(ts)),hull:[[-12,-12],[12,-12],[12,12],[-12,12]],dig:null,end:null,chk:[],file:file.name,imp:1,skip,gy:11-(dy/L*V)/2-.6,dy:11-(dy/L*V)/2-1.4,nm,stor:sts.length}
  }finally{try{api.CloseModel(id)}catch(e){}}}
 /* grouping, links */
 function grp4(){if(!M4)return[];if(M4._g)return M4._g;const m=new Map();for(const e of M4.el){const k=e[2]+'|'+e[3];let g=m.get(k);if(!g)m.set(k,g={k,lv:e[2],cat:e[3],n:0,vol:0});g.n++;g.vol+=e[5]}return M4._g=[...m.values()].sort((a,b)=>a.lv-b.lv||a.cat.localeCompare(b.cat))}
@@ -4750,22 +4754,27 @@ function chk4(){const G=grp4().filter(x=>/^(Footing|Pile|Slab|Beam|Column|Wall|R
 function relink4(){if(!M4||M4.fixed)return;S.map4??={};for(const e of M4.el)e[4]=pk4(S.map4[e[2]+'|'+e[3]]);M4.chk=chk4();H4.lk=null}
 /* matching of level and type words to activity names */
 const ORDW={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10};
-function lvk(s,loose){s=String(s||'').toLowerCase();const k=new Set();if(/ground|\bg\/?f\b|lower ground|level\s*0\b|\bl0\b/.test(s))k.add('g');
+function lvk(s,loose){s=String(s||'').toLowerCase();const k=new Set();if(/\br\s?1f?\b/.test(s)){k.add('r');s=s.replace(/\br\s?1f?\b/g,' ')}if(/\btf\b|top floor/.test(s)){k.add('rt');if(!loose)k.add('r');s=s.replace(/\btf\b|top floor/g,' ')}if(/ground|\bg\/?f\b|lower ground|level\s*0\b|\bl0\b/.test(s))k.add('g');
  if(/found|footing|\bfdn\b|raft|pile|\bpit\b|\btopc\b|top of (pile|pc)|stump/.test(s))k.add('f');
  if(/roof\s*top|top\s*roof|\brt\b|top of roof|rooftop|\btor\b/.test(s))k.add('rt');else if(/roof|\brf\b|terrace/.test(s))k.add('r');
  let m;const bm=/basement\s*-?\s*(\d+)?|\bb\s?-?(\d+)\b|\bbf\b/g;while((m=bm.exec(s)))k.add('b'+(m[1]||m[2]||1));
  for(const w in ORDW)if(s.includes(w))k.add('n'+ORDW[w]);
  const t=s.replace(/basement\s*-?\s*\d*|\bb\s?-?\d+\b/g,' ');const p1=/(\d+)\s*(?:st|nd|rd|th)?\s*[-_.]?\s*(?:f\b|fl\b|flr|floor|level|lvl|storey|story)/g,p2=/(?:level|lvl|floor|storey|story|\bl|\bf)\s*[-_.]?\s*(\d+)/g;while((m=p1.exec(t)))k.add('n'+ +m[1]);while((m=p2.exec(t)))k.add('n'+ +m[1]);
  if(loose){const n=t.match(/\d+/g);if(n)n.forEach(x=>k.add('n'+ +x))}if(k.has('n0'))k.add('g');return k}
-const CW={Slab:/slab|deck|suspended|raft/,Beam:/beam|girder|lintel/,Column:/column|\bcol\b|pier/,Wall:/wall|core|shear/,Footing:/footing|foundation|pile cap|pad\b|raft/,Pile:/pile/,Stair:/stair/,Ramp:/ramp/,Roof:/roof/,Member:/member|steel|truss/,Plate:/plate/,'Curtain wall':/curtain/},
+const CW={Slab:/slab|deck|suspended|raft/,Beam:/beam|girder|lintel/,Column:/column|\bcol\b|pier/,Wall:/wall|core|shear/,Footing:/footing|foundation|pile cap|pad\b|raft/,Pile:/pile/,Stair:/staircase|stairs?\b(?!\s*wall)/,Ramp:/ramp/,Roof:/roof/,Member:/member|steel|truss/,Plate:/plate/,'Curtain wall':/curtain/},
  CWF=/pile\s*cap|pilecap|footing|foundation|raft|\bpad\b|ground beam|grade beam|tie beam/,
  PREP=/lean\s*concrete|compact|backfill|back fill|excavat|termite|soil|stone|sand|blinding|screed|waterproof|cutting|test/;
 const phase=n=>/rebar|re-?bar|reinforc|steel\s*fix|steel\s*bar|bar\s*bend|\breinf/.test(n)?0:/form\s*work|formwork|shutter|falsework|forming|\bforms?\b|mou?ld/.test(n)?1:/concret|pour|\bcast|placing/.test(n)&&!PREP.test(n)?2:PREP.test(n)?9:3;
-function auto4(all){if(!M4||M4.fixed)return 0;S.map4??={};const L=T.leaf.map(t=>{const nm=t.name.toLowerCase(),tx=nm+' '+(t.area||'').toLowerCase();return{t,tx,lk:lvk(tx,false),ph:phase(nm)}}).filter(x=>x.ph!=9).sort((p,q)=>p.t.ps-q.t.ps);let n=0;
- for(const g of grp4()){const cur=S.map4[g.k]||[0,0,0];if(!all&&cur.some(Boolean))continue;const lk=lvk(M4.lv[g.lv],true),isF=lk.has('f');
+function auto4(all){if(!M4||M4.fixed)return 0;S.map4??={};const UG=/under\s*-?\s*ground/g,GEN=/column|wall|core|stair|ramp|tank|\bpit\b|lift|plinth|capping|pile|retaining|elevator|septic|footing|\bcap\b|beam|slab|girder|deck|raft|lintel/;const L=T.leaf.map(t=>{const nm=t.name.toLowerCase(),tx=nm+' '+(t.area||'').toLowerCase();return{t,tx,lk:lvk(tx.replace(UG,' '),false),ph:phase(nm)}}).filter(x=>x.ph!=9).sort((p,q)=>p.t.ps-q.t.ps);let n=0;const G=grp4(),got=new Set();
+ for(const g of G){const cur=S.map4[g.k]||[0,0,0];if(!all&&cur.some(Boolean))continue;const lk=lvk(M4.lv[g.lv],true),isF=lk.has('f');
   const tries=isF?[g.cat=='Column'?/stump|column/:CWF]:[CW[g.cat]||new RegExp(g.cat.toLowerCase())];if(!isF&&g.cat=='Wall')tries.push(CW.Column);let r=[0,0,0];
   for(const cw of tries){r=[0,0,0];let plain=0;for(const x of L){if(!cw.test(x.tx)||![...lk].some(q=>x.lk.has(q)))continue;if(x.ph==3){if(!plain)plain=x.t.uid;continue}if(!r[x.ph])r[x.ph]=x.t.uid}if(!r.some(Boolean)&&plain)r[2]=plain;if(r.some(Boolean))break}
-  if(r.some(Boolean)){S.map4[g.k]=r;n++}}
+  if(!isF&&/^(Slab|Beam)$/.test(g.cat)){let pl=0;for(const x of L){if(GEN.test(x.tx)||!/structur/.test(x.tx)||/finish|archit|mep|landscap/.test(x.tx)||![...lk].some(q=>x.lk.has(q)))continue;if(x.ph==3){if(!pl)pl=x.t.uid;continue}if(!r[x.ph])r[x.ph]=x.t.uid}if(!r[2]&&pl)r[2]=pl}
+  if(r.some(Boolean)){S.map4[g.k]=r;n++;got.add(g.k)}}
+ /* a group with no activity of its own follows the slab or beam of the same level (same pour), foundation levels follow the pile cap */
+ for(const g of G){if(got.has(g.k)||(!all&&(S.map4[g.k]||[]).some(Boolean)))continue;const isF=lvk(M4.lv[g.lv],true).has('f'),o=g.cat=='Beam'?['Slab']:g.cat=='Slab'?['Beam']:isF?['Slab','Beam','Footing','Wall']:[];for(const c of o){const r=S.map4[g.lv+'|'+c];if(r&&r.some(Boolean)){S.map4[g.k]=r.slice();n++;got.add(g.k);break}}}
+ /* a level with nothing linked (for example a transfer or road level) is built with the next level above that has work */
+ for(let i=0;i<M4.lv.length;i++){if(/extern|outside|site\b/i.test(M4.lv[i]))continue;const mine=G.filter(g=>g.lv==i);if(!mine.length||mine.some(g=>(S.map4[g.k]||[]).some(Boolean)))continue;const has=j=>G.some(g=>g.lv==j&&(S.map4[g.k]||[]).some(Boolean));let up=i+1;while(up<M4.lv.length&&!has(up))up++;let dn=i-1;while(dn>=0&&!has(dn)||dn>=0&&/extern|outside/i.test(M4.lv[dn]))dn--;if(up>=M4.lv.length&&dn<0)continue;for(const g of mine){const vert=/^(Column|Wall|Member)$/.test(g.cat),j=vert&&dn>=0?dn:up<M4.lv.length?up:dn,r=S.map4[j+'|'+g.cat]||S.map4[j+'|Slab']||S.map4[j+'|Beam'];if(r&&r.some(Boolean)){S.map4[g.k]=r.slice();n++}}}
  return n}
 const labA=u=>{const t=u&&BY[u];return t?t.id+' · '+t.name:''};
 function setM4(m){M4=m;if(VW){try{VW.canvas.remove()}catch(e){}VW=null}H4.err=0;H4.box=null;H4.lk=null;H4.pick=-1;H4.sel=null;H4.sp=H4.sp||14;H4.lv=m?AL():15}
@@ -4780,7 +4789,7 @@ function bar4(){S.map4??={};const g=grp4(),[ln,gn]=lkn4();
  if(!M4.fixed)h+=`<details class="card" ${ln<gn?'open':''}><summary><b>Link model to schedule</b> <span class="area" id="lk4">${ln} of ${gn} groups linked</span></summary><p class="sub">Each row is one type of element on one level. Choose the schedule activities that build it. Rebar and formwork are optional. If a row has only one activity, use the last column.</p><div class="flt"><button data-a="auto">Auto-link empty rows</button><button data-a="autoall">Auto-link all rows</button><button data-a="clr">Clear links</button></div>
  <div class="wrap" style="max-height:50vh"><table><thead><tr><th>Level</th><th>Type</th><th class="n">Elements</th><th class="n">m³</th><th>Rebar</th><th>Formwork</th><th>Concrete, or whole activity</th></tr></thead><tbody>${g.map(x=>`<tr><td>${esc(M4.lv[x.lv])}</td><td>${esc(x.cat)}</td><td class="n">${x.n}</td><td class="n">${Math.round(x.vol)}</td>${[0,1,2].map(p=>`<td><input list="al4" data-g="${esc(x.k)}" data-p="${p}" value="${esc(labA((S.map4[x.k]||[])[p]))}" placeholder="none" style="width:100%;min-width:200px"></td>`).join('')}</tr>`).join('')}</tbody></table></div><datalist id="al4">${T.leaf.map(t=>`<option value="${esc(t.id+' · '+t.name)}"></option>`).join('')}</datalist></details>`;
  return h}
-function nt4g(){const g=grp4(),un=g.filter(x=>!pk4(S.map4[x.k]).length),o=[];if(un.length)o.push(`${un.length} of ${g.length} groups have no activity (${Math.round(un.reduce((a,x)=>a+x.vol,0)).toLocaleString()} m³). They stay as outlines and are not counted in the progress.`);
+function nt4g(){const g=grp4(),un=g.filter(x=>!pk4(S.map4[x.k]).length),o=[];if(M4.skip&&M4.skip.length)o.push(`${M4.skip.length} element${M4.skip.length>1?'s were':' was'} left out because ${M4.skip.length>1?'their':'its'} size is far bigger than the building, usually broken geometry from the IFC export (${[...new Set(M4.skip)].slice(0,3).join('; ')}). Check them in Revit.`);if(un.length)o.push(`${un.length} of ${g.length} groups have no activity (${Math.round(un.reduce((a,x)=>a+x.vol,0)).toLocaleString()} m³). They stay as outlines and are not counted in the progress.`);
  o.push('Elements are linked by level and type only. Inside one group they appear in order along the longer side of the building, because the schedule has no zones.');o.push('Not in the model, so not shown: temporary works, finishing, MEP and equipment.');return o}
 function ch4(e){const i=e.target;if(!i.dataset||i.dataset.g===undefined)return;const v=i.value.trim(),a=S.map4[i.dataset.g]??=[0,0,0];let u=0;if(v){const m=v.match(/^(\d+)\s*·/)||v.match(/^(\d+)$/),t=m&&T.leaf.find(t=>t.id==+m[1]);if(!t){say('Choose an activity from the list.');i.value=labA(a[+i.dataset.p]);return}u=t.uid}
  a[+i.dataset.p]=u;relink4();save();const[l,n]=lkn4(),k=$('#lk4');if(k)k.textContent=l+' of '+n+' groups linked';const d=$('#df4');if(d)d.innerHTML=nt4g().map(x=>`<li>${x}</li>`).join('');sq4();upd4()}
