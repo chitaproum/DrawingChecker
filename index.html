@@ -6,6 +6,7 @@
 <script>try{if(localStorage.getItem("cde_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 <title>CDE Hub — Personal File Manager · Technical Dept.</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=JetBrains+Mono:wght@500;600&family=Oswald:wght@600&display=swap">
 <style>
 :root {
@@ -1652,9 +1653,221 @@ table.hp-t td { height: 32px; border: 1px solid var(--line); padding: 0; positio
 .hp-bar { height: 8px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; } .hp-bar i { display: block; height: 100%; border-radius: 99px; }
 .hp-tag { align-self: flex-start; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 3px 10px; white-space: nowrap; } .hp-tag.ok { background: #e0f5e8; color: #117a3b; } .hp-tag.bad { background: #fde3e3; color: #b3262c; } .hp-tag.mid { background: #fdf0d2; color: #8a5a00; }
 .hp-tot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; } .hp-tot b { font-size: 13px; color: var(--text-main); } .hp-tot small { color: var(--text-soft); display: block; font-size: 11.5px; } .hp-tot .big { font-size: 26px; font-weight: 800; color: #117a3b; text-align: right; }
+
+/* ===== Hub v3: redesigned dashboard (dark sidebar, search bar, KPI row, app cards, panels) ===== */
+:root { --hxl: #e6eaf3; --hxi: #0f172a; --hxb: #334155; --hxm: #64748b; --hxf: #94a3b8; --hxc: var(--bg-surface, #fff); --hxs: 0 1px 2px rgba(15,23,42,.04), 0 12px 28px -18px rgba(15,23,42,.28); --hxa: #2563eb; --hxsoft: #eef1f8; }
+:root[data-theme="dark"] { --hxl: #2a3552; --hxi: #e8eefc; --hxb: #c3cde4; --hxm: #93a1bd; --hxf: #6f7f9f; --hxs: 0 1px 2px rgba(0,0,0,.3), 0 12px 28px -18px rgba(0,0,0,.6); --hxsoft: #232d46; }
+.hubnav, #dash, .topbar { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+svg.hx-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.hx-ar { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app .workspace { grid-template-columns: 238px minmax(0, 1fr) 315px; }
+.app .workspace.nofile { grid-template-columns: 238px minmax(0, 1fr); }
+
+/* sidebar */
+.hubnav { width: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px 13px 14px; background: linear-gradient(178deg, #0a1224 0%, #0d1830 55%, #0b1a3a 100%); color: #c6d3ec; position: relative; overflow: hidden auto; }
+.hubnav::before { content: ""; position: absolute; inset: -40% -30% auto -30%; height: 340px; background: radial-gradient(closest-side, rgba(59,130,246,.30), rgba(59,130,246,0)); pointer-events: none; }
+.hubnav > * { position: relative; }
+.hx-brand { font-size: 10px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; color: #8496bd; padding: 2px 7px 0; line-height: 1.5; }
+.hx-prof { display: flex; align-items: center; gap: 10px; padding: 8px 9px; border-radius: 14px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.075); }
+.hx-av { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #3b82f6, #22d3ee); box-shadow: 0 8px 18px -6px rgba(59,130,246,.7); flex: none; }
+.hx-pname { font-size: 13px; font-weight: 600; color: #fff; letter-spacing: -.01em; }
+.hx-prole { font-size: 9.5px; color: #8ea2cb; margin-top: 2px; white-space: nowrap; }
+.hx-pst { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: #4ade80; margin-top: 3px; }
+.hx-pst i { width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.18); }
+.hx-nl { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: #5d6f97; font-weight: 600; padding: 4px 9px 0; margin: 2px 0 -8px; }
+.hx-nav { display: flex; flex-direction: column; gap: 2px; }
+.hx-nav a { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 9px; border-radius: 10px; font-size: 12px; color: #9db0d2; font-weight: 500; transition: .16s; text-decoration: none; }
+.hx-nav a svg.hx-ic { width: 16px; height: 16px; }
+.hx-nav a:hover { background: rgba(255,255,255,.055); color: #e2eaf8; }
+.hx-nav a.on { color: #fff; font-weight: 600; background: linear-gradient(90deg, rgba(59,130,246,.34), rgba(99,102,241,.13)); box-shadow: inset 0 0 0 1px rgba(125,170,255,.32), 0 10px 22px -14px rgba(59,130,246,.9); }
+.hx-nav a.on svg.hx-ic { color: #93c5fd; }
+.hx-nav a.soon { cursor: default; }
+.hx-nav em { margin-left: auto; font-style: normal; font-size: 9.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.08); color: #9fb2d6; border: 1px solid rgba(255,255,255,.05); white-space: nowrap; }
+.hx-nav a.on em { background: rgba(255,255,255,.16); color: #fff; }
+.hx-nav em.soon { color: #fbbf24; background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.18); }
+.hx-nav em[hidden] { display: none; }
+.hx-foot { margin-top: auto; display: flex; flex-direction: column; gap: 9px; }
+.hx-card { border-radius: 14px; border: 1px solid rgba(255,255,255,.075); background: rgba(255,255,255,.035); padding: 9px 11px; display: flex; flex-direction: column; gap: 5px; }
+.hx-st { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #93a6c9; }
+.hx-st b { color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hx-drv { gap: 8px; }
+.hx-dr { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #bccbe5; font-weight: 500; }
+.hx-dr svg.hx-ic { width: 15px; height: 15px; color: #4ade80; }
+.hx-dr i { width: 7px; height: 7px; border-radius: 50%; background: #34d399; margin-left: auto; box-shadow: 0 0 0 3px rgba(52,211,153,.16); }
+.hx-dr i.off { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.18); }
+.hx-dr:has(i.off) svg.hx-ic { color: #fbbf24; }
+.hx-db { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hx-sb { height: 28px; border-radius: 9px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #dbe4f6; font-family: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.hx-sb.pri { background: linear-gradient(135deg, #3b82f6, #4f46e5); border-color: transparent; color: #fff; box-shadow: 0 8px 18px -10px rgba(59,130,246,.9); }
+
+/* top bar */
+.topbar { height: 54px; background: color-mix(in srgb, var(--bg-surface) 78%, transparent); backdrop-filter: blur(14px) saturate(150%); border-bottom: 1px solid var(--hxl); }
+.hx-search { display: none; width: 270px; height: 34px; border-radius: 10px; border: 1px solid var(--hxl); background: var(--bg-surface); align-items: center; gap: 7px; padding: 0 10px; color: var(--hxf); font-size: 12px; cursor: text; }
+.hx-search svg.hx-ic { width: 15px; height: 15px; }
+.hx-search input { all: unset; flex: 1; min-width: 0; color: var(--hxi); font-size: 12px; }
+.hx-search input::placeholder { color: var(--hxf); }
+.hx-search kbd { font-family: inherit; font-size: 9.5px; font-weight: 600; color: var(--hxm); background: var(--hxsoft); border: 1px solid var(--hxl); border-radius: 6px; padding: 2px 5px; }
+.hx-only { display: none !important; }
+body:has(.workspace.nofile) .hx-search { display: flex; }
+body:has(.workspace.nofile) .hx-only { display: inline-flex !important; }
+body:has(.workspace.nofile) .topbar .brand, body:has(.workspace.nofile) #dashBtn { display: none !important; }
+body:has(.workspace.nofile) .topbar-actions { margin-left: auto; }
+.topbar-actions .btn { height: 34px; border-radius: 10px !important; border: 1px solid var(--hxl); background: var(--bg-surface); font-family: inherit; font-weight: 600; box-sizing: border-box; display: inline-flex; align-items: center; }
+.topbar-actions .btn:hover { border-color: #ccd7ee; box-shadow: 0 6px 16px -10px rgba(15,23,42,.35); }
+.hx-bell { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--hxl); background: var(--bg-surface); display: grid; place-items: center; color: var(--hxb); position: relative; cursor: pointer; padding: 0; }
+.hx-bell svg.hx-ic { width: 16px; height: 16px; }
+.hx-bell::after { content: ""; position: absolute; top: 7px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: #f43f5e; box-shadow: 0 0 0 2px var(--bg-surface); display: none; }
+.hx-bell.has::after { display: block; }
+.hx-status { height: 30px; padding: 0 12px; border-radius: 999px; background: #eaf9f0; border: 1px solid #cbeedd; color: #0d8a55; font-size: 11px; font-weight: 600; align-items: center; gap: 7px; white-space: nowrap; }
+.hx-status i { width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,.18); }
+.hx-status.off { background: #fff6e5; border-color: #f6dfae; color: #a35f00; }
+.hx-status.off i { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.2); }
+:root[data-theme="dark"] .hx-status { background: #10301f; border-color: #1b5a38; color: #5ee1a0; }
+:root[data-theme="dark"] .hx-status.off { background: #34280f; border-color: #6a5320; color: #f5c25b; }
+
+/* page */
+:root:not([data-theme="dark"]) .empty-drop-stage { background: radial-gradient(1100px 480px at 88% -8%, #e6edff 0%, rgba(230,237,255,0) 62%), #f4f6fb; }
+.empty-drop-stage { padding: 15px 22px 20px; }
+.dash { gap: 13px; font-size: 13px; }
+.hp-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; margin: 0; color: var(--hxi); }
+.hp-head p { font-size: 11.5px; color: var(--hxm); margin: 4px 0 0; }
+.hx-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.hx-k { background: var(--hxc); border: 1px solid var(--hxl); border-radius: 16px; padding: 12px 14px; box-shadow: var(--hxs); display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.hx-t { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--c); }
+.hx-t svg.hx-ic { width: 17px; height: 17px; }
+.hx-kb { min-width: 0; flex: 1; }
+.hx-kl { font-size: 11px; color: var(--hxm); font-weight: 500; }
+.hx-kv { font-size: 24px; font-weight: 700; letter-spacing: -.03em; line-height: 1.12; font-variant-numeric: tabular-nums; margin-top: 1px; color: var(--hxi); }
+.hx-kv small { font-size: 11px; font-weight: 600; color: var(--hxa); letter-spacing: 0; margin-left: 6px; }
+.hx-ks { font-size: 10.5px; color: var(--hxf); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx-k.wide { flex-wrap: wrap; } .hx-k.wide .hx-kv { font-size: 19px; }
+.hx-kbar { width: 100%; height: 6px; border-radius: 999px; background: var(--hxsoft); margin-top: 2px; overflow: hidden; }
+.hx-kbar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4f86f7, #2563eb); }
+
+.hx-apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+.app-card { background: var(--hxc); border: 1px solid var(--hxl); border-radius: 16px; padding: 12px 13px; box-shadow: var(--hxs); display: flex; flex-direction: column; gap: 8px; transition: .18s; min-width: 0; color: inherit; text-decoration: none; }
+.app-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 40%, var(--hxl)); box-shadow: 0 2px 3px rgba(15,23,42,.05), 0 18px 32px -18px rgba(15,23,42,.4); }
+.app-card[hidden] { display: none; }
+.ac-top { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ac-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--c); }
+.ac-top h3 { margin: 0; font-size: 13px; font-weight: 650; letter-spacing: -.01em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--hxi); }
+.ac-b { font-size: 9.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; flex: none; background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--c); }
+.ac-b[hidden] { display: none; }
+.app-card p { margin: 0; font-size: 11.2px; color: var(--hxm); line-height: 1.42; min-height: 32px; }
+.ac-l { font-size: 11.2px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; margin-top: auto; color: var(--c); }
+.ac-l svg.hx-ar { transition: .18s; } .app-card:hover .ac-l svg.hx-ar { transform: translateX(2px); }
+.hx-none { color: var(--hxm); font-size: 12.5px; margin: 0; } .hx-none[hidden] { display: none; }
+
+.hx-bottom { display: grid; grid-template-columns: 1.1fr 1.45fr .92fr; gap: 11px; align-items: stretch; }
+.hx-pn { background: var(--hxc); border: 1px solid var(--hxl); border-radius: 16px; padding: 13px 14px; box-shadow: var(--hxs); display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.hx-ph { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hx-pt { font-size: 12.5px; font-weight: 650; letter-spacing: -.01em; color: var(--hxi); }
+.hx-psub, .hx-ps { font-size: 10.5px; color: var(--hxf); font-weight: 500; }
+.hx-ps { margin: -5px 0 0; }
+.hx-ls { font-size: 10.5px; font-weight: 600; color: var(--hxa); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; text-decoration: none; }
+.hx-ls svg.hx-ic { width: 13px; height: 13px; }
+.hx-lgd { display: flex; align-items: center; gap: 10px; }
+.hx-lgd span { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; font-weight: 600; color: var(--hxm); }
+.hx-lgd i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+.hx-lgd i.act, .hx-bar .act { background: linear-gradient(90deg, #4f6ef7, #6366f1); }
+.hx-lgd i.plan, .hx-bar .plan { background: #cfdcfa; }
+:root[data-theme="dark"] .hx-lgd i.plan, :root[data-theme="dark"] .hx-bar .plan { background: #36497a; }
+
+.cal { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 12px; flex: 1; min-height: 0; }
+.cal-main { display: flex; flex-direction: column; min-width: 0; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+.cal-month { font-size: 11.5px; font-weight: 650; color: var(--hxi); }
+.cal-nav { display: flex; gap: 3px; }
+.cal-nav button { width: 20px; height: 20px; border-radius: 6px; border: 1px solid var(--hxl); background: var(--hxc); color: var(--hxm); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.cal-nav svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 9px; font-weight: 600; color: var(--hxf); text-align: center; margin-bottom: 3px; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; flex: 1; grid-auto-rows: minmax(26px, 1fr); }
+.day { display: grid; place-items: center; font-size: 11px; color: var(--hxb); border-radius: 8px; font-variant-numeric: tabular-nums; font-weight: 500; position: relative; cursor: pointer; }
+.day:hover { background: var(--hxsoft); }
+.day.today { background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff; font-weight: 700; box-shadow: 0 8px 16px -8px rgba(37,99,235,.95); }
+.day.sel:not(.today) { outline: 2px solid #3b82f6; outline-offset: -2px; }
+.day i { position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: #f59e0b; }
+.day.today i { background: #fff; }
+.agenda { border-left: 1px solid var(--hxl); padding-left: 11px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.agenda-date { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--hxf); }
+.agenda-item { background: color-mix(in srgb, #3b82f6 11%, transparent); border-left: 3px solid #3b82f6; border-radius: 0 8px 8px 0; padding: 6px 8px; font-size: 10.5px; font-weight: 600; color: var(--hxi); line-height: 1.35; display: flex; gap: 4px; align-items: flex-start; }
+.agenda-item span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .agenda-item small { display: block; font-weight: 500; color: var(--hxm); font-size: 9.5px; }
+.agenda-item button { border: 0; background: none; color: var(--hxf); cursor: pointer; font-size: 11px; padding: 0 2px; }
+.agenda-item.up { border-left-color: #cbd5e1; background: var(--hxsoft); }
+.agenda-none { font-size: 10.5px; color: var(--hxf); }
+.agenda-add { margin-top: auto; min-height: 28px; border-radius: 8px; border: 1px dashed #ccd8ee; background: transparent; color: #3b5fd0; font-family: inherit; font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer; padding: 0 4px; }
+.agenda-form { margin-top: auto; display: grid; gap: 5px; }
+.agenda-form input { border: 1px solid var(--hxl); border-radius: 7px; padding: 5px 6px; font: inherit; font-size: 10.5px; background: var(--hxc); color: var(--hxi); min-width: 0; width: 100%; box-sizing: border-box; }
+.agenda-form .r { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.agenda-form button { border: 0; border-radius: 7px; padding: 6px; font: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer; background: #2563eb; color: #fff; }
+.agenda-form button.c { background: var(--hxsoft); color: var(--hxm); }
+
+.prog-list { display: flex; flex-direction: column; gap: 9px; flex: 1; }
+.prow { display: flex; flex-direction: column; gap: 4px; }
+.p-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.p-nm { font-size: 11.2px; font-weight: 650; letter-spacing: -.01em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--hxi); }
+.p-bd { font-size: 9.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; flex: none; }
+.p-bd.late { background: #ffe9e9; color: #d92d20; } .p-bd.on { background: #e4f8ed; color: #0d8a55; } .p-bd.risk { background: #fdf0d2; color: #8a5a00; }
+:root[data-theme="dark"] .p-bd.late { background: #4a1d1d; color: #ff8a80; } :root[data-theme="dark"] .p-bd.on { background: #123a28; color: #5ee1a0; } :root[data-theme="dark"] .p-bd.risk { background: #3f3112; color: #f5c25b; }
+.p-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10px; color: var(--hxf); }
+.p-meta b { color: var(--hxi); font-weight: 650; font-variant-numeric: tabular-nums; }
+.hx-bar { height: 5px; border-radius: 999px; background: var(--hxsoft); position: relative; }
+.hx-bar i { position: absolute; left: 0; top: 0; height: 100%; border-radius: 999px; }
+.hx-bar .act { box-shadow: 0 3px 8px -3px rgba(79,110,247,.95); }
+.hx-tot { margin-top: auto; border-top: 1px solid var(--hxl); padding-top: 9px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.hx-tot b { font-size: 11.5px; color: var(--hxi); } .hx-tot small { display: block; font-size: 10px; color: var(--hxf); }
+.hx-tot .big { font-size: 20px; font-weight: 700; letter-spacing: -.03em; color: var(--hxi); text-align: right; }
+.hx-empty { color: var(--hxm); font-size: 12px; padding: 8px 0; line-height: 1.5; }
+
+.donut-zone { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.donut { position: relative; width: 136px; height: 136px; }
+.donut svg { width: 136px; height: 136px; display: block; }
+.donut svg .bg { stroke: var(--hxsoft); }
+.donut-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.donut-c b { font-size: 21px; font-weight: 700; letter-spacing: -.03em; color: var(--hxi); }
+.donut-c span { font-size: 8.5px; color: var(--hxf); font-weight: 600; margin-top: 3px; }
+.legend-rows { display: flex; flex-direction: column; gap: 5px; margin-top: auto; }
+.lg-row { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--hxb); }
+.lg-row .dot { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+.lg-row span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg-row b { font-weight: 650; color: var(--hxi); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lg-row em { font-style: normal; font-weight: 500; color: var(--hxf); font-size: 9.5px; }
+
+@container (max-width: 1020px) { .hx-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .hx-bottom #hubStaff { grid-column: 1 / -1; } .hx-bottom #hubStaff .donut-zone { flex-direction: row; justify-content: center; } }
+@container (max-width: 760px) { .hx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hx-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hx-bottom { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 520px) { .hx-apps, .hx-kpis { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body class="locked">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="hx-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+  <symbol id="hx-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="hx-users" viewBox="0 0 24 24"><path d="M16.5 19.5v-1.6a3.4 3.4 0 0 0-3.4-3.4h-5A3.4 3.4 0 0 0 4.7 17.9v1.6"/><circle cx="10.6" cy="8" r="3.2"/><path d="M20 19.5v-1.5a3.4 3.4 0 0 0-2.6-3.2M15.6 5.2a3.2 3.2 0 0 1 0 6.1"/></symbol>
+  <symbol id="hx-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.3l2.4 2.4 4.7-5"/></symbol>
+  <symbol id="hx-file" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.8h4"/></symbol>
+  <symbol id="hx-calc" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 7.6h7" stroke-width="2.2"/><path d="M9 11.6h.01M12 11.6h.01M15 11.6h.01M9 14.8h.01M12 14.8h.01M15 14.8h.01M9 18h.01M12 18h.01M15 18h.01" stroke-width="2.6"/></symbol>
+  <symbol id="hx-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.6 12h16.8"/><path d="M12 3.5c2.3 2.4 3.5 5.3 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.3-3.5-8.5S9.7 5.9 12 3.5z"/></symbol>
+  <symbol id="hx-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="hx-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M4.9 7.6l1.9 1.1M17.2 15.3l1.9 1.1M4.9 16.4l1.9-1.1M17.2 8.7l1.9-1.1"/></symbol>
+  <symbol id="hx-briefcase" viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12" rx="2.6"/><path d="M8.5 7.5V6.2a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.3"/><path d="M3 12.6h18"/></symbol>
+  <symbol id="hx-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+  <symbol id="hx-building" viewBox="0 0 24 24"><path d="M4.5 20.5V8.4l5.8-3v15.1"/><path d="M10.3 20.5V5.4l7.9 2.9v12.2"/><path d="M3 20.5h18"/><path d="M7.2 11h.01M7.2 14.4h.01M14.2 11h.01M14.2 14.4h.01M14.2 17.8h.01" stroke-width="2.2"/></symbol>
+  <symbol id="hx-foldercheck" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M9.4 13.6l1.9 1.9 3.5-3.8"/></symbol>
+  <symbol id="hx-cube" viewBox="0 0 24 24"><path d="M12 3.2l8 4.5v8.6l-8 4.5-8-4.5V7.7z"/><path d="M4 7.7l8 4.5 8-4.5M12 12.2v8.6"/></symbol>
+  <symbol id="hx-gantt" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.2 9h5.8M9 12.4h7.6M7.2 15.8h4.6"/></symbol>
+  <symbol id="hx-clip" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 4.6a2 2 0 0 1 6 0"/><path d="M9 12.6l2.2 2.2 4.2-4.5"/></symbol>
+  <symbol id="hx-book" viewBox="0 0 24 24"><path d="M4.5 5.6A2.6 2.6 0 0 1 7.1 3h12v14.6h-12a2.6 2.6 0 0 0-2.6 2.6z"/><path d="M4.5 20.2h14.6V17.6"/><path d="M8.2 6.9h7"/></symbol>
+  <symbol id="hx-chart" viewBox="0 0 24 24"><path d="M4 4.5v15h16"/><path d="M7.4 15.6l3.4-3.9 2.9 2.4 4.4-5.7"/></symbol>
+  <symbol id="hx-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.6 4.6"/></symbol>
+  <symbol id="hx-bell" viewBox="0 0 24 24"><path d="M6.5 10.2a5.5 5.5 0 0 1 11 0c0 3.9 1.5 4.9 1.5 4.9H5s1.5-1 1.5-4.9z"/><path d="M10 18.3a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="hx-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="hx-arrow" viewBox="0 0 24 24"><path d="M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
+  <symbol id="hx-chl" viewBox="0 0 24 24"><path d="M14.5 6.5L9 12l5.5 5.5"/></symbol>
+  <symbol id="hx-chr" viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></symbol>
+  <symbol id="hx-drive" viewBox="0 0 24 24"><path d="M7.2 18.2a4.4 4.4 0 0 1-.6-8.7 6 6 0 0 1 11.4 1.4 3.7 3.7 0 0 1-.4 7.3z"/><path d="M9.5 13.3l1.8 1.8 3.4-3.6"/></symbol>
+  <symbol id="hx-pen" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4.4L16.6 4.2a2.1 2.1 0 0 1 3 3L8.6 18.5z"/><path d="M14.4 6.4l3.5 3.5"/></symbol>
+</svg>
+
 
 <!-- LOGIN SCREEN (username + password, or Google) -->
 <div id="verTag" title="Version">ver.0.0.1</div>
@@ -1720,6 +1933,7 @@ table.hp-t td { height: 32px; border: 1px solid var(--line); padding: 0; positio
       </div>
     </div>
 
+    <label class="hx-search" for="hubSearch"><svg class="hx-ic"><use href="#hx-search"/></svg><input id="hubSearch" type="search" placeholder="Search tools, projects, files…" autocomplete="off" aria-label="Search tools"><kbd>Ctrl K</kbd></label>
     <div class="topbar-actions">
             <a class="btn" id="schLink" href="Schedule-Dashboard.html" target="_blank" rel="noopener" title="Open the Drawing Schedule Dashboard (reads your Google Sheet) in a new tab" style="text-decoration:none;background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700;"><svg class="tb-ic" viewBox="0 0 24 24" style="stroke:#fff"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 5v-2M15 5v-2M8 14h4M8 17h7"/></svg> Schedule</a>
             <a class="btn" id="rcLink" href="RC-Section-Design.html" target="_blank" rel="noopener" title="Open the RC Section Design (EC2) tool in a new tab" style="text-decoration:none;background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700;"><svg class="tb-ic" viewBox="0 0 24 24" style="stroke:#fff"><rect x="5" y="4" width="14" height="16" rx="1"/><circle cx="9" cy="16" r="1.2"/><circle cx="15" cy="16" r="1.2"/><circle cx="9" cy="8" r="1.2"/><circle cx="15" cy="8" r="1.2"/></svg>RC Design</a>
@@ -1732,6 +1946,9 @@ table.hp-t td { height: 32px; border: 1px solid var(--line); padding: 0; positio
         <input type="file" id="fileTop" multiple hidden><svg class="tb-ic" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>Upload
       </label>
             <button class="btn" id="newNoteBtn" title="Create a new Markdown/Text note in current folder"><svg class="tb-ic" viewBox="0 0 24 24"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L12 14.6 8 15.5l.9-4Z"/></svg>+ New Note</button>
+            <button class="btn hx-only" type="button" data-hp-mark><svg class="hx-ic" style="width:14px;height:14px;margin-right:5px"><use href="#hx-calendar"/></svg>Mark Appointment</button>
+            <button class="hx-bell hx-only" id="hxBell" type="button" title="Pending approvals" aria-label="Pending approvals"><svg class="hx-ic"><use href="#hx-bell"/></svg></button>
+            <span class="hx-status hx-only" id="hxStat"><i></i><span id="hxStatT">Drive not connected</span></span>
             <button class="btn btn-icon" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"></button>
             <button class="btn" id="saveRevTopBtn" hidden>💾 Save Version</button>
             <button class="btn" id="shareLinkTopBtn" hidden>🔗 Share Link</button>
@@ -1743,20 +1960,31 @@ table.hp-t td { height: 32px; border: 1px solid var(--line); padding: 0; positio
 
     <!-- LEFT MENU -->
     <aside class="hubnav" id="hubnav" aria-label="Main menu">
-      <div class="hn-me"><span class="hn-av">TC</span><div><b>Thach Chitaproum</b><span>Deputy Head · Technical Dept.</span></div></div>
-      <nav class="hn-list">
-        <a href="#" class="on" data-hn="top"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard Overview</a>
-        <a href="Schedule-Dashboard.html" target="_blank" rel="noopener" data-bust><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>Project Portfolio<em id="hnProjB" hidden></em></a>
-        <a href="Schedule-Dashboard.html#team" target="_blank" rel="noopener" data-bust><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 20c0-3-2-5-5-5.5"/></svg>Team &amp; Resource Allocation</a>
-        <a href="#hubAppr" data-hn="appr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Approvals &amp; Sign-Offs<em class="red" id="hnApprB" hidden></em></a>
-        <a href="Document-Control.html"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg>Submittals &amp; Task Logs</a>
-        <a href="CalcPrime.html" target="_blank" rel="noopener" data-bust><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/></svg>Engineering Calculators</a>
-        <a href="https://intranet.smcd.com.kh/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-4 4-4 14 0 18M12 3c4 4 4 14 0 18"/></svg>SMCD Intranet Links</a>
-        <a href="#" class="soon" data-hn="soon" title="Coming soon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Timesheets &amp; Costs<em>Soon</em></a>
-        <a href="#" data-hn="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      <div class="hx-brand">Thach Chitaproum<br>Technical Dept.</div>
+      <div class="hx-prof"><div class="hx-av">TC</div><div><div class="hx-pname">Thach Chitaproum</div><div class="hx-prole">Deputy Head · Technical Dept.</div><div class="hx-pst"><i></i>Online</div></div></div>
+      <div class="hx-nl">Workspace</div>
+      <nav class="hx-nav">
+        <a href="#" class="on" data-hn="top"><svg class="hx-ic"><use href="#hx-grid"/></svg>Dashboard Overview</a>
+        <a href="Schedule-Dashboard.html" target="_blank" rel="noopener" data-bust><svg class="hx-ic"><use href="#hx-folder"/></svg>Project Portfolio<em id="hnProjB" hidden></em></a>
+        <a href="Schedule-Dashboard.html#team" target="_blank" rel="noopener" data-bust><svg class="hx-ic"><use href="#hx-users"/></svg>Team &amp; Resource Allocation</a>
+        <a href="#hubAppr" data-hn="appr"><svg class="hx-ic"><use href="#hx-check"/></svg>Approvals &amp; Sign-Offs<em id="hnApprB">0</em></a>
+        <a href="Document-Control.html"><svg class="hx-ic"><use href="#hx-file"/></svg>Submittals &amp; Task Logs</a>
       </nav>
-      <div class="hn-stat"><div>Active Projects: <b id="hnProj">–</b></div><div>Total Staff: <b id="hnStaff">–</b></div><div>Pending Approvals: <b id="hnPend">0</b></div>
-        <div class="hn-btns"><button type="button" data-hn="conn">Connect Drive</button><button type="button" data-hn="out">Sign out</button></div></div>
+      <div class="hx-nl">Tools</div>
+      <nav class="hx-nav">
+        <a href="CalcPrime.html" target="_blank" rel="noopener" data-bust><svg class="hx-ic"><use href="#hx-calc"/></svg>Engineering Calculators</a>
+        <a href="https://intranet.smcd.com.kh/" target="_blank" rel="noopener"><svg class="hx-ic"><use href="#hx-globe"/></svg>SMCD Intranet Links</a>
+        <a href="#" class="soon" data-hn="soon" title="Coming soon"><svg class="hx-ic"><use href="#hx-clock"/></svg>Timesheets &amp; Costs<em class="soon">Soon</em></a>
+      </nav>
+      <div class="hx-nl">Account</div>
+      <nav class="hx-nav">
+        <a href="#" data-hn="set"><svg class="hx-ic"><use href="#hx-settings"/></svg>Settings</a>
+      </nav>
+      <div class="hx-foot">
+        <div class="hx-card"><div class="hx-st"><span>Active Projects</span><b id="hnProj">–</b></div><div class="hx-st"><span>Staff</span><b id="hnStaff">–</b></div><div class="hx-st"><span>Approvals</span><b id="hnPend">0</b></div></div>
+        <div class="hx-card hx-drv"><div class="hx-dr"><svg class="hx-ic"><use href="#hx-drive"/></svg><span>Google Drive Sync</span><i id="hxDot" class="off"></i></div>
+          <div class="hx-db"><button type="button" class="hx-sb pri" data-hn="conn">Connect Drive</button><button type="button" class="hx-sb" data-hn="out">Sign Out</button></div></div>
+      </div>
     </aside>
     <!-- (old Drive explorer: kept hidden, still used by the Drive sync code) -->
     <aside class="sidebar-left" id="side">
@@ -1848,17 +2076,19 @@ table.hp-t td { height: 32px; border: 1px solid var(--line); padding: 0; positio
         <div class="dash" id="dash">
           <div class="dash-note" id="dashDrive"></div>
           <div class="hp-head"><h2>Dashboard Overview</h2><p id="hpDate"></p></div>
-          <div class="hubgrid">
-<a class="tool pm" href="Schedule-Dashboard.html" target="_blank" rel="noopener" data-bust style="--c:#1d6fb8"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 58h26M18 58V12M10 12h30M10 12v7M18 12l8 8M18 20l8 8M18 28l8 8M18 36l8 8M18 44l8 8M26 20V12M40 12v14"/><rect x="36" y="26" width="8" height="6" fill="currentColor" fill-opacity=".25"/><rect x="40" y="36" width="19" height="22" rx="2.5" fill="currentColor" fill-opacity=".12"/><path d="M45 36v-2h9v2M44 44l2.2 2.2L50 42M44 52l2.2 2.2L50 50M52 44h4M52 52h4"/></svg></span><span class="tool-tx"><b>Project Management</b><span>Site status, tasks, submittals &amp; engineering review</span><em style="color:#15803d">Schedule Dashboard ›</em></span></a>
-<a class="tool dc" href="Document-Control.html" style="--c:#2563a6"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6h26l12 12v40H14z" fill="currentColor" fill-opacity=".1"/><path d="M40 6v12h12M22 26h16M22 34h24M22 42h14"/><circle cx="46" cy="48" r="10" fill="var(--bg-surface)"/><path d="M41 48l4 4 7-8"/></svg></span><span class="tool-tx"><b>Document Control</b><span>Drawing logs, approvals, transmittals &amp; RFCs</span><em style="color:#c2410c">⚠ <span id="dcCount">0</span> Pending Approvals</em></span></a>
-<a class="tool sm" href="https://intranet.smcd.com.kh/" target="_blank" rel="noopener" style="--c:#1e6aa8"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="26" height="38" rx="2" fill="currentColor" fill-opacity=".1"/><path d="M16 28h4M26 28h4M16 36h4M26 36h4M16 44h4M26 44h4M20 58v-8h6v8M4 58h56"/><circle cx="46" cy="22" r="12" fill="var(--bg-surface)"/><path d="M34 22h24M46 10c-5 5-5 19 0 24M46 10c5 5 5 19 0 24"/></svg></span><span class="tool-tx"><b>SMCD Intranet</b><span>Company engineering portal, guidelines &amp; news</span><em style="color:#1d4ed8">Latest Updates ›</em></span></a>
-<a class="tool rc" href="RC-Section-Design.html" target="_blank" rel="noopener" data-bust style="--c:#475a86"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22l20-10 22 10v26L32 58 12 48z" fill="currentColor" fill-opacity=".08"/><path d="M12 22l20 10 22-10M32 32v26M20 18v26M44 16v26M12 34l20 10 22-10"/><circle cx="12" cy="48" r="1.6" fill="currentColor"/><circle cx="32" cy="58" r="1.6" fill="currentColor"/><circle cx="54" cy="48" r="1.6" fill="currentColor"/></svg></span><span class="tool-tx"><b>RC Design</b><span>Reinforced concrete calculations, beam &amp; slab schedules</span><em style="color:#1d4ed8">RC Section Design (EC2) ›</em></span></a>
-<a class="tool cp" href="CalcPrime.html" target="_blank" rel="noopener" data-bust style="--c:#4f6fa8"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="26" y="8" width="30" height="48" rx="4" fill="currentColor" fill-opacity=".1"/><rect x="31" y="14" width="20" height="10" rx="1.5"/><path d="M33 33h2M41 33h2M49 33h2M33 41h2M41 41h2M49 41h2M33 49h2M41 49h2M49 49h2"/><path d="M8 26h12M14 20v12M8 44h12"/></svg></span><span class="tool-tx"><b>CalcPrime</b><span>Structural formulas, loading calculations, material estimates</span><em style="color:#7c3aed">Quick Tools ›</em></span></a>
-<a class="tool gt" href="Timeline-Gantt.html" target="_blank" rel="noopener" data-bust style="--c:#2f6fa8"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="52" height="48" rx="4" fill="currentColor" fill-opacity=".07"/><path d="M6 18h52M20 18v38"/><rect x="24" y="23" width="18" height="6" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="30" y="33" width="22" height="6" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="38" y="43" width="14" height="6" rx="2" fill="currentColor" fill-opacity=".35"/><path d="M10 26h6M10 36h6M10 46h6"/></svg></span><span class="tool-tx"><b>Timeline Gantt</b><span>Construction schedule, milestones &amp; critical path</span><em style="color:#15803d">Schedule builder ›</em></span></a>
-<a class="tool dk" href="Drawing-Checking.html" data-bust style="--c:#a13e36"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6h30l10 10v42H12z" fill="currentColor" fill-opacity=".1"/><path d="M42 6v10h10M20 24h16M20 32h12"/><circle cx="42" cy="44" r="9" fill="var(--bg-surface)"/><path d="M38 44l3 3 6-6"/></svg></span><span class="tool-tx"><b>Drawing Checking</b><span>Shop drawing QA/QC: bar marks, schedules &amp; title block</span><em style="color:#a13e36">Open Checker ›</em></span></a>
-<a class="tool lb" href="Structural-Library.html" target="_blank" rel="noopener" data-bust style="--c:#0b6464"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10h14v46H8zM22 10h14v46H22z" fill="currentColor" fill-opacity=".1"/><path d="M8 18h14M8 48h14M22 18h14M22 48h14"/><path d="M40 14l13-4 8 44-13 4z" fill="currentColor" fill-opacity=".1"/><path d="M44 24l9-3M45 31l9-3"/></svg></span><span class="tool-tx"><b>Design Library</b><span>Structural study notes, reference tables &amp; Drive Book Store</span><em style="color:#0b6464">Open Library ›</em></span></a>
-<a class="tool sa" href="Schedule-Analysis.html" target="_blank" rel="noopener" data-bust style="--c:#257de0"><span class="tool-ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 54h50M8 54V10"/><path d="M14 44l12-14 10 8 14-20" /><circle cx="50" cy="18" r="3" fill="currentColor"/><path d="M14 22h14M14 30h8" opacity=".5"/></svg></span><span class="tool-tx"><b>Schedule Analysis</b><span>Risk and progress analysis of a project schedule, with 4D simulation from an IFC model</span><em style="color:#257de0">Open Analysis ›</em></span></a>
-          </div>
+          <section class="hx-kpis" id="hxKpis"></section>
+          <section class="hx-apps" id="hxApps">
+<a class="app-card" href="Schedule-Dashboard.html" target="_blank" rel="noopener" data-bust style="--c:#2563eb"><div class="ac-top"><span class="ac-ic"><svg class="hx-ic"><use href="#hx-building"/></svg></span><h3>Project Management</h3><span class="ac-b" id="hxPmB" hidden></span></div><p>Site status, tasks, schedules &amp; engineering review</p><span class="ac-l">Schedule Dashboard<svg class="hx-ar"><use href="#hx-arrow"/></svg></span></a>
+<a class="app-card" href="Document-Control.html" style="--c:#4f46e5"><div class="ac-top"><span class="ac-ic"><svg class="hx-ic"><use href="#hx-foldercheck"/></svg></span><h3>Document Control</h3></div><p>Drawing logs, approvals, transmittals &amp; RFCs</p><span class="ac-l"><span><span id="dcCount">0</span> Pending Approvals</span><svg class="hx-ar"><use href="#hx-arrow"/></svg></span></a>
+<a class="app-card" href="https://intranet.smcd.com.kh/" target="_blank" rel="noopener" style="--c:#0d9488"><div class="ac-top"><span class="ac-ic"><svg class="hx-ic"><use href="#hx-globe"/></svg></span><h3>SMCD Intranet</h3><span class="ac-b">Active</span></div><p>Company guidelines &amp; news</p><span class="ac-l">Latest Updates<svg class="hx-ar"><use href="#hx-arrow"/></svg></span></a>
+<a class="app-card" href="RC-Section-Design.html" target="_blank" rel="noopener" data-bust style="--c:#9333ea"><div class="ac-top"><span class="ac-ic"><svg class="hx-ic"><use href="#hx-cube"/></svg></span><h3>RC Design</h3><span class="ac-b">EC2 Standard</span></div><p>Reinforced concrete calculations, beam &amp; slab schedules</p><span class="ac-l">RC Section Design (EC2)<svg class="hx-ar"><use href="#hx-arrow"/></svg></span></a>
+<a class="app-card" href="CalcPrime.html" target="_blank" rel="noopener" data-bust style="--c:#16a34a"><div class="ac-top"><span class="ac-ic"><svg class="hx-ic"><use href="#hx-calc"/></svg></span><h3>CalcPrime</h3><span class="ac-b">Calculators</span></div><p>Structural formulas &amp; loading estimate</p><span class="ac-l">Quick Tools<svg class="hx-ar"><use href="#hx-arrow"/></svg></span></a>
+<a class="app-card" href="Timeline-Gantt.html" target="_blank" rel="noopener" data-bust style="--c:#d97706"><div class="ac-top"><span class="ac-ic"><svg class="hx-ic"><use href="#hx-gantt"/></svg></span><h3>Timeline Gantt</h3><span class="ac-b">Gantt View</span></div><p>Construction schedule &amp; critical path</p><span class="ac-l">Schedule builder<svg class="hx-ar"><use href="#hx-arrow"/></svg></span></a>
+<a class="app-card" href="Drawing-Checking.html" data-bust style="--c:#e11d48"><div class="ac-top"><span class="ac-ic"><svg class="hx-ic"><use href="#hx-clip"/></svg></span><h3>Drawing Checking</h3><span class="ac-b">QA/QC Ready</span></div><p>Shop drawing QA/QC, bar marks &amp; title block</p><span class="ac-l">Open Checker<svg class="hx-ar"><use href="#hx-arrow"/></svg></span></a>
+<a class="app-card" href="Structural-Library.html" target="_blank" rel="noopener" data-bust style="--c:#059669"><div class="ac-top"><span class="ac-ic"><svg class="hx-ic"><use href="#hx-book"/></svg></span><h3>Design Library</h3><span class="ac-b">Drive Book Store</span></div><p>Study notes, reference tables &amp; Drive Book Store</p><span class="ac-l">Open Library<svg class="hx-ar"><use href="#hx-arrow"/></svg></span></a>
+<a class="app-card" href="Schedule-Analysis.html" target="_blank" rel="noopener" data-bust style="--c:#3b5bdb"><div class="ac-top"><span class="ac-ic"><svg class="hx-ic"><use href="#hx-chart"/></svg></span><h3>Schedule Analysis</h3><span class="ac-b">Analytics · 4D</span></div><p>Risk &amp; progress analysis of a project schedule, with 4D simulation from an IFC model</p><span class="ac-l">Open Analysis<svg class="hx-ar"><use href="#hx-arrow"/></svg></span></a>
+          </section>
+          <p class="hx-none" id="hxNone" hidden>No tool matches your search.</p>
           <div hidden><div id="dashKpis"></div><div id="dashStatus"></div><div id="dashFolders"></div>
             <div class="dcard" id="dashRecent"></div>
             <div class="dcard">
@@ -1871,10 +2101,11 @@ table.hp-t td { height: 32px; border: 1px solid var(--line); padding: 0; positio
                 <span class="dash-btns"><span class="dbtn out">Browse Files</span><span class="dbtn out">＋ Upload File</span></span>
               </label>
             </div></div>
-          <div class="hp-grid">
-            <section class="hp-pn" id="hubCal"><div id="hpCal"></div></section>
-            <section class="hp-pn" id="hubProg"><h3>Project Progress &amp; Resource Allocation</h3><div class="hp-s" id="hpProgS">From the Schedule Dashboard</div><div id="hpProg"></div></section>
-          </div>
+          <section class="hx-bottom">
+            <div class="hx-pn" id="hubCal"><div id="hpCal"></div></div>
+            <div class="hx-pn" id="hubProg"><div class="hx-ph"><span class="hx-pt">Project Progress &amp; Resource Allocation</span><span class="hx-lgd"><span><i class="act"></i>Actual</span><span><i class="plan"></i>Planned</span></span></div><div class="hx-ps" id="hpProgS">From the Schedule Dashboard</div><div id="hpProg"></div></div>
+            <div class="hx-pn" id="hubStaff"><div class="hx-ph"><span class="hx-pt">Staff by Base</span><span class="hx-psub" id="hxStaffN"></span></div><div id="hpStaff"></div></div>
+          </section>
         </div>
       </div>
 
@@ -4245,7 +4476,7 @@ function renderDashboard() {
   const cnt = { Approved: 0, Review: 0, Draft: 0, Personal: 0, none: 0 };
   files.forEach(f => { const t = tags[key(f)]; if (cnt[t] !== undefined) cnt[t]++; else cnt.none++; });
   if ($("#dcCount")) $("#dcCount").textContent = cnt.Review;
-  hubPanels(files, tags); hubProg();
+  hubConn(conn); hubPanels(files, tags); hubProg();
   const errs = qa.reduce((a, q) => a + (q.err || 0), 0), errFiles = qa.filter(q => q.err > 0).length;
 
   $("#dashDrive").innerHTML = conn ? "" : `<span>Google Drive isn't connected, so only recent files are counted.</span><button type="button" class="btn btn-sm btn-primary" id="dashSync">Connect Drive</button>`;
@@ -4294,37 +4525,58 @@ $("#dash").addEventListener("click", e => {
 const HP_TAG = c => ({ "On Track": "ok", "At Risk": "mid", "Late": "bad" }[c] || "ok");
 const HP_COL = c => ({ "On Track": "#22a559", "At Risk": "#f59e0b", "Late": "#e34242" }[c] || "#22a559");
 const hpTime = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+const HX = { proj: null, staff: null, pend: 0 };
+const pc1 = x => Math.round(x * 1000) / 10 + "%";
+function hubKpi() {
+  const el = $("#hxKpis"); if (!el) return;
+  const P = HX.proj, S = HX.staff, n = P ? P.length : null, late = P ? P.filter(p => p.cat == "Late").length : 0, risk = P ? P.filter(p => p.cat == "At Risk").length : 0, nb = S && S.byBase ? Object.keys(S.byBase).length : 0;
+  const now = new Date(), q = Math.floor(now.getMonth() / 3), a = new Date(now.getFullYear(), q * 3, 1), b = new Date(now.getFullYear(), q * 3 + 3, 1), qp = Math.round((now - a) / (b - a) * 100);
+  const ic = n => `<svg class="hx-ic"><use href="#hx-${n}"/></svg>`;
+  const k = (c, i, l, v, s) => `<div class="hx-k" style="--c:${c}"><span class="hx-t">${ic(i)}</span><div class="hx-kb"><div class="hx-kl">${l}</div><div class="hx-kv">${v}</div><div class="hx-ks">${s}</div></div></div>`;
+  el.innerHTML = k("#2563eb", "briefcase", "Active Projects", n == null ? "–" : n, n == null ? "Open the Schedule Dashboard once" : `${late} late · ${n - late - risk} on track${risk ? " · " + risk + " at risk" : ""}`)
+    + k("#4f46e5", "users", "Total Technical Staff", S ? S.n : "–", S ? nb + " base" + (nb == 1 ? "" : "s") : "From the Schedule Dashboard")
+    + k("#16a34a", "check", "Pending Approvals", HX.pend, HX.pend ? "waiting for your check" : "All clear")
+    + `<div class="hx-k wide" style="--c:#2563eb"><span class="hx-t">${ic("calendar")}</span><div class="hx-kb"><div class="hx-kl">Current Work Period</div><div class="hx-kv">Q${q + 1} ${now.getFullYear()}<small>${qp}%</small></div></div><div class="hx-kbar"><span style="width:${qp}%"></span></div></div>`;
+  const bl = $("#hxBell"); if (bl) bl.classList.toggle("has", HX.pend > 0);
+  if ($("#hnPend")) $("#hnPend").textContent = HX.pend;
+  if ($("#hnProj")) $("#hnProj").textContent = n == null ? "–" : n; if ($("#hnStaff")) $("#hnStaff").textContent = S ? S.n : "–";
+  const pb = $("#hnProjB"); if (pb) { pb.hidden = n == null; pb.textContent = n + " Active"; }
+  const sb = $("#hxPmB"); if (sb) { sb.hidden = n == null; sb.textContent = n + " Site" + (n == 1 ? "" : "s"); }
+}
+function hubConn(c) {
+  const s = $("#hxStat"), t = $("#hxStatT"), d = $("#hxDot");
+  if (s) s.classList.toggle("off", !c); if (t) t.textContent = c ? "Drive connected" : "Drive not connected"; if (d) d.classList.toggle("off", !c);
+}
 function hubPanels(files, tags) {
   const key = f => f.id || f.name, rev = files.filter(f => tags[key(f)] === "Review");
-  const el = $("#hpAppr"); if (!el) return;
-  el.innerHTML = rev.length ? rev.slice(0, 6).map((f, i) => `<div class="hp-ap"><div><b title="${esc(f.name)}">${esc(f.name)}</b><small>${esc(f.folder)} · waiting for your check</small></div><button type="button" class="hp-rb${i ? "" : " pri"}" data-hp-open="${esc(f.id || "")}" data-hp-name="${esc(f.name)}" data-hp-folder="${esc(f.folder)}">${i ? "Review" : "Review &amp; Sign"}</button></div>`).join("") + (rev.length > 6 ? `<div class="hp-empty">+ ${rev.length - 6} more in Document Control</div>` : "") + `<div class="hp-foot">● ${rev.length} Pending</div>`
-    : `<div class="hp-empty">Nothing is waiting for review. Tag a file “For review” in Document Control and it appears here.</div>`;
-  const b = $("#hnApprB"); if (b) { b.hidden = !rev.length; b.textContent = rev.length; }
-  if ($("#hnPend")) $("#hnPend").textContent = rev.length;
+  HX.pend = rev.length; const b = $("#hnApprB"); if (b) b.textContent = rev.length; hubKpi();
 }
-const HP_PAL = ["#1f5f8b", "#b5532b", "#2f8f6b", "#c9a227", "#7a5aa6", "#4a9ab5", "#9aa7b1"];
-function hpPie(st) {
-  if (!st || !st.byBase) return "";
-  let rows = Object.entries(st.byBase).sort((a, b) => b[1] - a[1]); if (rows.length > 6) rows = [...rows.slice(0, 5), ["Other", rows.slice(5).reduce((x, y) => x + y[1], 0)]];
-  const tot = rows.reduce((x, r) => x + r[1], 0); if (!tot) return ""; const R = 56, C = 60; let a0 = -Math.PI / 2, g = "";
-  rows.forEach(([l, v], i) => { const f = v / tot, a1 = a0 + f * 2 * Math.PI, col = HP_PAL[i % HP_PAL.length];
-    g += f > .9999 ? `<circle cx="${C}" cy="${C}" r="${R}" fill="${col}"/>` : `<path d="M${C},${C} L${C + R * Math.cos(a0)},${C + R * Math.sin(a0)} A${R},${R} 0 ${f > .5 ? 1 : 0} 1 ${C + R * Math.cos(a1)},${C + R * Math.sin(a1)} Z" fill="${col}" stroke="var(--bg-surface,#fff)" stroke-width="1.5"/>`;
-    if (f >= .09) { const am = (a0 + a1) / 2; g += `<text x="${C + R * .62 * Math.cos(am)}" y="${C + R * .62 * Math.sin(am) + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${Math.round(f * 100)}%</text>`; }
-    a0 = a1; });
-  return `<div class="hp-pie"><b>Staff by base · ${tot}</b><div><svg viewBox="0 0 120 120" width="190" height="190">${g}</svg><div class="hp-pl">${rows.map(([l, v], i) => `<div><i style="background:${HP_PAL[i % HP_PAL.length]}"></i>${esc(l)} <b>${v}</b></div>`).join("")}</div></div></div>`;
+const HP_PAL = ["#3b82f6", "#fb7185", "#14b8a6", "#f59e0b", "#8b5cf6", "#06b6d4", "#94a3b8"];
+function hxDonut(S) {
+  if (!S || !S.byBase) return `<div class="hx-empty">No staff data yet.</div>`;
+  let rows = Object.entries(S.byBase).sort((a, b) => b[1] - a[1]); if (rows.length > 6) rows = [...rows.slice(0, 5), ["Other", rows.slice(5).reduce((x, y) => x + y[1], 0)]];
+  const tot = rows.reduce((x, r) => x + r[1], 0); if (!tot) return `<div class="hx-empty">No staff data yet.</div>`;
+  const C = 2 * Math.PI * 48; let off = 0;
+  const arcs = rows.map(([l, v], i) => { const len = v / tot * C, d = rows.length > 1 ? Math.max(.1, len - 9) : C; const s = `<circle cx="66" cy="66" r="48" fill="none" stroke="${HP_PAL[i % HP_PAL.length]}" stroke-width="13" ${rows.length > 1 ? 'stroke-linecap="round"' : ""} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 66 66)"/>`; off += len; return s; }).join("");
+  const sn = $("#hxStaffN"); if (sn) sn.textContent = tot + " Total";
+  return `<div class="donut-zone"><div class="donut"><svg viewBox="0 0 132 132" preserveAspectRatio="xMidYMid meet"><circle class="bg" cx="66" cy="66" r="48" fill="none" stroke-width="13"/>${arcs}</svg><div class="donut-c"><b>${tot}</b><span>Staff Deployed</span></div></div></div>
+    <div class="legend-rows">${rows.map(([l, v], i) => `<div class="lg-row"><i class="dot" style="background:${HP_PAL[i % HP_PAL.length]}"></i><span>${esc(l)}</span><b>${v} <em>(${Math.round(v / tot * 100)}%)</em></b></div>`).join("")}</div>`;
 }
 function hubProg() {
   const el = $("#hpProg"); if (!el) return; let d = null; try { d = JSON.parse(localStorage.getItem("hub_progress") || "null"); } catch (e) {}
-  if (!d || !d.projects) { el.innerHTML = `<div class="hp-empty">No progress yet. Open the <a href="Schedule-Dashboard.html" target="_blank" rel="noopener" data-bust>Schedule Dashboard</a> once and it appears here.</div>`; return; }
+  const st = $("#hpStaff");
+  if (!d || !d.projects) { HX.proj = null; HX.staff = null; el.innerHTML = `<div class="hx-empty">No progress yet. Open the <a href="Schedule-Dashboard.html" target="_blank" rel="noopener" data-bust style="color:var(--hxa);font-weight:600">Schedule Dashboard</a> once and it appears here.</div>`; if (st) st.innerHTML = `<div class="hx-empty">Staff by base appears after the Schedule Dashboard has been opened.</div>`; hubKpi(); return; }
+  HX.proj = d.projects; HX.staff = d.staff || null;
   $("#hpProgS").textContent = "From the Schedule Dashboard · updated " + hpTime(d.t);
-  const pc = x => Math.round(x * 1000) / 10 + "%";
-  el.innerHTML = `<div class="hp-mid"><div class="hp-bars">` + d.projects.slice(0, 6).map(p => `<div class="hp-pr"><div class="l"><div><b>${esc(p.name)}</b><small>Actual ${pc(p.a)} · Planned ${pc(p.pl)}${p.a0 != null ? ` · Last month ${pc(p.a0)} (${p.a - p.a0 >= 0 ? "+" : ""}${Math.round((p.a - p.a0) * 100)} pts)` : ""}</small></div><span class="hp-tag ${HP_TAG(p.cat)}">${esc(p.cat)}</span></div><div class="hp-bar"><i style="width:${Math.max(2, Math.min(100, p.a * 100))}%;background:${HP_COL(p.cat)}"></i></div></div>`).join("")
-    + `</div>` + hpPie(d.staff) + `</div>`
-    + `<div class="hp-tot"><div><b>${d.staff ? d.staff.n + " Personnel · " + d.staff.active + " with tasks" : d.projects.length + " projects"}</b><small>${d.staff ? Object.entries(d.staff.byDiv).map(([k, v]) => v + " " + esc(k)).join(" · ") : ""}</small></div><div><div class="big">${pc(d.tot.a)}</div><small style="text-align:right">Actual vs ${pc(d.tot.pl)} plan${d.tot.a0 != null ? "<br>Last month " + pc(d.tot.a0) : ""}</small></div></div>`;
-  if ($("#hnProj")) $("#hnProj").textContent = d.projects.length; if ($("#hnStaff")) $("#hnStaff").textContent = d.staff ? d.staff.n : "–";
-  const pb = $("#hnProjB"); if (pb) { pb.hidden = false; pb.textContent = d.projects.length + " Projects"; }
+  const w = x => Math.max(0, Math.min(100, x * 100)).toFixed(1);
+  el.innerHTML = `<div class="prog-list">` + d.projects.slice(0, 6).map(p => `<div class="prow"><div class="p-top"><span class="p-nm" title="${esc(p.name)}">${esc(p.name)}</span><span class="p-bd ${p.cat == "Late" ? "late" : p.cat == "At Risk" ? "risk" : "on"}">${esc(p.cat == "Late" ? "Late" : p.cat == "At Risk" ? "At Risk" : "On Track")}</span></div>
+    <div class="p-meta"><span>Actual <b>${pc1(p.a)}</b></span><span>Planned <b>${pc1(p.pl)}</b></span>${p.a0 != null ? `<span>Last month <b>${pc1(p.a0)}</b> (${p.a - p.a0 >= 0 ? "+" : ""}${Math.round((p.a - p.a0) * 100)} pts)</span>` : ""}</div>
+    <div class="hx-bar"><i class="plan" style="width:${w(p.pl)}%"></i><i class="act" style="width:${w(p.a)}%"></i></div></div>`).join("") + `</div>`
+    + `<div class="hx-tot"><div><b>${d.staff ? d.staff.n + " Personnel · " + d.staff.active + " with tasks" : d.projects.length + " projects"}</b><small>${d.staff && d.staff.byDiv ? Object.entries(d.staff.byDiv).map(([k, v]) => v + " " + esc(k)).join(" · ") : ""}</small></div><div><div class="big">${pc1(d.tot.a)}</div><small style="text-align:right">Actual vs ${pc1(d.tot.pl)} plan${d.tot.a0 != null ? "<br>Last month " + pc1(d.tot.a0) : ""}</small></div></div>`;
+  if (st) st.innerHTML = hxDonut(d.staff);
+  hubKpi();
 }
-const HC = { y: new Date().getFullYear(), m: new Date().getMonth(), sel: "" };
+const HC = { y: new Date().getFullYear(), m: new Date().getMonth(), sel: "", add: false };
 const hcKey = (y, m, d) => y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
 const hcAppts = () => LS("hub_appts") || [];
 function hubCal() {
@@ -4332,26 +4584,33 @@ function hubCal() {
   if (!HC.sel) HC.sel = todayK;
   const A = hcAppts(), first = new Date(HC.y, HC.m, 1), off = (first.getDay() + 6) % 7, dim = new Date(HC.y, HC.m + 1, 0).getDate();
   const mon = first.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-  let cells = ""; for (let i = 0; i < Math.ceil((off + dim) / 7) * 7; i++) { const d = i - off + 1; if (d < 1 || d > dim) { cells += (i % 7 == 0 ? "<tr>" : "") + "<td style='cursor:default'></td>" + (i % 7 == 6 ? "</tr>" : ""); continue; }
-    const k = hcKey(HC.y, HC.m, d); cells += (i % 7 == 0 ? "<tr>" : "") + `<td data-hp-day="${k}" class="${k == todayK ? "t" : ""} ${k == HC.sel ? "sel" : ""}">${d}${A.some(a => a.date == k) ? '<i class="hp-d"></i>' : ""}</td>` + (i % 7 == 6 ? "</tr>" : ""); }
+  let cells = "<span></span>".repeat(off); for (let d = 1; d <= dim; d++) { const k = hcKey(HC.y, HC.m, d); cells += `<span class="day${k == todayK ? " today" : ""}${k == HC.sel ? " sel" : ""}" data-hp-day="${k}">${d}${A.some(a => a.date == k) ? "<i></i>" : ""}</span>`; }
   const fmtD = k => new Date(k + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  const item = a => `<div class="hp-ev"><div><b>${esc(a.time || "All day")} · ${esc(a.title)}</b><span>${esc(fmtD(a.date))}</span></div><button type="button" data-hp-del="${esc(a.id)}" title="Delete">✕</button></div>`;
-  const day = A.filter(a => a.date == HC.sel).sort((x, y) => (x.time || "").localeCompare(y.time || "")), up = A.filter(a => a.date > HC.sel).sort((x, y) => (x.date + (x.time || "")).localeCompare(y.date + (y.time || ""))).slice(0, 4);
-  el.innerHTML = `<div class="hp-ch"><div><h3>Calendar &amp; Appointments</h3><div class="hp-s" style="margin-bottom:0">Click a day, then add an appointment</div></div><button type="button" class="hp-mk" data-hp-mark>＋ Mark Appointment</button></div>
-   <div class="hp-cal"><div><div class="hp-cn"><button type="button" data-hp-nav="-1">‹</button><span>${esc(mon)}</span><button type="button" data-hp-nav="1">›</button></div>
-    <table class="hp-t"><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>${cells}</table></div>
-    <div class="hp-q"><b>${esc(fmtD(HC.sel))}${HC.sel == todayK ? " (today)" : ""}</b><div class="in"><input id="hpT" placeholder="Title, e.g. Site inspection" aria-label="Title"><div class="r2"><input id="hpD" type="date" value="${esc(HC.sel)}" aria-label="Date"><input id="hpH" type="time" aria-label="Time"></div><button type="button" class="hp-mk" data-hp-add>Add</button></div>
-    ${day.length ? day.map(item).join("") : '<div class="hp-ev"><span>No appointments this day.</span></div>'}${up.length ? '<b style="display:block;margin:8px 0 4px">Upcoming</b>' + up.map(item).join("") : ""}</div></div>`;
+  const item = (a, up) => `<div class="agenda-item${up ? " up" : ""}"><span>${a.time ? esc(a.time) + " · " : ""}${esc(a.title)}${up ? `<small>${esc(fmtD(a.date))}</small>` : ""}</span><button type="button" data-hp-del="${esc(a.id)}" title="Delete" aria-label="Delete">✕</button></div>`;
+  const day = A.filter(a => a.date == HC.sel).sort((x, y) => (x.time || "").localeCompare(y.time || "")), up = A.filter(a => a.date > HC.sel).sort((x, y) => (x.date + (x.time || "")).localeCompare(y.date + (y.time || ""))).slice(0, 3);
+  el.innerHTML = `<div class="hx-ph"><span class="hx-pt">Calendar &amp; Appointments</span><a class="hx-ls" data-hp-mark><svg class="hx-ic"><use href="#hx-plus"/></svg>Mark Appointment</a></div>
+   <div class="cal" style="margin-top:9px"><div class="cal-main"><div class="cal-head"><span class="cal-month">${esc(mon)}</span><span class="cal-nav"><button type="button" data-hp-nav="-1" aria-label="Previous month"><svg><use href="#hx-chl"/></svg></button><button type="button" data-hp-nav="1" aria-label="Next month"><svg><use href="#hx-chr"/></svg></button></span></div>
+    <div class="weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="days">${cells}</div></div>
+    <div class="agenda"><span class="agenda-date">${esc(fmtD(HC.sel))}${HC.sel == todayK ? " · today" : ""}</span>${day.length ? day.map(a => item(a)).join("") : '<span class="agenda-none">No appointments.</span>'}${up.length ? '<span class="agenda-date" style="margin-top:3px">Upcoming</span>' + up.map(a => item(a, 1)).join("") : ""}
+    ${HC.add ? `<div class="agenda-form"><input id="hpT" placeholder="Title" aria-label="Title"><input id="hpD" type="date" value="${esc(HC.sel)}" aria-label="Date"><input id="hpH" type="time" aria-label="Time"><div class="r"><button type="button" data-hp-add>Add</button><button type="button" class="c" data-hp-cancel>Cancel</button></div></div>` : `<button type="button" class="agenda-add" data-hp-mark><svg class="hx-ic" style="width:12px;height:12px"><use href="#hx-plus"/></svg>Add Appointment</button>`}</div></div>`;
 }
+
+(function () {
+  const inp = $("#hubSearch"); if (!inp) return;
+  inp.addEventListener("input", () => { const q = inp.value.trim().toLowerCase(); let n = 0; document.querySelectorAll("#hxApps .app-card").forEach(c => { const ok = !q || c.textContent.toLowerCase().includes(q); c.hidden = !ok; if (ok) n++; }); const z = $("#hxNone"); if (z) z.hidden = n > 0; });
+  document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && document.querySelector(".workspace.nofile")) { e.preventDefault(); inp.focus(); inp.select(); } });
+  const bl = $("#hxBell"); if (bl) bl.addEventListener("click", () => { location.href = "Document-Control.html"; });
+})();
 document.addEventListener("click", e => {
   const t = e.target;
   const ob = t.closest && t.closest("[data-hp-open]"); if (ob) { if (ob.dataset.hpOpen) hubGo({ openId: ob.dataset.hpOpen, openName: ob.dataset.hpName, parentName: ob.dataset.hpFolder }); else gmsg("Connect Drive to open this file."); return; }
   const dy = t.closest && t.closest("[data-hp-day]"); if (dy) { HC.sel = dy.dataset.hpDay; hubCal(); return; }
   const nv = t.closest && t.closest("[data-hp-nav]"); if (nv) { const d = new Date(HC.y, HC.m + +nv.dataset.hpNav, 1); HC.y = d.getFullYear(); HC.m = d.getMonth(); hubCal(); return; }
   const dl = t.closest && t.closest("[data-hp-del]"); if (dl) { LS("hub_appts", hcAppts().filter(a => a.id != dl.dataset.hpDel)); hubCal(); return; }
-  if (t.closest && t.closest("[data-hp-mark]")) { const i = $("#hpT"); if (i) i.focus(); return; }
+  if (t.closest && t.closest("[data-hp-mark]")) { HC.add = true; hubCal(); const pn = $("#hubCal"); if (pn) pn.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => { const i = $("#hpT"); if (i) i.focus(); }, 60); return; }
+  if (t.closest && t.closest("[data-hp-cancel]")) { HC.add = false; hubCal(); return; }
   if (t.closest && t.closest("[data-hp-add]")) { const ti = $("#hpT").value.trim(), dt = $("#hpD").value; if (!ti || !dt) { gmsg("Enter a title and a date."); return; }
-    LS("hub_appts", [...hcAppts(), { id: "a" + Date.now(), title: ti, date: dt, time: $("#hpH").value }]); HC.sel = dt; const d = new Date(dt + "T00:00"); HC.y = d.getFullYear(); HC.m = d.getMonth(); hubCal(); return; }
+    LS("hub_appts", [...hcAppts(), { id: "a" + Date.now(), title: ti, date: dt, time: $("#hpH").value }]); HC.sel = dt; HC.add = false; const d = new Date(dt + "T00:00"); HC.y = d.getFullYear(); HC.m = d.getMonth(); hubCal(); return; }
   const hn = t.closest && t.closest("[data-hn]");
   if (hn) { const k = hn.dataset.hn; if (k == "soon") { e.preventDefault(); return; } e.preventDefault();
     if (k == "top") { $("#emptyStage").scrollTo({ top: 0, behavior: "smooth" }); $("#dashBtn").click(); }
@@ -4360,7 +4619,7 @@ document.addEventListener("click", e => {
   const bu = t.closest && t.closest("a[data-bust]"); if (bu && !bu.dataset.u0) { bu.dataset.u0 = bu.getAttribute("href"); }
   if (bu) { const [u, h] = bu.dataset.u0.split("#"); bu.href = u + "?v=" + Date.now() + (h ? "#" + h : ""); }
 });
-{ const d = $("#hpDate"); if (d) d.textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " · Technical Department"; hubCal(); hubProg(); }
+{ const d = $("#hpDate"); if (d) d.innerHTML = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + '<i style="display:inline-block;width:3px;height:3px;border-radius:50%;background:#c2cbdc;vertical-align:middle;margin:0 7px"></i>Technical Department'; hubCal(); hubProg(); }
 window.addEventListener("storage", e => { if (e.key == "hub_progress") hubProg(); });
 $("#dashBtn").onclick = () => closeDocument(false);
 // The right-hand File Info panel only shows while a file is open
