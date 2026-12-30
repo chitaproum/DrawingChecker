@@ -501,6 +501,8 @@ async function loadStaffTasks(){
       return {name: nm, who: staffOf(nm), project: cellText(g(I.p)), task: cellText(g(I.t)), type: cellText(g(I.ty)), role: cellText(g(I.ro)), s: cellDate(g(I.s)), f, a, status: st, timing, rm: cellText(g(I.rm))}; }).filter(x => x && x.task);
   } catch(e) { STT = []; }
 }
+// several people in one Draftsman cell, written "Kevin, Noren" (also ; / & + and)
+const whoNames = w => String(w || '').split(/[,;\/&+]|\band\b/i).map(x => x.trim()).filter(Boolean);
 function staffOf(t){
   t = String(t || '').trim().toLowerCase(); if (!t || !STAFF.length) return null;
   const e = STAFF.find(x => x.name.toLowerCase() == t); if (e) return e;
@@ -728,7 +730,7 @@ function kpis(c, unit){
 const pkRow = (title, sub, o, href) => `<div class="pk"><div><strong>${href ? `<a href="${href}" style="color:inherit">${esc(title)}</a>` : esc(title)}</strong><small>${esc(sub)}</small></div>${bar(o.a, o.pl, o.st)}<span class="n">${pct(o.a)}</span></div>`;
 function people(leaves){
   const by = {};
-  for (const r of leaves) { const k = r.t.who || 'Unassigned'; (by[k] = by[k] || []).push(r); }
+  for (const r of leaves) for (const k of (whoNames(r.t.who).length ? whoNames(r.t.who) : ['Unassigned'])) (by[k] = by[k] || []).push(r);
   const keys = Object.keys(by); if (keys.length < 2 && keys[0] == 'Unassigned') return '';
   return `<div><h2>Progress by draftsman</h2>${keys.sort().map(k => { const o = roll(by[k]);
     return pkRow(k, `${by[k].length} drawings · ${by[k].filter(r => r.st == 'Late').length} late`, o); }).join('')}</div>`;
@@ -970,10 +972,10 @@ const TM = {div: 'ALL', base: 'ALL', q: ''};
 function teamData(){
   const ok = PROJ.filter(p => p.c && p.c.n), by = new Map(), un = new Map();
   for (const p of ok) for (const r of p.c.leaves) {
-    const w = (r.t.who || '').trim(); if (!w || (!staffOf(w) && KDIV.has(w.toLowerCase()))) continue;   // a division name in the people column is not a person
+    for (const w of whoNames(r.t.who)) { if (!staffOf(w) && KDIV.has(w.toLowerCase())) continue;   // a division name in the people column is not a person
     const sp = staffOf(w), m = sp ? by : un, k = sp || w;
     if (!m.has(k)) m.set(k, {leaves: [], projects: new Set()});
-    const e = m.get(k); e.leaves.push(r); e.projects.add(p.name);
+    const e = m.get(k); if (!e.leaves.includes(r)) e.leaves.push(r); e.projects.add(p.name); }
   }
   const ex = new Map(), get = sp => { if (!ex.has(sp)) ex.set(sp, {des: [], chk: [], oth: []}); return ex.get(sp); };
   const names = v => String(v || '').split(/[,;\/&+]|\band\b/i).map(x => x.trim()).filter(Boolean);
@@ -1056,8 +1058,8 @@ function addRoles(p, per){
 const roleTxt = e => [e.L.length ? e.L.length + ' tasks' : '', e.D && e.D.length ? 'Designer ' + e.D.length : '', e.C && e.C.length ? 'Checker ' + e.C.length : '', e.O && e.O.length ? 'Other tasks ' + e.O.length : ''].filter(Boolean).join(' · ');
 function orgProject(p){
   const per = new Map();
-  for (const r of p.c.leaves) { const w = (r.t.who || '').trim(); if (!w || (!staffOf(w) && KDIV.has(w.toLowerCase()))) continue;
-    const sp = staffOf(w), k = sp ? sp.name : w; if (!per.has(k)) per.set(k, {s: sp, name: k, L: []}); per.get(k).L.push(r); }
+  for (const r of p.c.leaves) for (const w of whoNames(r.t.who)) { if (!staffOf(w) && KDIV.has(w.toLowerCase())) continue;
+    const sp = staffOf(w), k = sp ? sp.name : w; if (!per.has(k)) per.set(k, {s: sp, name: k, L: []}); if (!per.get(k).L.includes(r)) per.get(k).L.push(r); }
   addRoles(p, per);
   const list = [...per.values()].map(e => { const AL = [...new Set([...e.L, ...(e.D || []), ...(e.C || [])])], o = AL.length ? roll(AL) : {a: 0, pl: 0}, subs0 = AL, subs = [...new Set(e.L.map(r => r.div && r.div.name).filter(Boolean))]; return {...e, o, subs, late: e.L.filter(r => r.st == 'Late').length, dv: e.s ? orgCol(e.s) : (e.L[0].div && e.L[0].div.division) || 'Other', rk: e.s ? orgRank(e.s.pos) : 6}; });
   if (!list.length) return '';
@@ -1372,7 +1374,7 @@ function rpSlides(D, mode, sel){
     <aside class="rnote"><h3>What the numbers show</h3><p><b>Trend:</b> ${D.N > 1 ? (last.issued > first.issued ? 'output is rising' : last.issued < first.issued ? 'output is falling' : 'output is steady') + `, ${first.issued} → ${last.issued} drawings issued per month.` : `${last.issued} issued against ${last.planned} planned.`}</p>
     <p><b>Overdue:</b> ${D.overdue.length} drawings${D.overdue[0] ? `, longest ${late(D.overdue[0])} days late` : ''}</p><p><b>Most overdue division:</b> ${topDv ? esc(topDv[0]) + ' (' + topDv[1] + ')' : '—'}</p><p><b>Issued on time:</b> ${rate || '—'}</p></aside></div>`));
   /* achievements */
-  const who = {}; D.per.forEach(p => 0); D.leaves.filter(r => r.a >= 1 && r.af && D.months.includes(mkd(r.af))).forEach(r => { const k = r.t.who || '—'; who[k] = (who[k] || 0) + 1; }); const topW = Object.entries(who).filter(x => x[0] != '—').sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const who = {}; D.per.forEach(p => 0); D.leaves.filter(r => r.a >= 1 && r.af && D.months.includes(mkd(r.af))).forEach(r => { for (const w of (whoNames(r.t.who).length ? whoNames(r.t.who) : ['—'])) { const k = (staffOf(w) || {}).name || w; who[k] = (who[k] || 0) + 1; } }); const topW = Object.entries(who).filter(x => x[0] != '—').sort((a, b) => b[1] - a[1]).slice(0, 4);
   const projD = {}; D.per.forEach(() => 0); D.leaves.filter(r => r.a >= 1 && r.af && D.months.includes(mkd(r.af))).forEach(r => { projD[r.proj.name] = (projD[r.proj.name] || 0) + 1; }); const topP = Object.entries(projD).sort((a, b) => b[1] - a[1])[0];
   const ahead = cats.filter(x => x.g > .5).sort((a, b) => b.g - a.g);
   put('ach', sl('Key achievements', `<div class="rcards"><div class="rcd"><em>Delivery</em><h3>${iss} drawings issued</h3><p>${onT} on or before plan date${topP ? '. Most from ' + esc(topP[0]) + ' (' + topP[1] + ')' : ''}.</p><b>Result: ${rate ? rate + ' on time' : '—'}</b></div>
@@ -1406,7 +1408,7 @@ function rpSlides(D, mode, sel){
     /* staff of each project */
     D.ok.forEach(p => {
       const per = new Map();
-      for (const r of p.c.leaves) { const w = (r.t.who || '').trim(); if (!w || (!staffOf(w) && KDIV.has(w.toLowerCase()))) continue; const sp = staffOf(w), k = sp ? sp.name : w; if (!per.has(k)) per.set(k, {s: sp, name: k, L: []}); per.get(k).L.push(r); }
+      for (const r of p.c.leaves) for (const w of whoNames(r.t.who)) { if (!staffOf(w) && KDIV.has(w.toLowerCase())) continue; const sp = staffOf(w), k = sp ? sp.name : w; if (!per.has(k)) per.set(k, {s: sp, name: k, L: []}); if (!per.get(k).L.includes(r)) per.get(k).L.push(r); }
       const L = [...per.values()].map(e => ({...e, o: roll(e.L), late: e.L.filter(r => r.st == 'Late').length, dv: e.s ? orgCol(e.s) : (e.L[0].div && e.L[0].div.division) || 'Other', rk: e.s ? orgRank(e.s.pos) : 6}))
         .sort((x, y) => x.dv.localeCompare(y.dv) || x.rk - y.rk || x.name.localeCompare(y.name));
       if (!L.length) return;
@@ -1425,7 +1427,7 @@ function rpSlides(D, mode, sel){
   const nxtLab = D.N == 1 ? mlab(D.next[0].k) : mlab(D.next[0].k) + ' – ' + mlab(D.next[D.N - 1].k), tgt = D.next[D.N - 1].pl;
   const hasDiv = r => trs.some(x => x.t.toLowerCase() == dvOf(r)), openL = D.leaves.filter(r => r.a < 1), noDivOpen = openL.filter(r => !hasDiv(r)), noDivOver = D.overdue.filter(r => !hasDiv(r));
   const dc = L => { const m = new Map(); L.forEach(r => { const k = divTxt(r) || 'no division'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `“${esc(k)}” ${v}`).join(', '); }, nm3 = (L, k) => L.slice(0, k).map(r => `${esc(r.t.n)} (${esc(r.proj.name)}${divTxt(r) ? ', division “' + esc(divTxt(r)) + '”' : ', no division'})`).join('; ') + (L.length > k ? ` and ${L.length - k} more` : '');
-  const issL = D.leaves.filter(r => r.a >= 1 && r.af && D.months.includes(mkd(r.af))), unattr = issL.filter(r => !staffOf((r.t.who || '').trim())), uw = new Map();
+  const issL = D.leaves.filter(r => r.a >= 1 && r.af && D.months.includes(mkd(r.af))), unattr = issL.filter(r => !whoNames(r.t.who).some(w => staffOf(w))), uw = new Map();
   unattr.forEach(r => { const k = (r.t.who || '').trim() || 'blank'; uw.set(k, (uw.get(k) || 0) + 1); });
   const slate = p => p.c.leaves.filter(r => { const w = (r.t.who || '').trim(); return w && (staffOf(w) || !KDIV.has(w.toLowerCase())) && r.st == 'Late'; }).length;
   const lateRows = D.ok.map(p => ({name: p.name, od: D.overdue.filter(r => r.proj === p).length, sl: slate(p)})), lateSum = lateRows.reduce((x, r) => x + r.sl, 0), remaining = D.W - done;
