@@ -4735,25 +4735,30 @@ async function ifc4(file,inc,say4){
  }finally{try{api.CloseModel(id)}catch(e){}}}
 /* grouping, links */
 function grp4(){if(!M4)return[];if(M4._g)return M4._g;const m=new Map();for(const e of M4.el){const k=e[2]+'|'+e[3];let g=m.get(k);if(!g)m.set(k,g={k,lv:e[2],cat:e[3],n:0,vol:0});g.n++;g.vol+=e[5]}return M4._g=[...m.values()].sort((a,b)=>a.lv-b.lv||a.cat.localeCompare(b.cat))}
-const pk4=g=>{const[r,f,c]=[0,1,2].map(i=>BY[(g||[])[i]]?g[i]:0);return c?r&&f?[r,f,c]:r?[r,c]:f?[f,f,c]:[c]:r&&f?[r,f]:r?[r]:f?[f]:[]};
-function chk4(){const G=grp4().filter(x=>pk4(S.map4[x.k]).length),fnd=/^(Footing|Pile)$/,ver=/^(Column|Wall|Stair|Ramp|Member)$/,key=x=>fnd.test(x.cat)?-1:x.lv*2+(ver.test(x.cat)?1:0),ks=[...new Set(G.map(key))].sort((a,b)=>a-b),lab=x=>x.cat+' '+M4.lv[x.lv],o=[],seen=new Set();
+const pk4=g=>{const[r,f,c]=[0,1,2].map(i=>{const u=(g||[])[i];return u&&BY[u]?u:0});return c?r&&f?[r,f,c]:r?[r,c]:f?[f,f,c]:[c]:r&&f?[r,f]:r?[r]:f?[f]:[]};
+function chk4(){const G=grp4().filter(x=>/^(Footing|Pile|Slab|Beam|Column|Wall|Roof)$/.test(x.cat)&&pk4(S.map4[x.k]).length),fnd=/^(Footing|Pile)$/,ver=/^(Column|Wall|Stair|Ramp|Member)$/,key=x=>fnd.test(x.cat)?-1:x.lv*2+(ver.test(x.cat)?1:0),ks=[...new Set(G.map(key))].sort((a,b)=>a-b),lab=x=>x.cat+' '+M4.lv[x.lv],o=[],seen=new Set();
  for(let i=0;i+1<ks.length;i++)for(const A of G.filter(x=>key(x)==ks[i]))for(const B of G.filter(x=>key(x)==ks[i+1])){const a=pk4(S.map4[A.k]),b=pk4(S.map4[B.k]),u=a.at(-1),v=b.at(-1);if(u==v||seen.has(u+'|'+v))continue;seen.add(u+'|'+v);o.push([lab(A),lab(B),u,v,a[0]])}return o}
 function relink4(){if(!M4||M4.fixed)return;S.map4??={};for(const e of M4.el)e[4]=pk4(S.map4[e[2]+'|'+e[3]]);M4.chk=chk4();H4.lk=null}
 /* matching of level and type words to activity names */
 const ORDW={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10};
-function lvk(s,loose){s=String(s||'').toLowerCase();const k=new Set();if(/ground|\bg\/?f\b|lower ground|level\s*0\b|\bl0\b/.test(s))k.add('g');if(/found|footing|\bfdn\b|raft|pile/.test(s))k.add('f');if(/roof|\brf\b|terrace|top floor/.test(s))k.add('r');
+function lvk(s,loose){s=String(s||'').toLowerCase();const k=new Set();if(/ground|\bg\/?f\b|lower ground|level\s*0\b|\bl0\b/.test(s))k.add('g');
+ if(/found|footing|\bfdn\b|raft|pile|\bpit\b|\btopc\b|top of (pile|pc)|stump/.test(s))k.add('f');
+ if(/roof\s*top|top\s*roof|\brt\b|top of roof|rooftop|\btor\b/.test(s))k.add('rt');else if(/roof|\brf\b|terrace/.test(s))k.add('r');
  let m;const bm=/basement\s*-?\s*(\d+)?|\bb\s?-?(\d+)\b|\bbf\b/g;while((m=bm.exec(s)))k.add('b'+(m[1]||m[2]||1));
  for(const w in ORDW)if(s.includes(w))k.add('n'+ORDW[w]);
  const t=s.replace(/basement\s*-?\s*\d*|\bb\s?-?\d+\b/g,' ');const p1=/(\d+)\s*(?:st|nd|rd|th)?\s*[-_.]?\s*(?:f\b|fl\b|flr|floor|level|lvl|storey|story)/g,p2=/(?:level|lvl|floor|storey|story|\bl|\bf)\s*[-_.]?\s*(\d+)/g;while((m=p1.exec(t)))k.add('n'+ +m[1]);while((m=p2.exec(t)))k.add('n'+ +m[1]);
  if(loose){const n=t.match(/\d+/g);if(n)n.forEach(x=>k.add('n'+ +x))}if(k.has('n0'))k.add('g');return k}
 const CW={Slab:/slab|deck|suspended|raft/,Beam:/beam|girder|lintel/,Column:/column|\bcol\b|pier/,Wall:/wall|core|shear/,Footing:/footing|foundation|pile cap|pad\b|raft/,Pile:/pile/,Stair:/stair/,Ramp:/ramp/,Roof:/roof/,Member:/member|steel|truss/,Plate:/plate/,'Curtain wall':/curtain/},
- PH=[[0,/rebar|re-?bar|reinforc|steel\s*fix|\breinf/],[1,/form\s*work|formwork|shutter|falsework|forming|\bforms?\b|mou?ld/],[2,/concret|pour|\bcast|placing/]];
-function auto4(all){if(!M4||M4.fixed)return 0;S.map4??={};const L=T.leaf.map(t=>{const tx=(t.name+' '+(t.area||'')).toLowerCase(),ph=PH.find(p=>p[1].test(tx));return{t,tx,lk:lvk(tx,false),ph:ph?ph[0]:3}}).sort((p,q)=>p.t.ps-q.t.ps);let n=0;
- for(const g of grp4()){const cur=S.map4[g.k]||[0,0,0];if(!all&&cur.some(Boolean))continue;const lk=lvk(M4.lv[g.lv],true),cw=CW[g.cat]||new RegExp(g.cat.toLowerCase()),r=[0,0,0];
-  for(const x of L){if(!cw.test(x.tx)||![...lk].some(q=>x.lk.has(q)))continue;const p=x.ph==3?2:x.ph;if(!r[p])r[p]=x.t.uid}
+ CWF=/pile\s*cap|pilecap|footing|foundation|raft|\bpad\b|ground beam|grade beam|tie beam/,
+ PREP=/lean\s*concrete|compact|backfill|back fill|excavat|termite|soil|stone|sand|blinding|screed|waterproof|cutting|test/;
+const phase=n=>/rebar|re-?bar|reinforc|steel\s*fix|steel\s*bar|bar\s*bend|\breinf/.test(n)?0:/form\s*work|formwork|shutter|falsework|forming|\bforms?\b|mou?ld/.test(n)?1:/concret|pour|\bcast|placing/.test(n)&&!PREP.test(n)?2:PREP.test(n)?9:3;
+function auto4(all){if(!M4||M4.fixed)return 0;S.map4??={};const L=T.leaf.map(t=>{const nm=t.name.toLowerCase(),tx=nm+' '+(t.area||'').toLowerCase();return{t,tx,lk:lvk(tx,false),ph:phase(nm)}}).filter(x=>x.ph!=9).sort((p,q)=>p.t.ps-q.t.ps);let n=0;
+ for(const g of grp4()){const cur=S.map4[g.k]||[0,0,0];if(!all&&cur.some(Boolean))continue;const lk=lvk(M4.lv[g.lv],true),isF=lk.has('f');
+  const tries=isF?[g.cat=='Column'?/stump|column/:CWF]:[CW[g.cat]||new RegExp(g.cat.toLowerCase())];if(!isF&&g.cat=='Wall')tries.push(CW.Column);let r=[0,0,0];
+  for(const cw of tries){r=[0,0,0];let plain=0;for(const x of L){if(!cw.test(x.tx)||![...lk].some(q=>x.lk.has(q)))continue;if(x.ph==3){if(!plain)plain=x.t.uid;continue}if(!r[x.ph])r[x.ph]=x.t.uid}if(!r.some(Boolean)&&plain)r[2]=plain;if(r.some(Boolean))break}
   if(r.some(Boolean)){S.map4[g.k]=r;n++}}
  return n}
-const labA=u=>{const t=BY[u];return t?t.id+' · '+t.name:''};
+const labA=u=>{const t=u&&BY[u];return t?t.id+' · '+t.name:''};
 function setM4(m){M4=m;if(VW){try{VW.canvas.remove()}catch(e){}VW=null}H4.err=0;H4.box=null;H4.lk=null;H4.pick=-1;H4.sel=null;H4.sp=H4.sp||14;H4.lv=m?AL():15}
 const exM=()=>{const m=JSON.parse($('#model').textContent);m.fixed=1;return m};
 function own4(){if(H4.own===D.title)return;H4.own=D.title;setM4(null);const t=D.title;idb.get('m:'+t).then(r=>{if(!r||H4.own!==t||M4)return;setM4(r.ex?exM():r.M);relink4();if(tab==8)draw()})}
