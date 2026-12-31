@@ -1565,7 +1565,7 @@ function scaleDialog(p, len) {
 }
 /* ---------- automatic reading ---------- */
 function brief(f) { // short wording for the comment on the sheet
-  const [, a, b, c, d] = f.id.split('|'), m = f.marks[0], N = v => fmt(+v);
+  const [, a, b, c, d] = f.id.split('|').filter(x => !/^@\d+$/.test(x)), m = f.marks[0], N = v => fmt(+v); // '@0' at the end of an id only says which drawing of the file it belongs to
   switch (f.check) {
     case 1: return b === 'det' ? `Mark ${m}: label it in section ${c}` : b === 'X' ? `Mark ${m}: missing in section ${c}` : b === 'Y' ? `Mark ${m}: not cut by section ${c}` : b === 'E' ? (c ? `Mark ${m}: missing in section ${c.replace(/,/g, ', ')}` : `Mark ${m}: not shown in any section`) : `Mark ${m}: not on the elevation`;
     case 2: return b === 'T' ? `Mark ${m}: not on the drawing` : b === 'D' ? `Mark ${m}: not in the schedule` : `Mark ${m}: more than one row`;
