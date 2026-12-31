@@ -5209,6 +5209,869 @@
     }
 
     // =========================================================================
+    // 6b. DIALOGS, FILES & EVENT WIRING
+    // =========================================================================
+    function wireRebarModal() {
+      const modal = document.getElementById("rebar-modal");
+      const tabs = document.getElementById("rebar-tabs");
+      const req = document.getElementById("rebar-req");
+      const table = document.getElementById("rebar-table");
+      const legs = document.getElementById("rebar-legs");
+      legs.innerHTML = REBAR.stirrupLegs.map(n => `<option value="${n}">${n}</option>`).join("");
+      legs.addEventListener("change", () => draw());
+      const poor = document.getElementById("rebar-poor");
+      const pullMethod = document.getElementById("pull-method");
+      const pullTau = document.getElementById("pull-tau");
+      const pullOptions = () => ({ method: pullMethod.value, tau: Math.max(0, Number(pullTau.value) || 0) });
+      pullMethod.addEventListener("change", () => draw());
+      pullTau.addEventListener("input", () => draw());
+      poor.addEventListener("change", () => draw());
+      let kind = "slab";
+      const close = () => modal.classList.add("hidden");
+
+      const draw = () => {
+        const info = REBAR_TABLES[kind];
+        document.getElementById("rebar-heading").textContent = info.heading || "Reinforcement Tables";
+        document.getElementById("btn-length-sheet").classList.toggle("hidden", !info.sheet);
+        tabs.classList.toggle("hidden", Boolean(info.fixed && !info.group));
+        tabs.innerHTML = Object.entries(REBAR_TABLES).filter(([, t]) => (info.group ? t.group === info.group : !t.fixed)).map(([key, t]) =>
+          `<button type="button" data-tab="${key}" aria-pressed="${key === kind}" class="px-2.5 py-1.5 rounded-md border font-semibold cursor-pointer ${key === kind ? "bg-emerald-50 text-[#007a5e] border-emerald-300" : "bg-white text-slate-600 border-slate-300"}">${subTex(t.tab)}</button>`).join("");
+        document.getElementById("rebar-req-wrap").classList.toggle("hidden", !info.required);
+        document.getElementById("rebar-poor-wrap").classList.toggle("hidden", kind !== "lap");
+        document.getElementById("rebar-pull-wrap").classList.toggle("hidden", kind !== "pullout");
+        document.getElementById("pull-tau-wrap").classList.toggle("hidden", pullMethod.value !== "design");
+        document.getElementById("rebar-hint").textContent = info.group === "loads"
+          ? "BS EN 1991-1-1:2002. Insert a table, or open the calculation sheet"
+          : info.fixed
+          ? "Insert the table, or open the calculation sheet for other grades, covers and bar stresses"
+          : "Click a value to add it to the worksheet as a live formula";
+        document.getElementById("rebar-legs-wrap").classList.toggle("hidden", kind !== "stirrup");
+        document.getElementById("rebar-req-label").innerHTML = info.required ? subTex(info.required) : "";
+        table.innerHTML = `${info.fixed ? "" : `<div class="text-xs font-bold text-slate-700 mb-2">${rebarTitle(kind, legs.value)}</div>`}${rebarTableHtml(kind, { clickable: true, ...pullOptions(), poor: poor.value, legs: Number(legs.value), required: info.required ? Number(req.value) || 0 : 0 })}
+          ${info.fixed ? "" : `<p class="text-[11px] text-slate-500 mt-3">${info.required ? "Enter a required area to mark, for each diameter, the smallest value in the table that is enough. " : ""}Functions: <code class="font-mono-code">As_bar(d)</code>, <code class="font-mono-code">G_bar(d)</code>, <code class="font-mono-code">As_beam(n, d)</code>, <code class="font-mono-code">as_slab(d, s)</code>, <code class="font-mono-code">n_bars(As_req, d)</code>, <code class="font-mono-code">s_max(as_req, d)</code>, <code class="font-mono-code">Asv_stirrup(n, d, s_v)</code>, <code class="font-mono-code">sv_max(Asv_sv_req, n, d)</code></p>`}`;
+      };
+
+      let lastTab = "slab";
+      const openPanel = (name) => {
+        kind = name;
+        draw();
+        table.scrollTop = 0;
+        modal.classList.remove("hidden");
+      };
+      document.getElementById("btn-open-rebar").addEventListener("click", () => openPanel(lastTab));
+      document.getElementById("btn-open-anchorage").addEventListener("click", () => openPanel("anchor"));
+      document.getElementById("btn-open-lap").addEventListener("click", () => openPanel("lap"));
+      document.getElementById("btn-open-rcbeam").addEventListener("click", () => openCalcSheet("rcbeam", "RC beam design"));
+      document.getElementById("btn-open-pullout").addEventListener("click", () => openPanel("pullout"));
+      document.getElementById("btn-open-loads").addEventListener("click", () => openPanel("live"));
+      document.getElementById("btn-length-sheet").addEventListener("click", () => {
+        const info = REBAR_TABLES[kind];
+        close();
+        openCalcSheet(info.sheet, info.heading);
+      });
+      document.getElementById("btn-close-rebar").addEventListener("click", close);
+      modal.addEventListener("mousedown", (e) => { if (e.target === modal) close(); });
+      window.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+      tabs.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-tab]");
+        if (!btn) return;
+        kind = btn.dataset.tab;
+        if (!REBAR_TABLES[kind].fixed) lastTab = kind;
+        req.value = ""; // the tables use different units
+        draw();
+      });
+      req.addEventListener("input", draw);
+      table.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-pick]");
+        if (!btn) return;
+        close();
+        insertRebarPick(btn.dataset.pick);
+      });
+      document.getElementById("btn-insert-rebar-table").addEventListener("click", () => { close(); insertRebarTable(kind, Number(legs.value), poor.value, pullOptions()); });
+    }
+
+    function loadTemplate(key, silent = false) {
+      const tpl = TEMPLATES[key];
+      if (!tpl) return;
+      installSheet({ title: tpl.title, precision: appState.precision, blocks: JSON.parse(JSON.stringify(tpl.blocks)) });
+      if (!silent) showToast(`Loaded template: ${tpl.title}`);
+    }
+
+    // ---- Files: New, Open, Save, Save As, recent worksheets -----------------------
+
+    const CURRENT_FILE_KEY = "calcprime.currentFile.v1";
+    const MAX_RECENT = 9;
+    const FILE_TYPES = [{ description: "CalcPrime worksheet", accept: { "application/json": [".json"] } }];
+
+    let currentFile = null;   // { id, name, handle } of the file on screen; handle only where the browser supports it
+    let savedSnapshot = null; // sheet content when last saved or opened
+    const isDirty = () => sheetSnapshot() !== savedSnapshot;
+
+    function updateFileStatus(snapshot = sheetSnapshot()) {
+      const name = currentFile ? currentFile.name : "Not saved to a file";
+      const dirty = savedSnapshot !== null && snapshot !== savedSnapshot;
+      const el = document.getElementById("status-file");
+      el.textContent = dirty ? `${name} • unsaved changes` : name;
+      el.title = el.textContent;
+      document.title = `${dirty ? "• " : ""}${appState.title || "Worksheet"} — CalcPrime`;
+    }
+
+    function setCurrentFile(file) {
+      currentFile = file;
+      try {
+        if (file) localStorage.setItem(CURRENT_FILE_KEY, JSON.stringify({ id: file.id, saved: savedSnapshot }));
+        else localStorage.removeItem(CURRENT_FILE_KEY);
+      } catch (_) { /* storage unavailable */ }
+      updateFileStatus();
+    }
+
+    /** Puts another worksheet on screen. Undo starts fresh so one file can never be saved over another. */
+    function installSheet(data, file = null) {
+      normalizeBlocks(data.blocks); // throws before anything is replaced
+      history.entries = [];
+      history.index = -1;
+      applyWorksheet(data);
+      savedSnapshot = sheetSnapshot();
+      setCurrentFile(file);
+      document.getElementById("workspace-scroll").scrollTop = 0;
+    }
+
+    function commitEditing() {
+      if (appState.editingBlockId) finishEditingBlock(appState.editingBlockId);
+    }
+
+    /** In-page question. Resolves to { choice, value }; choice is null when cancelled. */
+    function ask({ title, text = "", input = null, buttons }) {
+      const modal = document.getElementById("ask-modal");
+      const form = document.getElementById("ask-form");
+      const field = document.getElementById("ask-input");
+      document.getElementById("ask-title").textContent = title;
+      document.getElementById("ask-text").textContent = text;
+      field.classList.toggle("hidden", input === null);
+      field.value = input || "";
+      const bar = document.getElementById("ask-buttons");
+      bar.innerHTML = buttons.map((b, i) => `<button type="${b.primary ? "submit" : "button"}" data-i="${i}" class="px-3 py-1.5 rounded-md text-sm font-semibold cursor-pointer border ${b.primary ? "bg-[#007a5e] border-[#007a5e] text-white hover:bg-[#005f49]" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"}">${escapeHtml(b.label)}</button>`).join("");
+      modal.classList.remove("hidden");
+      (input === null ? bar.querySelector('[type="submit"]') : field).focus();
+      if (input !== null) field.select();
+      return new Promise(resolve => {
+        const done = (choice) => {
+          modal.classList.add("hidden");
+          form.onsubmit = bar.onclick = modal.onkeydown = null;
+          resolve({ choice, value: field.value.trim() });
+        };
+        form.onsubmit = (e) => { e.preventDefault(); done(buttons.find(b => b.primary).value); };
+        bar.onclick = (e) => {
+          const btn = e.target.closest('button[type="button"]');
+          if (btn) done(buttons[btn.dataset.i].value);
+        };
+        modal.onkeydown = (e) => { if (e.key === "Escape") done(null); };
+      });
+    }
+
+    /** True when it is fine to replace the sheet (nothing to lose, saved, or the user agreed). */
+    async function confirmReplace() {
+      commitEditing();
+      if (!isDirty()) return true;
+      const { choice } = await ask({
+        title: "Save changes first?",
+        text: `"${currentFile ? currentFile.name : appState.title || "This worksheet"}" has changes that are not saved to a file.`,
+        buttons: [{ label: "Cancel", value: null }, { label: "Don't save", value: "discard" }, { label: "Save", value: "save", primary: true }]
+      });
+      if (choice === "save") return saveSheet();
+      return choice === "discard";
+    }
+
+    async function newSheet(key) {
+      if (await confirmReplace()) loadTemplate(key);
+    }
+
+    // Recent worksheets live in IndexedDB: a copy of the content plus, where supported, a link to the file
+    let recentMemory = []; // used when IndexedDB is unavailable
+    function recentStore(mode, action) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open("calcprime", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("recent", { keyPath: "id" });
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          try {
+            const tx = db.transaction("recent", mode);
+            const request = action(tx.objectStore("recent"));
+            tx.oncomplete = () => { db.close(); resolve(request && request.result); };
+            tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+          } catch (err) { db.close(); reject(err); }
+        };
+      });
+    }
+
+    async function listRecent() {
+      let items;
+      try { items = await recentStore("readonly", st => st.getAll()); } catch (_) { items = recentMemory; }
+      return [...items].sort((a, b) => b.time - a.time);
+    }
+
+    async function rememberRecent(file, data) {
+      const entry = { id: file.id, name: file.name, data, time: Date.now(), drive: file.drive || null };
+      const others = (await listRecent()).filter(r => r.id !== file.id);
+      const replaced = [];
+      for (const r of others) {
+        let same = !file.handle && !r.handle && r.name === file.name;
+        if (file.handle && r.handle) {
+          try { same = await file.handle.isSameEntry(r.handle); } catch (_) { /* treat as different */ }
+        }
+        if (same) replaced.push(r.id);
+      }
+      const keep = others.filter(r => !replaced.includes(r.id)).slice(0, MAX_RECENT - 1);
+      const drop = others.filter(r => !keep.includes(r));
+      recentMemory = [{ ...entry, handle: file.handle }, ...keep];
+      const write = (value) => recentStore("readwrite", st => { drop.forEach(r => st.delete(r.id)); return st.put(value); });
+      try {
+        await write(file.handle ? { ...entry, handle: file.handle } : entry);
+      } catch (_) {
+        try { await write(entry); } catch (_) { /* memory list still works for this session */ }
+      }
+    }
+
+    async function clearRecent() {
+      recentMemory = [];
+      try { await recentStore("readwrite", st => st.clear()); } catch (_) { /* nothing stored */ }
+    }
+
+    const newFileId = () => `f-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const suggestedName = () => `${(appState.title || "Worksheet").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").replace(/^[\s.]+|[\s.]+$/g, "").slice(0, 120) || "Worksheet"}.json`;
+    const isCancel = (err) => err && err.name === "AbortError";
+
+
+    // ---- Google Drive: Save, Save As, Open, History (same behaviour as Timeline-Gantt.html) ----
+    const DCID = "205986224305-7u4m6lmppgkgvs81pgr4jbcdnl6bsjoq.apps.googleusercontent.com", DSCOPE = "https://www.googleapis.com/auth/drive", DHINT = "chitaproum@gmail.com", GFOLDER = "application/vnd.google-apps.folder";
+    let gTok = null, gExp = 0, gRoot = null, driveBusy = false;
+    try { const c = JSON.parse(sessionStorage.getItem("cp_gtok") || "null"); if (c && c.e > Date.now()) { gTok = c.t; gExp = c.e; } } catch (_) { /* ignore */ }
+    const gCid = () => { try { return JSON.parse(localStorage.getItem("dc_cid")) || DCID; } catch (_) { return DCID; } };
+    const gsi = () => new Promise((ok, no) => {
+      if (window.google && google.accounts) return ok();
+      let el = document.getElementById("gsi");
+      if (!el) { el = document.createElement("script"); el.id = "gsi"; el.src = "https://accounts.google.com/gsi/client"; el.async = true; document.head.appendChild(el); }
+      el.addEventListener("load", ok); el.addEventListener("error", () => no(new Error("Could not load Google sign-in. Check your internet connection.")));
+    });
+    gsi().catch(() => {});
+    function gAuth() {
+      if (gTok && gExp - 60000 > Date.now()) return Promise.resolve(gTok);
+      return gsi().then(() => new Promise((ok, no) => {
+        google.accounts.oauth2.initTokenClient({
+          client_id: gCid(), scope: DSCOPE + " openid email", hint: DHINT,
+          callback: r => { if (r.error) return no(new Error("Google sign-in failed: " + r.error)); gTok = r.access_token; gExp = Date.now() + (+r.expires_in || 3000) * 1000; try { sessionStorage.setItem("cp_gtok", JSON.stringify({ t: gTok, e: gExp })); } catch (_) { /* ignore */ } ok(gTok); },
+          error_callback: e => no(new Error("Google sign-in was closed or blocked (" + ((e && e.type) || "error") + "). Allow pop-ups for this site and try again."))
+        }).requestAccessToken({ prompt: "" });
+      }));
+    }
+    async function gf(path, opt) {
+      const r = await fetch("https://www.googleapis.com" + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: "Bearer " + gTok }, opt && opt.headers) }));
+      if (r.status === 401) { gTok = null; try { sessionStorage.removeItem("cp_gtok"); } catch (_) { /* ignore */ } throw new Error("Google Drive session expired. Try again."); }
+      if (!r.ok) { let m = ""; try { m = (await r.json()).error.message; } catch (_) { /* ignore */ } throw new Error("Google Drive error " + r.status + (m ? ": " + m : "")); }
+      return r.json();
+    }
+    const gList = q => gf("/drive/v3/files?pageSize=200&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime)&supportsAllDrives=true&includeItemsFromAllDrives=true&q=" + encodeURIComponent(q));
+    const gq = v => String(v).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    async function gFolder() { // the "Drawing Checker" folder, found the same way CDE Hub finds it
+      if (gRoot) return gRoot;
+      const all = (await gList("mimeType='" + GFOLDER + "' and trashed=false and name contains 'Drawing'")).files.filter(f => /^drawing[\s_-]*checker$/i.test(f.name.trim()));
+      if (all.length) { gRoot = all[0].id; return gRoot; }
+      const c = await gf("/drive/v3/files?fields=id&supportsAllDrives=true", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Drawing Checker", mimeType: GFOLDER }) });
+      gRoot = c.id; return gRoot;
+    }
+    const subFolders = id => gList("'" + id + "' in parents and trashed=false and mimeType='" + GFOLDER + "'").then(r => r.files.slice().sort((a, b) => a.name.localeCompare(b.name)));
+    async function walkJson(root) {
+      let out = [], level = [root]; const seen = new Set(level);
+      for (let d = 0; d < 6 && level.length; d++) {
+        const par = "(" + level.map(i => "'" + i + "' in parents").join(" or ") + ")";
+        out = out.concat((await gList(par + " and trashed=false and name contains '.json' and mimeType!='" + GFOLDER + "'")).files);
+        level = (await gList(par + " and trashed=false and mimeType='" + GFOLDER + "'")).files.map(f => f.id).filter(i => !seen.has(i)); level.forEach(i => seen.add(i));
+      }
+      return out;
+    }
+    const DLG_CSS = "border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a;padding:16px;display:block;height:auto;width:min(520px,92vw);max-height:80vh;overflow:auto;font:14px Inter,system-ui,sans-serif";
+    const BTN_CSS = "border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;padding:6px 12px;cursor:pointer;font:600 13px Inter,system-ui,sans-serif";
+    const ROW_CSS = BTN_CSS + ";text-align:left;display:block;width:100%;box-sizing:border-box;font-weight:500";
+    function newDlg(html) {
+      let d = document.getElementById("driveDlg"); if (d) d.remove();
+      d = document.createElement("dialog"); d.id = "driveDlg"; d.style.cssText = DLG_CSS; d.innerHTML = `<div style="display:block;width:100%">${html}</div>`;
+      document.body.appendChild(d); return d;
+    }
+    /** "Where do you want to save it?" folder chooser; starts where you saved last. Resolves { id, name, fname } or null. */
+    function pickFolder(root, name) {
+      return new Promise(async ok => {
+        let stack = [{ id: root, name: "Drawing Checker" }], last = null;
+        try { last = localStorage.getItem("cp_lastfolder"); } catch (_) { /* ignore */ }
+        if (last && last !== root) { try { const f = await gf("/drive/v3/files/" + last + "?fields=id,name,trashed&supportsAllDrives=true"); if (f && !f.trashed) stack.push({ id: f.id, name: f.name }); } catch (_) { /* folder gone */ } }
+        const d = newDlg(`<h2 style="margin:0 0 6px;font-size:15px">Where do you want to save it?</h2><p style="margin:0 0 4px;font-size:12px;color:#64748b">File name</p><input class="pf" aria-label="File name" style="width:100%;box-sizing:border-box;margin:0 0 6px;border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px"><div class="bc" style="font-weight:600;margin:6px 0"></div><div class="pl" style="display:grid;gap:6px;max-height:40vh;overflow:auto"></div><div style="display:flex;gap:7px;margin-top:12px;justify-content:space-between"><button type="button" class="pn" style="${BTN_CSS}">+ New folder</button><span style="display:flex;gap:7px"><button type="button" class="pc" style="${BTN_CSS}">Cancel</button><button type="button" class="pk" style="${BTN_CSS};background:#007a5e;color:#fff;border-color:#007a5e">Save here</button></span></div>`);
+        const pf = d.querySelector(".pf"); pf.value = name.replace(/\.json$/i, "");
+        let done = false; const fin = v => { if (done) return; done = true; if (d.open) d.close(); d.remove(); ok(v); };
+        const draw = async () => {
+          const cur = stack[stack.length - 1], list = d.querySelector(".pl"); d.querySelector(".bc").textContent = "Drive / " + stack.map(x => x.name).join(" / "); list.innerHTML = "";
+          const mk = (t, fn) => { const x = document.createElement("button"); x.type = "button"; x.style.cssText = ROW_CSS; x.textContent = t; x.onclick = fn; list.appendChild(x); };
+          if (stack.length > 1) mk("↑ Back to " + stack[stack.length - 2].name, () => { stack.pop(); draw(); });
+          try { (await subFolders(cur.id)).forEach(f => mk("📁 " + f.name, () => { stack.push({ id: f.id, name: f.name }); draw(); })); } catch (e) { list.textContent = e.message; }
+        };
+        d.querySelector(".pc").onclick = () => fin(null); d.addEventListener("cancel", e => { e.preventDefault(); fin(null); });
+        d.querySelector(".pk").onclick = () => {
+          const fn = pf.value.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().replace(/\.json$/i, ""); if (!fn) { pf.focus(); return; }
+          try { localStorage.setItem("cp_lastfolder", stack[stack.length - 1].id); } catch (_) { /* ignore */ }
+          fin({ ...stack[stack.length - 1], fname: fn + ".json" });
+        };
+        d.querySelector(".pn").onclick = async () => {
+          const n = (prompt("New folder name") || "").trim(); if (!n) return;
+          try { const c = await gf("/drive/v3/files?fields=id,name&supportsAllDrives=true", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: n, mimeType: GFOLDER, parents: [stack[stack.length - 1].id] }) }); stack.push({ id: c.id, name: c.name }); draw(); } catch (e) { showToast(e.message, 5000); }
+        };
+        d.showModal(); draw();
+      });
+    }
+    function pickDlg(title, rows, onPick) {
+      const d = newDlg(`<h2 style="margin:0 0 10px;font-size:15px"></h2><div class="pl" style="display:grid;gap:6px"></div><div style="margin-top:12px;text-align:right"><button type="button" class="pc" style="${BTN_CSS}">Close</button></div>`);
+      d.querySelector("h2").textContent = title; const list = d.querySelector(".pl");
+      rows.forEach(r => { const x = document.createElement("button"); x.type = "button"; x.style.cssText = ROW_CSS; x.textContent = r[0]; x.onclick = () => { d.close(); d.remove(); onPick(r[1]); }; list.appendChild(x); });
+      d.querySelector(".pc").onclick = () => { d.close(); d.remove(); }; d.showModal();
+    }
+    const multi = (meta, body) => { const bd = "cp" + Date.now(); return { ct: "multipart/related; boundary=" + bd, body: "--" + bd + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(meta) + "\r\n--" + bd + "\r\nContent-Type: application/json\r\n\r\n" + body + "\r\n--" + bd + "--" }; };
+
+    /** Saves to Google Drive. Same file: overwrite (Drive keeps the old version in History). New file or Save As: ask for the folder.
+     *  Returns true when saved, false when cancelled, null when Drive could not be reached. */
+    async function driveSave(saveAs, text, snapshot, data) {
+      if (driveBusy) return false; driveBusy = true;
+      try {
+        showToast("Saving to Google Drive…", 1500);
+        await gAuth(); const root = await gFolder(), name = suggestedName();
+        let target = !saveAs && currentFile && currentFile.drive ? { id: currentFile.drive.id, name: currentFile.name, keep: true } : null, folderName = "";
+        if (!target) {
+          const to = await pickFolder(root, currentFile && !saveAs ? currentFile.name : name); if (!to) { showToast("Save cancelled."); return false; }
+          folderName = to.name; const nm = to.fname;
+          const same = saveAs ? null : (await gList("'" + to.id + "' in parents and trashed=false and name='" + gq(nm) + "'")).files[0]; // same name in the same folder = same file
+          target = same ? { id: same.id, name: nm } : { id: null, name: nm, parent: to.id };
+        }
+        let id = target.id;
+        if (id) {
+          const m = multi(target.keep ? {} : { name: target.name }, text);
+          await gf("/upload/drive/v3/files/" + id + "?uploadType=multipart&supportsAllDrives=true&fields=id", { method: "PATCH", headers: { "Content-Type": m.ct }, body: m.body });
+          try { const rv = (await gf("/drive/v3/files/" + id + "/revisions?fields=revisions(id)")).revisions || [], last = rv[rv.length - 1]; if (last) await gf("/drive/v3/files/" + id + "/revisions/" + last.id + "?fields=id", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keepForever: true }) }); } catch (_) { /* history pin is best effort */ }
+          showToast(`Saved over ${target.name} in Drive. Earlier versions are in History.`, 4500);
+        } else {
+          const m = multi({ name: target.name, parents: [target.parent], appProperties: { calcprime: "1" } }, text);
+          id = (await gf("/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id", { method: "POST", headers: { "Content-Type": m.ct }, body: m.body })).id;
+          showToast(`Saved in Drive: ${folderName} / ${target.name}${saveAs ? ". Later Saves overwrite this copy." : ""}`, 4500);
+        }
+        const file = { id: currentFile && !saveAs ? currentFile.id : newFileId(), name: target.name, handle: null, drive: { id } };
+        savedSnapshot = snapshot; setCurrentFile(file); await rememberRecent(file, data);
+        return true;
+      } catch (e) {
+        showToast((e && e.message || "Could not reach Google Drive.") + " A copy will be saved to your computer instead.", 6000);
+        return null;
+      } finally { driveBusy = false; }
+    }
+    async function loadFromDrive(url, name, driveId) {
+      try {
+        const r = await fetch(url, { headers: { Authorization: "Bearer " + gTok } }); if (!r.ok) throw new Error("Drive error " + r.status);
+        const data = parseWorksheet(await r.text(), name);
+        if (!(await confirmReplace())) return;
+        const entry = { id: newFileId(), name, handle: null, drive: { id: driveId } };
+        installSheet(data, entry); await rememberRecent(entry, data); showToast("Opened " + name);
+      } catch (e) { showToast("Could not open " + name + ": " + (e.message || "not a CalcPrime worksheet"), 6000); }
+    }
+    async function driveOpen() {
+      try {
+        showToast("Loading Google Drive…", 1500);
+        await gAuth(); const root = await gFolder(), fl = (await walkJson(root)).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
+        if (!fl.length) { showToast("No saved worksheets in Drawing Checker yet. Use Save first.", 5000); return; }
+        pickDlg("Open from Google Drive", fl.map(f => [f.name + "  ·  " + new Date(f.modifiedTime).toLocaleDateString(), f]), f => loadFromDrive("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media&supportsAllDrives=true", f.name, f.id));
+      } catch (e) { showToast(e && e.message || "Could not reach Google Drive.", 6000); }
+    }
+    async function driveHistory() { // earlier saves of this same file
+      try {
+        if (!currentFile || !currentFile.drive) { showToast("This worksheet is not saved in Google Drive yet. Use Save first.", 5000); return; }
+        await gAuth(); const f = currentFile.drive;
+        const rv = ((await gf("/drive/v3/files/" + f.id + "/revisions?fields=revisions(id,modifiedTime,keepForever)")).revisions || []).slice().reverse();
+        if (rv.length < 2) { showToast("No earlier versions yet. Each Save over the same file adds one.", 5000); return; }
+        pickDlg("History of " + currentFile.name + " (click one to open it)", rv.map((r, i) => [new Date(r.modifiedTime).toLocaleString() + (i === 0 ? "  ·  latest" : "") + (r.keepForever ? "  ·  kept" : ""), r]),
+          r => loadFromDrive("https://www.googleapis.com/drive/v3/files/" + f.id + "/revisions/" + r.id + "?alt=media", currentFile.name, f.id));
+      } catch (e) { showToast(e && e.message || "Could not reach Google Drive.", 6000); }
+    }
+
+    /** Saves the sheet. Returns true once it is written (or handed to the browser as a download).
+     *  Default target is Google Drive (like Timeline-Gantt); mode "local" saves to this computer. */
+    async function saveSheet(saveAs = false, mode = "drive") {
+      commitEditing();
+      const snapshot = sheetSnapshot();
+      const data = JSON.parse(snapshot);
+      const text = JSON.stringify({ app: "CalcPrime", version: "1.1", ...data }, null, 2);
+      if (mode !== "local" && !(currentFile && currentFile.handle && !saveAs)) {
+        const done = await driveSave(saveAs, text, snapshot, data);
+        if (done !== null) return done;
+        saveAs = false; // Drive failed: fall through to a local copy
+      }
+      const write = async (handle) => {
+        const out = await handle.createWritable();
+        await out.write(text);
+        await out.close();
+      };
+      let file = null;
+
+      try {
+        if (!saveAs && currentFile && currentFile.handle) {
+          const handle = currentFile.handle;
+          if (await handle.requestPermission({ mode: "readwrite" }) !== "granted") throw new Error("the browser was not allowed to write to the file");
+          await write(handle);
+          file = currentFile;
+        } else if (window.showSaveFilePicker) {
+          let handle = null;
+          try {
+            handle = await window.showSaveFilePicker({ suggestedName: currentFile ? currentFile.name : suggestedName(), types: FILE_TYPES });
+          } catch (err) {
+            if (isCancel(err)) return false;
+            // Picker blocked (e.g. inside a preview frame): download instead
+          }
+          if (handle) {
+            await write(handle);
+            file = { id: newFileId(), name: handle.name, handle };
+          }
+        }
+      } catch (err) {
+        showToast(`Could not save: ${err.message}. Try Save As.`, 6000);
+        return false;
+      }
+
+      const downloaded = !file;
+      if (downloaded) {
+        let name = currentFile ? currentFile.name : suggestedName();
+        if (saveAs) {
+          const answer = await ask({
+            title: "Save As", text: "The file goes to your browser's download folder.", input: name.replace(/\.json$/i, ""),
+            buttons: [{ label: "Cancel", value: null }, { label: "Save", value: "save", primary: true }]
+          });
+          if (answer.choice !== "save") return false;
+          if (answer.value) name = `${answer.value.replace(/[\\/:*?"<>|]+/g, "-").replace(/\.json$/i, "")}.json`;
+        }
+        const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        file = { id: currentFile && !saveAs ? currentFile.id : newFileId(), name, handle: null };
+      }
+
+      savedSnapshot = snapshot;
+      setCurrentFile(file);
+      await rememberRecent(file, data);
+      showToast(downloaded ? `Downloaded ${file.name}` : `Saved ${file.name}`);
+      return true;
+    }
+
+    let openMode = "replace"; // or "insert"
+    async function pickFile(mode = "replace") {
+      openMode = mode;
+      if (window.showOpenFilePicker) {
+        try {
+          const [handle] = await window.showOpenFilePicker({ types: FILE_TYPES });
+          return openFile(await handle.getFile(), handle);
+        } catch (err) {
+          if (isCancel(err)) return;
+        }
+      }
+      document.getElementById("file-load-input").click();
+    }
+
+    function parseWorksheet(text, name) {
+      if (/\.(mcdx?|xmcdz?)$/i.test(name)) throw new Error("Mathcad files cannot be read here, only CalcPrime .json worksheets");
+      let data;
+      try { data = JSON.parse(text); } catch (_) { throw new Error("this is not a CalcPrime worksheet"); }
+      normalizeBlocks(data && data.blocks);
+      return { title: data.title, precision: data.precision, blocks: data.blocks };
+    }
+
+    async function openFile(file, handle = null) {
+      try {
+        const data = parseWorksheet(await file.text(), file.name);
+        if (openMode === "insert") return insertWorksheet(data, file.name);
+        if (!(await confirmReplace())) return;
+        const entry = { id: newFileId(), name: file.name, handle };
+        installSheet(data, entry);
+        await rememberRecent(entry, data);
+        showToast(`Opened ${file.name}`);
+      } catch (err) {
+        showToast(`Could not open ${file.name}: ${err.message}`, 6000);
+      }
+    }
+
+    async function openRecent(id) {
+      const item = (await listRecent()).find(r => r.id === id);
+      if (!item || !(await confirmReplace())) return;
+      let data = item.data;
+      let handle = null;
+      let note = "";
+      if (item.handle) {
+        try { // prefer the file itself: it may have changed since
+          if (await item.handle.requestPermission({ mode: "readwrite" }) !== "granted") throw new Error("no permission");
+          data = parseWorksheet(await (await item.handle.getFile()).text(), item.name);
+          handle = item.handle;
+        } catch (_) {
+          note = " from the copy kept in this browser (the file could not be read)";
+        }
+      }
+      try {
+        const entry = { id: item.id, name: item.name, handle, drive: item.drive || null };
+        installSheet(data, entry);
+        if (!note) await rememberRecent(entry, data);
+        showToast(`Opened ${item.name}${note}`, note ? 6000 : 2400);
+      } catch (err) {
+        showToast(`Could not open ${item.name}: ${err.message}`, 6000);
+      }
+    }
+
+    /** Adds another worksheet's regions below the current ones. */
+    function insertWorksheet(data, name, onNewPage = false) {
+      commitEditing();
+      const blocks = normalizeBlocks(data.blocks);
+      if (!blocks.length) return;
+      const top = Math.min(...blocks.map(b => b.y));
+      pruneEmptyBlocks();
+      const shift = onNewPage && appState.blocks.length
+        ? Math.ceil(contentBottom() / PAGE_HEIGHT) * PAGE_HEIGHT
+        : nextFreeY(60) + 20 - top;
+      const stamp = Date.now();
+      blocks.forEach((b, i) => { b.id = `ins-${stamp}-${i}`; b.y += shift; });
+      appState.blocks.push(...blocks);
+      renderWorksheet();
+      revealBlock(blocks[0].id);
+      showToast(`Inserted ${name} below`);
+    }
+
+    function printSheet() {
+      commitEditing();
+      setSelection([]);
+      renderWorksheet();
+      setTimeout(() => window.print(), 100);
+    }
+
+    function wireFileMenu() {
+      const menu = document.getElementById("file-menu");
+      const toggle = document.getElementById("btn-file-menu");
+      const pane = document.getElementById("file-pane");
+      let recent = [];
+
+      const row = (attr, label, num = "") => `<button type="button" ${attr}>${num ? `<span class="num">${num}.</span>` : ""}<span class="name" title="${escapeHtml(label)}">${escapeHtml(label)}</span></button>`;
+      const panes = {
+        recent: () => `<h3>Recently Used Worksheets</h3>${recent.length
+          ? recent.map((r, i) => row(`data-recent="${escapeHtml(r.id)}"`, r.name.replace(/\.json$/i, ""), i + 1)).join("") + '<button type="button" class="clear" data-do="clear">Clear this list</button>'
+          : "<p>Worksheets you save or open will be listed here.</p>"}`,
+        new: () => `<h3>New Worksheet</h3>${row('data-new="blank"', "Blank worksheet")}${row('data-new="beam"', "Cantilever beam example")}${row('data-new="rc"', "RC circuit example")}${row('data-new="sections"', "Cross-section properties example")}${row('data-new="anchorage"', "Anchorage length, BS EN 1992-1-1")}${row('data-new="lap"', "Lap length, BS EN 1992-1-1")}${row('data-new="pullout"', "Tensile resistance of embedded rebar")}${row('data-new="rcbeam"', "RC beam section design, BS EN 1992-1-1")}${row('data-new="loads"', "Load assumption, BS EN 1991-1-1")}`,
+        open: () => `<h3>Open</h3>${row('data-do="driveopen"', "From Google Drive…")}${row('data-do="drivehist"', "Version history of this file (Drive)…")}${row('data-do="open"', "From this computer (.json)…")}${row('data-do="insert"', "Insert a worksheet file below this one…")}`,
+        saveas: () => `<h3>Save As</h3>${row('data-do="saveas"', "Google Drive (choose folder and name)…")}${row('data-do="savelocal"', "This computer (.json)…")}${row('data-do="print"', "PDF document (choose “Save as PDF” when printing)…")}`
+      };
+      const show = (name) => {
+        pane.innerHTML = panes[name]();
+        menu.querySelectorAll(".file-arrow").forEach(a => a.setAttribute("aria-expanded", String(a.dataset.pane === name)));
+      };
+      const close = () => {
+        menu.classList.add("hidden");
+        toggle.setAttribute("aria-expanded", "false");
+      };
+      const open = async () => {
+        recent = await listRecent();
+        show("recent");
+        menu.classList.remove("hidden");
+        toggle.setAttribute("aria-expanded", "true");
+      };
+      const run = (fn) => () => { close(); fn(); };
+
+      toggle.addEventListener("click", () => (menu.classList.contains("hidden") ? open() : close()));
+      window.addEventListener("pointerdown", (e) => { if (!e.target.closest("#file-menu-wrap")) close(); });
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !menu.classList.contains("hidden")) { close(); toggle.focus(); }
+      });
+      menu.querySelectorAll(".file-arrow").forEach(a => a.addEventListener("click", () =>
+        show(a.getAttribute("aria-expanded") === "true" ? "recent" : a.dataset.pane)));
+
+      const actions = {
+        open: () => pickFile(), insert: () => pickFile("insert"), save: () => saveSheet(), saveas: () => saveSheet(true), savelocal: () => saveSheet(true, "local"), driveopen: driveOpen, drivehist: driveHistory, print: printSheet
+      };
+      const bind = (id, fn) => document.getElementById(id).addEventListener("click", run(fn));
+      bind("file-new", () => newSheet("blank"));
+      bind("file-open", actions.driveopen);
+      bind("file-save", actions.save);
+      bind("file-save-as", actions.saveas);
+      bind("file-print", actions.print);
+      bind("btn-save-json", actions.save);
+      bind("btn-load-json", actions.driveopen);
+      bind("btn-print", actions.print);
+
+      pane.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        if (btn.dataset.do === "clear") {
+          await clearRecent();
+          recent = [];
+          show("recent");
+          return;
+        }
+        close();
+        if (btn.dataset.recent) openRecent(btn.dataset.recent);
+        else if (btn.dataset.new) newSheet(btn.dataset.new);
+        else actions[btn.dataset.do]();
+      });
+
+      const fileInput = document.getElementById("file-load-input");
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files[0];
+        fileInput.value = "";
+        if (file) openFile(file);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || overlayOpen()) return;
+        const key = e.key.toLowerCase();
+        if (key === "s") { e.preventDefault(); saveSheet(e.shiftKey); }
+        else if (key === "o") { e.preventDefault(); e.shiftKey ? pickFile() : driveOpen(); }
+        else if (key === "p") { e.preventDefault(); printSheet(); }
+      });
+    }
+
+    /** True while a dialog or the File menu is open, so sheet shortcuts stay off. */
+    function overlayOpen() {
+      return Boolean(document.querySelector('#file-menu:not(.hidden), [role="dialog"]:not(.hidden)'));
+    }
+
+    function showToast(message, duration = 2400) {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = "bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-lg shadow-lg border border-slate-700 transition-opacity duration-300";
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, duration);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function wireEvents() {
+      // Click anywhere on empty paper background to create a new Math block at cursor
+      const paper = document.getElementById("worksheet-paper");
+      paper.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || (e.target !== paper && e.target.id !== "blocks-layer")) return;
+        if (e.pointerType === "touch" && !appState.selectMode) return; // a finger scrolls; a tap is handled below
+        startMarquee(e, paper);
+      });
+      // The rectangle can also start on the grey area beside the paper (not on its scrollbar)
+      const view = document.getElementById("workspace-scroll");
+      view.addEventListener("pointerdown", (e) => {
+        const r = view.getBoundingClientRect();
+        if (e.button !== 0 || e.target !== view || e.pointerType === "touch") return;
+        if (e.clientX > r.left + view.clientWidth || e.clientY > r.top + view.clientHeight) return;
+        startMarquee(e, paper, true);
+      });
+      // If a region is being edited, commit or discard it first instead of placing another
+      paper.addEventListener("mousedown", (e) => {
+        if (e.target === paper && appState.editingBlockId) finishEditingBlock(appState.editingBlockId);
+      });
+      let tap = null;
+      paper.addEventListener("pointerdown", (e) => {
+        tap = e.pointerType === "touch" && !appState.selectMode && e.target === paper ? { editing: Boolean(appState.editingBlockId) } : null;
+      });
+      paper.addEventListener("click", (e) => {
+        if (!tap || e.target !== paper) return;
+        const rect = paper.getBoundingClientRect();
+        const { editing } = tap;
+        tap = null;
+        if (editing) return;
+        setSelection([]);
+        addBlock("math", e.clientX - rect.left, e.clientY - rect.top);
+      });
+
+      const btnSelect = document.getElementById("btn-select-mode");
+      btnSelect.addEventListener("click", () => {
+        appState.selectMode = !appState.selectMode;
+        btnSelect.setAttribute("aria-pressed", String(appState.selectMode));
+        btnSelect.className = appState.selectMode
+          ? "flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 border border-blue-300 font-medium cursor-pointer"
+          : "flex items-center gap-1 px-2 py-1 rounded bg-white text-slate-600 border border-slate-200 font-medium cursor-pointer";
+        paper.classList.toggle("select-mode", appState.selectMode);
+        showToast(appState.selectMode ? "Rectangle selection ON: drag on the paper to select" : "Rectangle selection OFF: click places a Math block");
+      });
+
+      const canUseSheetKeys = () => !overlayOpen() && !appState.editingBlockId && !/^(input|textarea|select)$/i.test(document.activeElement?.tagName || "");
+      document.addEventListener("copy", (e) => {
+        if (canUseSheetKeys() && !String(window.getSelection())) copySelection(e);
+      });
+      document.addEventListener("cut", (e) => {
+        if (canUseSheetKeys() && !String(window.getSelection()) && copySelection(e)) deleteSelection();
+      });
+      document.addEventListener("paste", (e) => {
+        if (canUseSheetKeys() && pasteRegions(e.clipboardData.getData("text/plain") || clipboardText)) e.preventDefault();
+      });
+
+      // Document Title sync
+      document.getElementById("doc-title-input").addEventListener("input", (e) => {
+        appState.title = e.target.value;
+      });
+      document.getElementById("doc-title-input").addEventListener("change", recordState);
+
+      document.getElementById("btn-undo").addEventListener("click", () => stepHistory(-1));
+      document.getElementById("btn-redo").addEventListener("click", () => stepHistory(1));
+
+      // Insert buttons
+      document.getElementById("btn-add-math").addEventListener("click", () => addBlock("math"));
+      document.getElementById("btn-add-text").addEventListener("click", () => addBlock("text"));
+      document.getElementById("btn-add-plot").addEventListener("click", () => addBlock("plot"));
+
+      // Cross-Section Properties Table (2.1.2) Modal
+      const sectionsModal = document.getElementById("sections-modal");
+      document.getElementById("btn-open-sections").addEventListener("click", () => {
+        renderSectionsCatalog();
+        sectionsModal.classList.remove("hidden");
+      });
+      document.getElementById("btn-close-sections").addEventListener("click", () => {
+        sectionsModal.classList.add("hidden");
+      });
+      sectionsModal.addEventListener("mousedown", (e) => {
+        if (e.target === sectionsModal) {
+          sectionsModal.classList.add("hidden");
+        }
+      });
+
+      wireRebarModal();
+
+      // Symbol & Operator Quick-Insert Palette
+      document.querySelectorAll(".sym-btn").forEach(btn => {
+        btn.addEventListener("mousedown", e => e.preventDefault()); // keep focus in the expression being edited
+        btn.addEventListener("click", () => {
+          const snippet = btn.dataset.insert || "";
+          const cursorOffset = parseInt(btn.dataset.cursor || "0", 10);
+
+          // If a math input is active, insert at cursor
+          const activeBlock = appState.blocks.find(b => b.id === appState.editingBlockId && b.type === "math");
+          if (activeBlock) {
+            const input = document.querySelector(`#block-${activeBlock.id} input`);
+            if (input) {
+              const start = input.selectionStart ?? input.value.length;
+              const end = input.selectionEnd ?? input.value.length;
+              const val = input.value;
+              input.value = val.slice(0, start) + snippet + val.slice(end);
+              activeBlock.expr = input.value;
+              const newPos = start + snippet.length + cursorOffset;
+              input.focus();
+              input.setSelectionRange(newPos, newPos);
+              const container = input.parentElement;
+              if (container) updateLiveMathPreview(activeBlock, container);
+              return;
+            }
+          }
+
+          // Otherwise create a new math block pre-populated with the symbol
+          addBlock("math");
+          const created = appState.blocks[appState.blocks.length - 1];
+          if (created) {
+            created.expr = snippet;
+            renderWorksheet();
+            const input = document.querySelector(`#block-${created.id} input`);
+            const pos = snippet.length + cursorOffset;
+            setTimeout(() => input?.setSelectionRange(pos, pos), 0);
+          }
+        });
+      });
+
+      // Grid Toggle
+      const btnGrid = document.getElementById("btn-toggle-grid");
+      btnGrid.addEventListener("click", () => {
+        appState.showGrid = !appState.showGrid;
+        btnGrid.className = appState.showGrid
+          ? "flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 text-[#007a5e] border border-emerald-200 font-medium cursor-pointer"
+          : "flex items-center gap-1 px-2 py-1 rounded bg-white text-slate-600 border border-slate-200 font-medium cursor-pointer";
+        renderWorksheet();
+      });
+
+      // Snap Toggle
+      const btnSnap = document.getElementById("btn-toggle-snap");
+      btnSnap.addEventListener("click", () => {
+        appState.snapToGrid = !appState.snapToGrid;
+        btnSnap.className = appState.snapToGrid
+          ? "flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 text-[#007a5e] border border-emerald-200 font-medium cursor-pointer"
+          : "flex items-center gap-1 px-2 py-1 rounded bg-white text-slate-600 border border-slate-200 font-medium cursor-pointer";
+        showToast(appState.snapToGrid ? "Snap to 20px grid: ON" : "Snap to grid: OFF");
+      });
+
+      // Precision Selector
+      document.getElementById("precision-select").addEventListener("change", (e) => {
+        appState.precision = e.target.value;
+        renderWorksheet();
+      });
+
+      // Template Selector
+      document.getElementById("template-select").addEventListener("change", (e) => {
+        const key = e.target.value;
+        e.target.value = ""; // so the same template can be picked again
+        if (key) newSheet(key);
+      });
+
+      wireFileMenu();
+
+      // Print only as many pages as the content needs (also for Ctrl+P)
+      window.addEventListener("beforeprint", () => {
+        paper.dataset.screenHeight = paper.style.minHeight;
+        paper.style.minHeight = `${contentBottom()}px`;
+      });
+      window.addEventListener("afterprint", () => {
+        paper.style.minHeight = paper.dataset.screenHeight;
+      });
+
+      // Keyboard Delete shortcut for selected non-editing block
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") sectionsModal.classList.add("hidden");
+        if (overlayOpen()) return;
+        const typing = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || "");
+        if ((e.ctrlKey || e.metaKey) && !typing && !appState.editingBlockId) {
+          const key = e.key.toLowerCase();
+          if (key === "z" || key === "y") {
+            e.preventDefault();
+            stepHistory(key === "y" || e.shiftKey ? 1 : -1);
+            return;
+          }
+          if (key === "a") {
+            e.preventDefault();
+            setSelection(appState.blocks.map(b => b.id));
+            return;
+          }
+          if (key === "d" && selectedIds().length) {
+            e.preventDefault();
+            duplicateSelection();
+            return;
+          }
+        }
+        if (!typing && !appState.editingBlockId && e.target.tagName !== "BUTTON") {
+          if (e.key === "Escape") setSelection([]);
+          const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+          if (step && selectedIds().length && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            const size = appState.snapToGrid && !e.shiftKey ? GRID_SIZE : 1;
+            nudgeSelection(step[0] * size, step[1] * size);
+          }
+        }
+        if ((e.key === "Delete" || e.key === "Backspace") && selectedIds().length && !appState.editingBlockId) {
+          const activeTag = document.activeElement?.tagName?.toLowerCase();
+          if (activeTag !== "input" && activeTag !== "textarea" && activeTag !== "select") {
+            e.preventDefault();
+            deleteSelection();
+          }
+        }
+      });
+    }
+
+    // =========================================================================
     // 7. INITIALIZATION
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
