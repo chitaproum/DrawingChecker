@@ -1222,6 +1222,17 @@ body.layout-book .slide-nav-float { display: flex; }
 }
 .cm.man { pointer-events: auto; outline: 1px dashed #d32f2f88; padding: 0 4px; min-width: 40px; background: #fffc; }
 
+.cm.txt { font-weight:400; line-height:1.25; white-space:pre-wrap; overflow-wrap:break-word; min-width:0.6em; min-height:1.25em; padding:0.08em 0.2em; outline:none; background:none; text-shadow:none; cursor:move; touch-action:none; box-sizing:border-box; user-select:none; }
+.cm.txt:hover { outline:1px dashed #64748b; }
+.cm.txt.sel { outline:1.5px solid #1d4ed8; }
+.cm.txt.edit { cursor:text; user-select:text; outline:1.5px dashed #1d4ed8; min-width:7em; }
+.cm.txt.edit:empty::before { content:"Type here"; color:#64748b; }
+.view:not([data-tool="hand"]):not([data-tool="text"]):not([data-tool="del"]) .cm.txt { pointer-events:none; }
+.view[data-tool="del"] .cm.txt { cursor:inherit; }
+.view[data-tool="text"] .ink { cursor:text !important; }
+.pg.cmp { display:block !important; visibility:hidden !important; position:absolute !important; }
+.icon-tool.icon-wide { width:auto; padding:0 10px; gap:5px; font-size:12.5px; font-weight:600; color:inherit; }
+.tx-size { display:inline-flex; align-items:center; gap:4px; } .measbar select { height:26px; padding:0 4px; border:1px solid var(--border); border-radius:6px; background:var(--bg-surface); color:inherit; font-size:12px; } .measbar #txSize { width:54px; } .measbar [data-tx] { min-width:28px; justify-content:center; } .measbar [data-tx][aria-pressed="true"] { background:var(--primary-soft); border-color:var(--primary); color:var(--primary); }
 .vid-card { display:flex; flex-direction:column; gap:10px; max-width:1100px; margin:0 auto; background:var(--bg-surface); border:1px solid var(--border); border-radius:10px; padding:12px; }
 .vid-card video { width:100%; max-height:72vh; background:#000; border-radius:8px; outline:none; }
 .vid-card .vrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; } .vid-card .vrow strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -1826,27 +1837,6 @@ td.bad { color: var(--err); font-weight: 700; }
               <svg viewBox="0 0 24 24"><line x1="17" y1="7" x2="7" y2="17"/><line x1="7" y1="7" x2="17" y2="17"/></svg>
             </button>
 
-            <!-- Text Note -->
-            <div class="popover-wrap" id="textPickerWrap">
-              <button class="icon-tool" id="textToolBtn" data-tool="text" title="Add Text Comment">
-                <svg viewBox="0 0 24 24"><polyline points="5 7 5 4 19 4 19 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-                <span class="tool-caret"></span>
-              </button>
-              <div class="text-menu" id="textMenu">
-                <div class="font-list">
-                  <button type="button" class="font-opt selected" data-font='"Caveat", "Segoe Print", cursive' style='font-family:"Caveat", cursive; font-size:16px;'><span>Handwritten</span><small>Caveat</small></button>
-                  <button type="button" class="font-opt" data-font='-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif'><span>CAD Sans</span><small>Clean</small></button>
-                  <button type="button" class="font-opt" data-font='"JetBrains Mono", Consolas, monospace' style='font-family:"JetBrains Mono", monospace; font-size:12px;'><span>Technical Mono</span><small>Mono</small></button>
-                  <button type="button" class="font-opt" data-font='Georgia, "Times New Roman", serif' style='font-family:Georgia, serif;'><span>Classic Serif</span><small>Serif</small></button>
-                  <button type="button" class="font-opt" data-font='"Oswald", Impact, sans-serif' style='font-family:"Oswald", Impact, sans-serif;'><span>Bold Stamp</span><small>Header</small></button>
-                </div>
-                <div class="size-box">
-                  <div class="size-box-head"><span>Text Size</span><span class="size-badge" id="fontSizeBadge">16 px</span></div>
-                  <input type="range" class="range-slider" id="fontSizeSlider" min="10" max="48" value="16">
-                </div>
-              </div>
-            </div>
-
             <div class="tool-sep"></div>
 
             <!-- 10-Color Picker -->
@@ -1876,6 +1866,9 @@ td.bad { color: var(--err); font-weight: 700; }
             <button class="icon-tool" data-tool="del" title="Eraser">
               <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
             </button>
+            <button class="icon-tool icon-wide" id="textToolBtn" data-tool="text" title="Text: click on the page and type">
+              <svg viewBox="0 0 24 24"><polyline points="5 7 5 4 19 4 19 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg><span>Text</span>
+            </button>
           </div>
 
           <div class="tool-group">
@@ -1885,6 +1878,22 @@ td.bad { color: var(--err); font-weight: 700; }
             <button class="btn btn-sm" id="fit">Fit</button>
             <button class="btn btn-sm" id="fsb">Full screen</button>
           </div>
+        </div>
+
+        <div class="measbar" id="textBar" role="toolbar" aria-label="Text options" hidden>
+          <label>Font <select id="txFont">
+            <option value='Calibri, Carlito, "Segoe UI", Arial, sans-serif'>Calibri</option>
+            <option value='Arial, Helvetica, sans-serif'>Arial</option>
+            <option value='"Times New Roman", Times, serif'>Times New Roman</option>
+            <option value='"JetBrains Mono", Consolas, monospace'>Technical Mono</option>
+            <option value='"Oswald", Impact, sans-serif'>Bold Stamp</option>
+            <option value='"Caveat", "Segoe Print", cursive'>Handwritten</option>
+          </select></label>
+          <span class="tx-size">Size <button type="button" class="btn btn-sm" id="txMinus" aria-label="Smaller text">−</button><input type="number" id="txSize" min="6" max="200" step="1" aria-label="Text size"><button type="button" class="btn btn-sm" id="txPlus" aria-label="Larger text">+</button></span>
+          <span class="tx-size"><button type="button" class="btn btn-sm" data-tx="b" aria-pressed="false" title="Bold"><b>B</b></button><button type="button" class="btn btn-sm" data-tx="i" aria-pressed="false" title="Italic"><i>I</i></button><button type="button" class="btn btn-sm" data-tx="u" aria-pressed="false" title="Underline"><u>U</u></button></span>
+          <label>Background <select id="txFill"><option value="">None</option><option value="#ffffff">White</option><option value="#fff59d">Yellow</option></select></label>
+          <button type="button" class="btn btn-sm" id="txDel" disabled>Delete text</button>
+          <span class="ms-info" id="txInfo"></span>
         </div>
 
         <div class="measbar" id="measBar" hidden>
@@ -2068,7 +2077,7 @@ let SEARCH_QUERY = "";
 let CTX_TARGET = null;
 
 const PM = [], LM = [], PASS = [], INK = [];
-let TOOL = "hand", PEN_STYLE = "pen", TEXT_FONT = '"Caveat", "Segoe Print", cursive', TEXT_SIZE = 16;
+let TOOL = "hand", PEN_STYLE = "pen", TXS = { font: 'Calibri, Carlito, "Segoe UI", Arial, sans-serif', size: 18, b: false, i: false, u: false, fill: "" };
 const PEN_SIZES = { pen: 3, pencil: 2, highlight: 18 };
 const NS = "http://www.w3.org/2000/svg";
 
@@ -2255,6 +2264,7 @@ new ResizeObserver(() => {
 document.querySelectorAll("[data-vlayout]").forEach(btn => btn.addEventListener("click", () => setViewLayout(btn.dataset.vlayout)));
 
 function updateReaderPages() {
+  textDone();
   const pgs = [...document.querySelectorAll(".pg")];
   const total = pgs.length;
   $("#sheetCounterBadge").textContent = total ? `${total} page${total === 1 ? "" : "s"}` : ACTIVE_FILE.kind.toUpperCase();
@@ -2371,6 +2381,7 @@ penToolBtn.addEventListener("click", e => {
   const was = penMenu.classList.contains("open");
   closeAllMenus();
   updatePenPreview();
+  setTool("pen");
   if (!was) penMenu.classList.add("open");
 });
 penMenu.addEventListener("click", e => e.stopPropagation());
@@ -2388,28 +2399,109 @@ document.querySelectorAll(".pen-style-btn").forEach(btn => {
   });
 });
 
-const textToolBtn = $("#textToolBtn"), textMenu = $("#textMenu");
-textToolBtn.addEventListener("click", e => {
-  e.stopPropagation();
-  const was = textMenu.classList.contains("open");
-  closeAllMenus();
-  if (!was) textMenu.classList.add("open");
+function setTool(t) {
+  TOOL = t; $("#view").dataset.tool = t;
+  document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t && b.id !== "view"));
+  if (t !== "text" && t !== "hand") textDone();
+  syncMeasBar(); syncTextBar();
+}
+
+// ================= TEXT ON THE PAGE =================
+// Click with the Text tool and type. A text box can be edited (click), moved (drag), restyled and deleted.
+// Its size is kept as a share of the page width, so it follows zoom, layout and export.
+Object.assign(TXS, LS("cde_text") || {});
+let TXT = null, TXT_CLOSED = false;   // the selected box; true when this press only closed a box
+const txtEditing = () => !!(TXT && TXT.classList.contains("edit"));
+const txtFit = pg => { const w = pg.offsetWidth; if (w) pg.querySelectorAll(".cm.txt").forEach(d => { d.style.fontSize = (parseFloat(d.dataset.rel) * w).toFixed(2) + "px"; }); };
+const TXT_RO = new ResizeObserver(en => en.forEach(x => txtFit(x.target)));
+function txtStyle(d, o) {
+  d.style.fontFamily = o.font; d.style.fontWeight = o.b ? "700" : "400"; d.style.fontStyle = o.i ? "italic" : "normal"; d.style.textDecoration = o.u ? "underline" : "none"; d.style.background = o.fill || "none";
+  d.dataset.rel = o.size / d.parentElement.offsetWidth; d._o = { ...o }; txtFit(d.parentElement);
+}
+// options of a box as they look now (the size follows the zoom)
+const txtOpts = d => ({ ...d._o, size: Math.round(parseFloat(d.dataset.rel) * (d.parentElement.offsetWidth || 1)) });
+function textAdd(pg, fx, fy, col) {
+  if (TXT_CLOSED) return;
+  const d = document.createElement("div"); d.className = "cm man txt"; d.style.cssText = `left:${fx * 100}%;color:${col};`;
+  pg.appendChild(d); txtStyle(d, TXS);
+  d.style.top = Math.max(0, fy * 100 - parseFloat(d.style.fontSize) * .7 / pg.offsetHeight * 100) + "%";   // the click is the middle of the first line
+  d.style.maxWidth = `calc(100% - ${fx * 100}%)`;
+  TXT_RO.observe(pg); INK.push(d); textEdit(d);
+}
+function textPick(d) { if (TXT !== d) { textDone(); TXT = d; d.classList.add("sel"); } syncTextBar(); }
+function textEdit(d) {
+  textPick(d); d.classList.add("edit");
+  try { d.contentEditable = "plaintext-only"; } catch (e) { d.contentEditable = "true"; }
+  d.focus(); const g = document.getSelection(); g.selectAllChildren(d); g.collapseToEnd();
+}
+function textStop() { if (!TXT) return; TXT.contentEditable = "false"; TXT.classList.remove("edit"); TXT.blur(); if (!TXT.innerText.trim()) textDelete(); }
+function textDone() { if (!TXT) return; textStop(); if (TXT) { TXT.classList.remove("sel"); TXT = null; } syncTextBar(); }
+function textDelete() { const d = TXT; TXT = null; if (d) { d.remove(); const i = INK.indexOf(d); if (i >= 0) INK.splice(i, 1); } syncTextBar(); }
+function syncTextBar() {
+  const bar = $("#textBar"); if (!bar) return; if (TXT && !TXT.isConnected) TXT = null;
+  bar.hidden = $("#markupToolbar").hidden || !(TOOL === "text" || TXT); if (bar.hidden) return;
+  const o = TXT ? txtOpts(TXT) : TXS;
+  $("#txFont").value = o.font; $("#txSize").value = o.size; $("#txFill").value = o.fill; $("#txDel").disabled = !TXT;
+  bar.querySelectorAll("[data-tx]").forEach(b => b.setAttribute("aria-pressed", String(!!o[b.dataset.tx])));
+  $("#txInfo").textContent = TXT ? (txtEditing() ? "Type your text. Enter = new line, Esc = finish" : "Drag to move, click to edit") : "Click on the page where the text should start";
+}
+function textSet(ch) {
+  if (ch.size !== undefined) ch.size = Math.min(200, Math.max(6, Math.round(+ch.size) || 18));
+  Object.assign(TXS, ch); LS("cde_text", TXS);
+  if (TXT && TXT.isConnected) { txtStyle(TXT, { ...txtOpts(TXT), ...ch }); if (txtEditing() && !/SELECT|INPUT/.test(document.activeElement.tagName)) TXT.focus(); }
+  syncTextBar();
+}
+$("#textBar").addEventListener("mousedown", e => { if (e.target.closest("button")) e.preventDefault(); });   // keep the cursor in the text
+$("#textBar").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const cur = TXT ? txtOpts(TXT) : TXS;
+  if (b.dataset.tx) textSet({ [b.dataset.tx]: !cur[b.dataset.tx] });
+  else if (b.id === "txMinus") textSet({ size: cur.size - 2 }); else if (b.id === "txPlus") textSet({ size: cur.size + 2 });
+  else if (b.id === "txDel") textDelete();
 });
-textMenu.addEventListener("click", e => e.stopPropagation());
-$("#fontSizeSlider").addEventListener("input", () => {
-  TEXT_SIZE = parseInt($("#fontSizeSlider").value, 10);
-  $("#fontSizeBadge").textContent = TEXT_SIZE + " px";
+$("#txFont").addEventListener("change", e => { textSet({ font: e.target.value }); if (txtEditing()) TXT.focus(); });
+$("#txFill").addEventListener("change", e => { textSet({ fill: e.target.value }); if (txtEditing()) TXT.focus(); });
+$("#txSize").addEventListener("change", e => textSet({ size: e.target.value }));
+document.querySelectorAll(".color-option").forEach(o => o.addEventListener("click", () => { if (TXT) { TXT.style.color = o.dataset.color; if (txtEditing()) TXT.focus(); } }));
+// the press that made the box must not take the cursor out of it again
+document.addEventListener("mousedown", e => { if (txtEditing() && e.target.closest("svg.ink")) e.preventDefault(); }, true);
+// a press outside the box finishes it; its options and the colour list keep it selected
+document.addEventListener("pointerdown", e => {
+  TXT_CLOSED = false; if (!TXT || e.target.closest("#textBar, #colorPickerWrap") || TXT.contains(e.target)) return;
+  TXT_CLOSED = txtEditing() && !!TXT.innerText.trim() && !!e.target.closest("svg.ink"); textDone();
+}, true);
+$("#view").addEventListener("pointerdown", e => {
+  const d = e.target.closest(".cm.txt"); if (!d || e.button || (TOOL !== "text" && TOOL !== "hand")) return;
+  e.stopPropagation(); if (d.classList.contains("edit")) return;
+  e.preventDefault(); textPick(d);
+  const pg = d.parentElement, r = pg.getBoundingClientRect(), x = e.clientX, y = e.clientY, l = parseFloat(d.style.left), t = parseFloat(d.style.top); let moved = false;
+  d.setPointerCapture(e.pointerId);
+  const mv = ev => {
+    if (!moved && Math.hypot(ev.clientX - x, ev.clientY - y) < 4) return; moved = true;
+    const nl = Math.min(98, Math.max(0, l + (ev.clientX - x) / r.width * 100)), nt = Math.min(98, Math.max(0, t + (ev.clientY - y) / r.height * 100));
+    d.style.left = nl + "%"; d.style.top = nt + "%"; d.style.maxWidth = `calc(100% - ${nl}%)`;
+  };
+  const end = ev => { d.removeEventListener("pointermove", mv); d.removeEventListener("pointerup", end); d.removeEventListener("pointercancel", end); if (!moved && ev.type === "pointerup") textEdit(d); };
+  d.addEventListener("pointermove", mv); d.addEventListener("pointerup", end); d.addEventListener("pointercancel", end);
+}, true);
+document.addEventListener("keydown", e => {
+  if (!TXT) return;
+  if (e.key === "Escape") { if (txtEditing()) { textStop(); syncTextBar(); } else textDone(); }
+  else if ((e.key === "Delete" || e.key === "Backspace") && !txtEditing() && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); textDelete(); }
 });
-document.querySelectorAll(".font-opt").forEach(btn => {
-  btn.addEventListener("click", () => {
-    TEXT_FONT = btn.dataset.font;
-    document.querySelectorAll(".font-opt").forEach(b => b.classList.remove("selected"));
-    btn.classList.add("selected");
-    TOOL = "text";
-    $("#view").dataset.tool = "text";
-    document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === textToolBtn));
-  });
-});
+new MutationObserver(syncTextBar).observe($("#markupToolbar"), { attributes: true, attributeFilter: ["hidden"] });
+// the lines of a box as they are wrapped on screen, in canvas pixels
+function txtLines(d, pr, k) {
+  const out = [], rg = document.createRange(), tw = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); let n, L = null;
+  while ((n = tw.nextNode())) for (let i = 0; i < n.data.length; i++) {
+    if (n.data[i] === "\n") { L = null; continue; }
+    rg.setStart(n, i); rg.setEnd(n, i + 1); const r = rg.getClientRects()[0];
+    if (!r || !r.width) { if (L) L.t += n.data[i]; continue; }
+    if (!L || Math.abs(r.top - L.top) > r.height / 2) out.push(L = { t: "", top: r.top, x: (r.left - pr.left) * k, y: (r.top - pr.top) * k, r: 0 });
+    L.t += n.data[i]; L.r = (r.right - pr.left) * k;
+  }
+  const c = getComputedStyle(d), b = d.getBoundingClientRect(), f = parseFloat(c.fontSize) * k;
+  return { lines: out, font: `${c.fontStyle} ${c.fontWeight} ${f}px ${c.fontFamily}`, size: f, color: c.color, under: d._o.u, fill: d._o.fill, box: [(b.left - pr.left) * k, (b.top - pr.top) * k, b.width * k, b.height * k] };
+}
 
 $("#colorTriggerBtn").addEventListener("click", e => {
   e.stopPropagation();
@@ -2447,11 +2539,7 @@ function buildCloudPath(x, y, w, h, arcStep) {
 
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-tool]");
-  if (t) {
-    TOOL = t.dataset.tool;
-    $("#view").dataset.tool = TOOL;
-    document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === t));
-  }
+  if (t && t.id !== "view") setTool(t.dataset.tool);
   setTimeout(() => { try { syncMeasBar(); } catch (er) {} }, 0);
   if (e.target.closest("[data-undo]")) { const x = INK.pop(); if (x) x.remove(); }
 });
@@ -2492,16 +2580,7 @@ $("#view").addEventListener("pointerdown", e => {
   }
 
   if (TOOL === "text") {
-    const d = document.createElement("div");
-    d.className = "cm man";
-    d.contentEditable = "true";
-    d.dataset.fontsize = TEXT_SIZE;
-    d.dataset.fontfamily = TEXT_FONT;
-    d.style.cssText = `left:${x0 / W * 100}%;top:${y0 / H * 100}%;color:${col};font-size:${TEXT_SIZE}px;font-family:${TEXT_FONT};`;
-    d.textContent = "Comment";
-    s.parentElement.appendChild(d);
-    INK.push(d);
-    setTimeout(() => { d.focus(); document.getSelection().selectAllChildren(d); }, 0);
+    textAdd(s.parentElement, x0 / W, y0 / H, col);
     return;
   }
 
@@ -3680,8 +3759,11 @@ const upMime = f => f.type || ({ dwg: "application/acad", dxf: "application/dxf"
 const dl = (name, blob) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
 
 async function composite(pg) {
+  textDone(); const hid = !pg.offsetWidth; if (hid) { pg.classList.add("cmp"); txtFit(pg); }
+  const pr = pg.getBoundingClientRect(), texts = [...pg.querySelectorAll(".cm.txt")].map(d => txtLines(d, pr, pg.querySelector("canvas").width / pr.width));
+  pg.classList.remove("cmp");
   const cv = pg.querySelector("canvas"), W = cv.width, H = cv.height, o = document.createElement("canvas"); o.width = W; o.height = H;
-  const x = o.getContext("2d"), k = W / pg.getBoundingClientRect().width, R = el => [parseFloat(el.style.left) / 100 * W, parseFloat(el.style.top) / 100 * H, parseFloat(el.style.width) / 100 * W, parseFloat(el.style.height) / 100 * H];
+  const x = o.getContext("2d"), k = W / pr.width, R = el => [parseFloat(el.style.left) / 100 * W, parseFloat(el.style.top) / 100 * H, parseFloat(el.style.width) / 100 * W, parseFloat(el.style.height) / 100 * H];
   x.drawImage(cv, 0, 0); x.globalCompositeOperation = "multiply"; x.fillStyle = "#fff200";
   pg.querySelectorAll(".hl").forEach(e => { const [a, b, c, d] = R(e); x.fillRect(a, b, c, d); });
   x.globalCompositeOperation = "source-over";
@@ -3699,11 +3781,17 @@ async function composite(pg) {
     x.drawImage(im, 0, 0, W, H);
   }
   x.textBaseline = "top";
-  pg.querySelectorAll(".cm").forEach(e => {
+  pg.querySelectorAll(".cm:not(.txt)").forEach(e => {
     const [a, b] = R(e);
     x.font = `600 ${(parseFloat(e.dataset.fontsize) || 16) * k}px ${e.dataset.fontfamily || 'Caveat, cursive'}`;
     x.fillStyle = e.style.color || "#d32f2f"; x.strokeStyle = "#fff"; x.lineWidth = 3 * k;
     x.strokeText(e.textContent, a, b); x.fillText(e.textContent, a, b);
+  });
+  x.textBaseline = "alphabetic";
+  texts.forEach(t => {
+    if (t.fill) { x.fillStyle = t.fill; x.fillRect(...t.box); }
+    x.font = t.font; x.fillStyle = t.color; const up = x.measureText("x").fontBoundingBoxAscent || t.size * .9;
+    t.lines.forEach(l => { x.fillText(l.t, l.x, l.y + up); if (t.under) x.fillRect(l.x, l.y + up + t.size * .1, l.r - l.x, Math.max(1, t.size * .06)); });
   });
   return o;
 }
