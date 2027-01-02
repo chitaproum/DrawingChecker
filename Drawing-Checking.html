@@ -1748,7 +1748,7 @@ function tab3() {
   return `<section><div class="sh"><h2>${tally(n)}</h2><span class="mute">${n.open} still open, ${n.skip} of ${A.checks.length} checks not run</span></div>${schedLine}${S.read ? `<p class="gap" style="margin:0 0 8px">${esc(S.read.info)}. Compare the data table with the drawing before you sign. <button class="btn sm" data-a="data">Review data</button></p>` : ''}${S.sample ? '<p class="gap" style="margin:0 0 8px">This is sample data. Start a new check before entering a real drawing.</p>' : ''}<div class="tw"><table class="ck"><thead><tr><th class="l">Check</th><th class="l">Result</th><th class="l">What was checked</th></tr></thead><tbody>${A.checks.map(c => `<tr><td class="l">${c.no}. ${c.name}</td><td class="l">${tag(c.state)}${c.findings ? `<div class="mute num">${c.findings} found, ${c.open} open</div>` : ''}</td><td class="l mute">${esc(ctext(c))}</td></tr>`).join('')}</tbody></table></div></section>
   <section><div class="sh"><h2>All findings (${A.findings.length})</h2></div>${A.findings.length ? A.findings.map(fcard).join('') : '<div class="none">No findings yet. Open a drawing or enter bar data.</div>'}</section>
   <section><div class="sh"><h2>Sign-off details</h2></div><div class="two">${M.map(([k, l]) => `<label class="fl"><span>${l}</span><input data-meta="${k}" ${k === 'date' ? 'type="date"' : ''} value="${esc(S.meta[k])}"></label>`).join('')}</div><label class="fl" style="margin-top:8px"><span>Remarks for the report</span><textarea data-meta="remarks">${esc(S.meta.remarks)}</textarea></label></section>
-  <section><div class="sh"><h2>Detailed report</h2></div><p class="gap" style="margin:0 0 6px">Optional tables of all findings, for your records.</p><div class="sh"><select id="paper" style="width:auto" aria-label="Paper size">${Object.keys(PAPERS).map(p => `<option ${p === S.ui.paper ? 'selected' : ''}>${p}</option>`).join('')}</select><button class="btn" data-a="print">Print detailed report</button><button class="btn pri" data-a="a4">Export report A4 (PDF)</button></div></section>
+  <section><div class="sh"><h2>Detailed report</h2></div><p class="gap" style="margin:0 0 6px">Optional tables of all findings, for your records.</p><div class="sh"><select id="paper" style="width:auto" aria-label="Paper size">${Object.keys(PAPERS).map(p => `<option ${p === S.ui.paper ? 'selected' : ''}>${p}</option>`).join('')}</select><button class="btn" data-a="print">Print detailed report</button><button class="btn pri" data-a="a4">Download report A4 (PDF)</button></div></section>
   <section><div class="sh"><h2>Comment rules and limits</h2><button class="btn sm" data-a="togrules" aria-pressed="${!rulesHidden()}">${rulesHidden() ? 'Unhide' : 'Hide'}</button></div></section>
   ${rulesHidden() ? '' : `<section><div class="sh"><h2>Comment rules</h2></div><p class="gap" style="margin:0 0 6px">Choose the colour for each kind of finding. Your choice is kept for the next drawings. Overlapping text is only highlighted, without a comment.</p><div class="two">${Engine.RULES.map(([k, l, dv]) => `<label class="fl"><span>${l}</span><select data-rule="${k}">${[...(dv === 'auto' ? [['auto', 'As found']] : []), ['error', 'Red comment'], ['warn', 'Orange comment'], ['note', 'List only, not on drawing'], ['off', 'Ignore']].map(([v, t]) => `<option value="${v}" ${(S.settings.rules[k] || dv) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div></section>
   <section><div class="sh"><h2>Limits</h2></div><div class="two">${[['lenTol', 'Callout length tolerance (± mm)'], ['pct', 'Length and weight tolerance (± %)'], ['maxLen', 'Stock bar length (mm)'], ['scaleTol', 'Scale tolerance (± %)']].map(([k, l]) => `<label class="fl"><span>${l}</span><input data-set="${k}" type="number" min="0" step="any" value="${S.settings[k]}"></label>`).join('')}</div></section>`}`;
@@ -1825,6 +1825,103 @@ function buildReport() {
 `;
 }
 let title0 = document.title;
+/* ---------- PDF download: lays the page out with its print styles, cuts it into pages and saves a finished PDF (no print window). Same block in every tool. ---------- */
+const PdfKit = (() => {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  /* style text with the print rules switched on and the screen-only ones taken out */
+  function printCss(css, faces, base) {
+    css = css.replace(/\/\*[\s\S]*?\*\//g, ''); let out = '', i = 0;
+    while (i < css.length) {
+      let j = i, q = ''; for (; j < css.length; j++) { const c = css[j]; if (q) { if (c === '\\') j++; else if (c === q) q = ''; } else if (c === '"' || c === "'") q = c; else if (c === '{' || c === ';' || c === '}') break; }
+      if (j >= css.length) break; const head = css.slice(i, j).trim(); if (css[j] !== '{') { i = j + 1; continue; }
+      let d = 1, k = j + 1; q = ''; for (; k < css.length && d; k++) { const c = css[k]; if (q) { if (c === '\\') k++; else if (c === q) q = ''; } else if (c === '"' || c === "'") q = c; else if (c === '{') d++; else if (c === '}') d--; }
+      const body = css.slice(j + 1, d ? k : k - 1); i = k;
+      if (/^@media/i.test(head)) { if (/\bprint\b/i.test(head) && !/not\s+(all\s+and\s+)?print/i.test(head)) out += printCss(body, faces, base); else if (!/\bscreen\b|prefers-color-scheme\s*:\s*dark/i.test(head)) out += head + '{' + printCss(body, faces, base) + '}\n'; }
+      else if (/^@font-face/i.test(head)) faces.push({ body, base }); else if (/^@(page|import|charset)/i.test(head)) continue; else out += head + '{' + body + '}\n';
+    }
+    return out;
+  }
+  const get = async (u, kind) => { const a = new AbortController(), t = setTimeout(() => a.abort(), 8000); try { const r = await fetch(u, { signal: a.signal }); if (!r.ok) throw new Error(r.status); return await r[kind](); } finally { clearTimeout(t); } };
+  const dataUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+  async function styles() {
+    let css = ''; const faces = [];
+    for (const n of document.querySelectorAll('style,link[rel~=stylesheet]')) { if (/print/i.test(n.media) === false && n.media && !/all|^$/i.test(n.media)) continue;
+      try { css += n.tagName === 'STYLE' ? printCss(n.textContent, faces, location.href) : printCss(await get(n.href, 'text'), faces, n.href); } catch (e) { /* style file out of reach: the next font in the list is used */ } }
+    /* only the web fonts that this page has really loaded */
+    const norm = s => String(s || 'U+0-10FFFF').toUpperCase().replace(/\s/g, '').split(',')[0].replace(/U\+0*(?=[0-9A-F])/, 'U+').replace(/-0*(?=[0-9A-F])/, '-'), nq = s => s.replace(/["']/g, '').trim().toLowerCase(), used = new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => nq(f.family) + '|' + f.style + '|' + norm(f.unicodeRange)));
+    const files = new Map(); let out = '';
+    await Promise.all(faces.map(async f => { const p = k => ((new RegExp('(?:^|;)\\s*' + k + '\\s*:\\s*([^;]+)', 'i').exec(f.body.replace(/url\([^)]*\)/g, '')) || [])[1] || '').trim(); if (!used.has(nq(p('font-family')) + '|' + (p('font-style') || 'normal') + '|' + norm(p('unicode-range')))) return;
+      const urls = [...f.body.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map(m => m[1]); let u = urls.find(x => /woff2/.test(x)) || urls[0]; if (!u) return; if (!/^data:/.test(u)) { u = new URL(u, f.base).href; if (!files.has(u)) files.set(u, get(u, 'blob').then(dataUrl).catch(() => '')); u = await files.get(u); }
+      if (u) out += '@font-face{' + ['font-family', 'font-style', 'font-weight', 'font-stretch', 'unicode-range'].map(k => p(k) && k + ':' + p(k)).filter(Boolean).join(';') + ';src:url(' + u + ')}\n'; }));
+    return out + css + '*,*::before,*::after{animation:none!important;transition:none!important}html{overflow:visible!important}';
+  }
+  /* copy of the page as it is now, with typed values, charts and pictures inside it */
+  async function copy(only) {
+    const part = only && document.querySelector(only), src = document.documentElement, el = src.cloneNode(true), A = [src, ...src.querySelectorAll('*')], B = [el, ...el.querySelectorAll('*')], jobs = [];
+    A.forEach((a, i) => { const b = B[i], t = a.tagName; if (part && !part.contains(a)) return;
+      if (t === 'INPUT') { if (/^(checkbox|radio)$/.test(a.type)) b.toggleAttribute('checked', a.checked); else if (a.type !== 'file') b.setAttribute('value', a.value); } else if (t === 'TEXTAREA') b.textContent = a.value; else if (t === 'OPTION') b.toggleAttribute('selected', a.selected);
+      else if (t === 'CANVAS') { const r = a.getBoundingClientRect(), im = document.createElement('img'); try { im.src = a.toDataURL('image/png'); } catch (e) { return; } im.className = a.className; im.id = a.id; im.setAttribute('style', (a.getAttribute('style') || '') + `;width:${a.offsetWidth || r.width}px;height:${a.offsetHeight || r.height}px`); b.replaceWith(im); }
+      else if (t === 'IMG' && a.src && !/^data:/.test(a.src)) jobs.push(get(a.src, 'blob').then(dataUrl).then(u => { b.src = u; b.removeAttribute('srcset'); }).catch(() => b.removeAttribute('src'))); });
+    await Promise.all(jobs); el.querySelectorAll('script,style,link,noscript,iframe,object,embed,template,video,audio,meta,base').forEach(n => n.remove()); return el;
+  }
+  const WIN = { '–': 150, '—': 151, '•': 149, '“': 147, '”': 148, '’': 146, '‘': 145, '…': 133, '€': 128, '™': 153 };
+  const pdfStr = s => [...s].map(ch => { const c = WIN[ch] || ch.charCodeAt(0); return /[()\\]/.test(ch) ? '\\' + ch : c >= 32 && c < 127 ? ch : (WIN[ch] || (c > 160 && c < 256)) ? '\\' + c.toString(8).padStart(3, '0') : ''; }).join('');
+  function file(pages, title) {
+    const enc = new TextEncoder(), parts = [], at = []; let len = 0; const add = b => { if (typeof b === 'string') b = enc.encode(b); parts.push(b); len += b.length; }, obj = (i, head, body) => { at[i] = len; add(`${i} 0 obj\n${head}\n`); if (body) { add('stream\n'); add(body); add('\nendstream\n'); } add('endobj\n'); };
+    add('%PDF-1.4\n%\u00e2\u00e3\n'); obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => 5 + i * 3 + ' 0 R').join(' ')}]>>`); obj(3, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>');
+    obj(4, '<</Title <FEFF' + Array.from({ length: title.length }, (_, i) => title.charCodeAt(i).toString(16).padStart(4, '0')).join('') + '>>>');
+    pages.forEach((p, i) => { const k = 5 + i * 3, W = (p.W * .75).toFixed(2), H = (p.H * .75).toFixed(2), c = enc.encode(`q ${W} 0 0 ${H} 0 0 cm /I Do Q\nBT 3 Tr\n${p.text}ET`);
+      obj(k, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${k + 1} 0 R>>/Font<</F1 3 0 R>>>>/Contents ${k + 2} 0 R>>`);
+      obj(k + 1, `<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.data.length}>>`, p.data); obj(k + 2, `<</Length ${c.length}>>`, c); });
+    const x = len, N = at.length; add(`xref\n0 ${N}\n0000000000 65535 f \n${at.slice(1).map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${N}/Root 1 0 R/Info 4 0 R>>\nstartxref\n${x}\n%%EOF`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  /* o: w, h (page, px at 96 dpi), m [top, right, bottom, left], lay (least layout width), a3 (use A3 landscape when A4 would make the text too small), z (sharpness), body (class names for the copy), foot(i, n) -> [left, right], step(i, n), only (the one part that will show) */
+  async function make(o) {
+    const [mt, mr, mb, ml] = o.m || [0, 0, 0, 0]; let cw = o.w - ml - mr, ch = o.h - mt - mb; const css = await styles(), root = await copy(o.only), fr = document.createElement('iframe');
+    fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = `position:fixed;left:-30000px;top:0;border:0;width:${cw}px;height:${ch}px`; fr.srcdoc = '<!DOCTYPE html><html><body></body></html>'; const ready = new Promise(r => { fr.onload = r; }); document.body.appendChild(fr);
+    try { await ready; const doc = fr.contentDocument, win = fr.contentWindow, el = doc.adoptNode(root); doc.replaceChild(el, doc.documentElement); const st = doc.createElement('style'); st.textContent = css; (doc.head || el).appendChild(st); if (o.body) doc.body.classList.add(...o.body);
+      await Promise.race([doc.fonts.ready, wait(8000)]); await Promise.all([...doc.images].map(im => im.decode ? im.decode().catch(() => {}) : 0));
+      /* wider than the paper: shrink it to fit, as the print window does */
+      let sc = 1; if (o.lay > cw) fr.style.width = o.lay + 'px'; const sw = Math.max(el.scrollWidth, doc.body.scrollWidth, o.lay || 0); if (o.a3 && cw / sw < .7) { o = { ...o, w: 1587, h: 1123 }; cw = o.w - ml - mr; ch = o.h - mt - mb; } if (sw > cw + 1) { fr.style.width = sw + 'px'; sc = cw / sw; fr.style.height = ch / sc + 'px'; } const PH = ch / sc, VW = sw > cw + 1 ? sw : cw;
+      const keep = 'symbol,linearGradient,radialGradient,pattern,clipPath,marker,filter,mask', atoms = [], forced = [], heads = [], words = [], rg = doc.createRange();
+      const seen = (n, hidden) => { for (const e of n.children) { const cs = win.getComputedStyle(e); if (cs.display === 'none') { if (!e.closest('svg') && !e.querySelector(keep)) hidden.push(e); continue; } const r = e.getBoundingClientRect(), t = e.tagName.toUpperCase(), T = r.top, Bt = r.bottom;
+        if (/page|always/.test(cs.breakBefore)) forced.push(T); if (/page|always/.test(cs.breakAfter)) forced.push(Bt);
+        if (r.height > 0 && cs.visibility !== 'hidden') { if (t === 'SVG' || t === 'IMG' || t === 'TR' || t === 'INPUT' || /avoid/.test(cs.breakInside)) atoms.push([T, Bt]); else if (/^H[1-4]$/.test(t) || /avoid/.test(cs.breakAfter)) atoms.push([T, Bt + 34]); if (t === 'THEAD' && cs.display === 'table-header-group') { const b = e.parentNode.getBoundingClientRect(); heads.push({ a: T, b: Bt, end: b.bottom }); } if (t === 'INPUT' && e.value && !/checkbox|radio|color|range/.test(e.type)) words.push([e.value, r, parseFloat(cs.fontSize)]); }
+        seen(e, hidden); } };
+      const off = []; seen(doc.body, off); off.forEach(e => e.replaceChildren());
+      const tw = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) { if (!n.data.trim() || /^(OPTION|TEXTAREA)$/.test(n.parentNode.tagName)) continue; const cs = win.getComputedStyle(n.parentNode); if (cs.visibility === 'hidden') continue; const z = parseFloat(cs.fontSize) || 12; rg.selectNodeContents(n); for (const r of rg.getClientRects()) if (r.width && r.height) atoms.push([r.top, r.bottom]);
+        if (z > 1) for (const w of n.data.matchAll(/\S+/g)) { rg.setStart(n, w.index); rg.setEnd(n, w.index + w[0].length); const r = rg.getClientRects()[0]; if (r && r.width) words.push([w[0], r, z]); } }
+      const total = atoms.reduce((x, a) => Math.max(x, a[1]), 1), full = Math.max(el.scrollHeight, doc.body.scrollHeight, total), solid = atoms.filter(a => a[1] - a[0] < PH * .96), cuts = []; forced.sort((a, b) => a - b);
+      for (let y = 0; y < total - 2;) { const hd = heads.find(x => x.b <= y + 1 && x.end > y + 4 && x.b - x.a < PH / 4), hh = hd ? hd.b - hd.a : 0; let e = y + PH - hh; const f = forced.find(v => v > y + 2 && v <= e + 2);
+        if (f !== undefined) e = f; else if (e < total) { for (let go = true; go;) { go = false; for (const a of solid) if (a[0] < e - .6 && a[1] > e + .6 && a[0] > y + 1) { e = a[0]; go = true; } } if (e < y + 40) e = y + PH - hh; } else e = Math.min(full, y + PH - hh);
+        cuts.push({ y, e, hd, hh }); y = e; if (cuts.length > 400) throw new Error('The page is too long.'); }
+      const xml = new XMLSerializer().serializeToString(el).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, ''), fs = win.getComputedStyle(el).fontSize, tall = Math.ceil(full);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${VW}" height="${tall}" viewBox="0 0 ${VW} ${tall}" style="font-size:${fs}"><foreignObject width="${VW}" height="${tall}">${xml}</foreignObject></svg>`, im = new Image();
+      const load = () => new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('The page could not be drawn.')); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }); await load();
+      const Z = o.z || 2, pages = [], ms = document.createElement('canvas').getContext('2d'); ms.font = '100px Arial, Helvetica, sans-serif';
+      const word = (t, x, y, w, z) => { const s = pdfStr(t); return s ? `/F1 ${(z * .75).toFixed(2)} Tf ${(w / (ms.measureText(t).width * z / 100) * 100).toFixed(1)} Tz 1 0 0 1 ${(x * .75).toFixed(2)} ${((o.h - y) * .75).toFixed(2)} Tm (${s} ) Tj\n` : ''; };
+      const cv = document.createElement('canvas'); cv.width = Math.round(o.w * Z); cv.height = Math.round(o.h * Z); const c = cv.getContext('2d'); c.drawImage(im, 0, 0, 8, 8); await wait(60);   // first drawing only wakes the fonts
+      for (let i = 0; i < cuts.length; i++) { const p = cuts[i], k = Z * sc; if (o.step) o.step(i + 1, cuts.length); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+        const put = (a, b, top) => { c.save(); c.beginPath(); c.rect(ml * Z, top * Z, cw * Z, (b - a) * k); c.clip(); c.drawImage(im, ml * Z, top * Z - a * k, VW * k, tall * k); c.restore(); }; if (p.hd) put(p.hd.a, p.hd.b, mt); put(p.y, p.e, mt + p.hh * sc);
+        let text = ''; for (const [t, r, z] of words) { const m = (r.top + r.bottom) / 2; if (m >= p.y && m < p.e) text += word(t, ml + r.left * sc, mt + (p.hh + m - p.y + z * .35) * sc, r.width * sc, z * sc); }
+        if (o.foot) { const F = o.foot(i + 1, cuts.length), y = o.h - mb * .4; c.font = `${10.7 * Z}px Arial, Helvetica, sans-serif`; c.fillStyle = '#333'; c.textAlign = 'left'; c.fillText(F[0], ml * Z, y * Z); c.textAlign = 'right'; c.fillText(F[1], (o.w - mr) * Z, y * Z); const w1 = ms.measureText(F[1]).width * .107; if (F[0]) text += word(F[0], ml, y, ms.measureText(F[0]).width * .107, 10.7); text += word(F[1], o.w - mr - w1, y, w1, 10.7); }
+        const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92)); if (!b) throw new Error('The page could not be drawn.'); pages.push({ W: o.w, H: o.h, w: cv.width, h: cv.height, data: new Uint8Array(await b.arrayBuffer()), text }); await wait(0); }
+      return file(pages, o.name);
+    } finally { fr.remove(); }
+  }
+  let busy = false;
+  /* makes the file, shows the progress on the button and saves it */
+  async function save(btn, o) {
+    if (busy) return false; busy = true; const was = btn && btn.innerHTML, name = (o.name || document.title).replace(/[\\/:*?"<>|\r\n]+/g, '_').trim(); if (btn) { btn.disabled = true; btn.textContent = 'Preparing PDF…'; }
+    try { await wait(30); const b = await make({ ...o, name, step: (i, n) => { if (btn) btn.textContent = `Preparing ${i} / ${n}`; } }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return true; }
+    catch (e) { console.error(e); alert('The PDF could not be made in this browser. Please use Chrome or Edge. (' + e.message + ')'); return false; }
+    finally { if (btn) { btn.disabled = false; btn.innerHTML = was; } busy = false; }
+  }
+  return { save, A4P: { w: 794, h: 1123 }, A4L: { w: 1123, h: 794 }, mm: v => v * 96 / 25.4 };
+})();
+function pdfReport() { S.ui.paper = 'A4 portrait'; save(); buildReport(); const m = PdfKit.mm, left = S.sheets.map(s => s.dwg).filter(Boolean).join(', ') || 'QA/QC report';
+  PdfKit.save($('[data-a="a4"]'), { ...PdfKit.A4P, m: [m(12), m(12), m(14), m(12)], z: 3, only: '#report', name: baseName() + '_Report', foot: (i, n) => [left, `Page ${i} of ${n}`] }); }
 async function printReport() { buildReport(); toastEl.hidden = true; document.title = baseName() + '_Report'; window.print(); }
 async function saveMarkup() { if (!pages.length) return toast('Open a drawing first.'); const out = await openOut(baseName() + '.pdf', 'application/pdf'); if (!out) return; toast('Writing comments on the drawing…'); try { const b = await markedPDF(); await out(b); } catch (e) { console.error(e); toast('The marked-up PDF could not be made: ' + e.message); } }
 addEventListener('beforeprint', () => { buildReport(); document.title = baseName() + '_Report'; }); addEventListener('afterprint', () => { document.title = title0; });
@@ -1950,7 +2047,7 @@ const ACT = {
     d.querySelector('#pgrange').onkeydown = e => { if (e.key === 'Enter') d.querySelector('#pgrapply').click(); };
     sync(); },
   bw: () => { S.ui.bw = !S.ui.bw; document.body.classList.toggle('bw', S.ui.bw); save(); renderTools(); },
-  togrules: () => { try { localStorage.setItem('qa_hide_rules', rulesHidden() ? '0' : '1'); } catch (e) { } renderBody(); }, a4: () => { S.ui.paper = 'A4 portrait'; save(); toast('In the print window choose “Save as PDF”, paper A4.'); setTimeout(printReport, 600); }, open: () => $('#fdraw').click(), opendd: () => $('#fdraw').click(), rmdd: async () => { const id = S.dd.file; S.dd = null; S.ddMap = {}; pages = pages.filter(p => p.fid !== id); files.delete(id); try { await DB.run('readwrite', s => s.delete(id)); } catch (e) { } S.pins = S.pins.filter(p => !(p.auto && p.finding.startsWith('13|'))); panes.forEach(p => p.options()); refresh(); }, read: () => { const go = () => { readDrawing(); }; if ((S.callouts.length || S.schedule.length) && !S.sample && !S.read) ask('Replace the bar data?', '<p style="margin:0;max-width:420px">Reading the drawing replaces the callouts, schedule, summary, cover and title block data you entered.</p>', 'Read drawing', go); else go(); }, data: b => openData(b.dataset.k), sample: loadSample, imp: () => $('#fjson').click(), print: printReport, markup: saveMarkup, ddon: toggleDD, oks: () => { S.ui.oks = !S.ui.oks; layout(); refresh(); }, arrange: async () => { const u = S.ui.pages; for (const p of pages.filter(p => u.includes(p.uid))) await layoutPage(p, true); refresh(); },
+  togrules: () => { try { localStorage.setItem('qa_hide_rules', rulesHidden() ? '0' : '1'); } catch (e) { } renderBody(); }, a4: pdfReport, open: () => $('#fdraw').click(), opendd: () => $('#fdraw').click(), rmdd: async () => { const id = S.dd.file; S.dd = null; S.ddMap = {}; pages = pages.filter(p => p.fid !== id); files.delete(id); try { await DB.run('readwrite', s => s.delete(id)); } catch (e) { } S.pins = S.pins.filter(p => !(p.auto && p.finding.startsWith('13|'))); panes.forEach(p => p.options()); refresh(); }, read: () => { const go = () => { readDrawing(); }; if ((S.callouts.length || S.schedule.length) && !S.sample && !S.read) ask('Replace the bar data?', '<p style="margin:0;max-width:420px">Reading the drawing replaces the callouts, schedule, summary, cover and title block data you entered.</p>', 'Read drawing', go); else go(); }, data: b => openData(b.dataset.k), sample: loadSample, imp: () => $('#fjson').click(), print: printReport, markup: saveMarkup, ddon: toggleDD, oks: () => { S.ui.oks = !S.ui.oks; layout(); refresh(); }, arrange: async () => { const u = S.ui.pages; for (const p of pages.filter(p => u.includes(p.uid))) await layoutPage(p, true); refresh(); },
   exp: async () => { const out = await openOut(baseName() + '.json', 'application/json'); if (!out) return; trimRows(); try { await out(JSON.stringify(S, null, 1)); toast('Session exported. The drawing file itself is not inside it.'); } catch (e) { toast('Not saved: ' + e.message); } },
   new: () => { const go = async () => { await dropDrawings(); S = blank(); selPin = ''; setTool('pan'); layout(); panes.forEach(p => p.show('')); refresh(); }; if (dirty()) ask('Start a new check?', '<p style="margin:0;max-width:420px">This removes the current data, pins and drawing from this browser. Export JSON first if you need them.</p>', 'Start new check', () => { go(); }); else go(); },
   theme: () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), split: () => { S.ui.split = !S.ui.split; layout(); save(); }, full: () => setFS(!isFS()), pnl: () => { document.body.classList.toggle('pnl'); layout(); }, stack: () => { S.ui.stack = !S.ui.stack; layout(); save(); },
