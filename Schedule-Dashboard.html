@@ -1315,12 +1315,80 @@ function rpBind(front, secs, toc, end){
 /* each page is enlarged to use the free space, or made smaller when it has many rows, so nothing runs into the footer */
 function rpFitPages(){ document.querySelectorAll('#rpt .sl').forEach(p => { const b = p.querySelector('.rbd'), c = p.querySelector('.rbi'); if (!b) return; p.classList.add('msr'); for (let z = p.matches('.cover,.toc') ? 1.03 : 1.24; z > .5 && (z > 1.21 || z == 1.03 || b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1 || [...c.querySelectorAll('table')].some(t => t.scrollWidth > t.parentNode.clientWidth + 1)); ) { z -= .03; c.style.zoom = z.toFixed(2); } p.classList.remove('msr'); }); }
 function rpStyle(){ if (document.getElementById('rpcss')) return; const st = document.createElement('style'); st.id = 'rpcss'; st.textContent = RPCSS; document.head.appendChild(st); }
-const RPLIST = [['General', [['cover', 'Cover'], ['toc', 'Table of contents'], ['exec', 'Executive summary']]], ['Progress scorecard', [['score', 'Progress scorecard'], ['proj', 'Progress by project'], ['flags', 'Data checks (figures that do not reconcile)']]], ['Progress of the period', [['chg', 'Last month vs current month'], ['out', 'Drawing output by month'], ['over', 'Critical overdue drawings'], ['tri', 'Overdue triage (by project and division)']]], ['Organization chart', [['org', 'Organization chart'], ['work', 'Team and workload']]], ['Improvement plan', [['plan', 'Improvement plan (drawings due next)'], ['rec', 'Recovery plan'], ['dec', 'Decisions needed from management'], ['close', 'Data checks and decisions (one page)']]], ['Construction site', [['sug', 'Suggestion to construction site']]], ['Appendix', [['apx', 'Appendix divider'], ['comp', 'Team composition'], ['staff', 'Staff of each project'], ['ach', 'Key achievements'], ['notes', 'Definitions and open inputs']]]];
+const RPLIST = [['General', [['cover', 'Cover'], ['toc', 'Table of contents']]], ['Executive Summary', [['exec', 'Executive summary']]], ['Progress Scorecard', [['score', 'Progress scorecard'], ['proj', 'Progress by project'], ['flags', 'Data checks (figures that do not reconcile)']]], ['Progress of the period', [['chg', 'Last month vs current month'], ['out', 'Drawing output by month'], ['over', 'Critical overdue drawings'], ['tri', 'Overdue triage (by project and division)']]], ['Organization Chart', [['org', 'Organization chart'], ['work', 'Team and workload']]], ['Improvement Plan', [['plan', 'Improvement plan (drawings due next)'], ['rec', 'Recovery plan'], ['dec', 'Decisions needed from management'], ['close', 'Data checks and decisions (one page)']]], ['Suggestion to Construction Site', [['sug', 'Suggestion to construction site']]], ['Appendix', [['apx', 'Appendix divider'], ['comp', 'Team composition'], ['staff', 'Staff of each project'], ['ach', 'Key achievements'], ['notes', 'Definitions and open inputs']]]];
 const RPSUM = ['cover', 'toc', 'exec', 'proj', 'over', 'close'], RPALL = RPLIST.flatMap(g => g[1].map(x => x[0]));
+/* ---------- Custom Report: the contents inside each page. A part is {id, label, grp, els}; the parts the user unticks are kept in rpt_off, so a new project shows by itself ---------- */
+function rpParts(k, sec){
+  const q = (s, r) => [...(r || sec).querySelectorAll(s)], tx = e => (e ? e.textContent : '').replace(/\s+/g, ' ').trim(), out = [], add = (id, label, els, grp) => { els = els.filter(Boolean); if (els.length) out.push({id: k + '.' + id, label, grp: grp || '', els}); };
+  const rows = (t, grp, cell) => t && q('tbody tr', t).forEach(tr => { const n = tx((tr.children[cell || 0] || tr).querySelector('b') || tr.children[cell || 0]); add('r:' + n, n, [tr], grp); });
+  const cols = t => t && q('thead th', t).forEach((th, i) => { if (i) add('c' + i, tx(th), q(`tr>*:nth-child(${i + 1})`, t), 'Columns'); });
+  const names = (list, sel, pre, grp) => q(sel).forEach((e, i) => add((pre || 'p') + i, list[i] || tx(e), [e], grp)), key3 = t => t.split(' ').slice(0, 3).join(' '), T = q('table')[0];
+  if (k == 'cover') { add('top', 'Line above the title', q('.reyebrow')); q('.rtg span').filter(e => e.parentNode.classList.contains('rtg') && !e.classList.contains('tbd')).forEach(e => add(tx(e), tx(e), [e, e.nextElementSibling])); }
+  else if (k == 'exec') { names(['Actual progress', 'Drawings issued / planned', 'Issued on or before the plan date', 'Items overdue'], '.rst', 'card', 'Figures'); q('.rkv').forEach(e => add(tx(e.firstElementChild), tx(e.firstElementChild), [e], 'Text')); }
+  else if (k == 'score') q('tbody tr', T).forEach((tr, i) => add('m' + i, tx(tr.firstElementChild), [tr]));
+  else if (k == 'proj' || k == 'work') { rows(T, k == 'proj' ? 'Projects' : 'Divisions'); cols(T); }
+  else if (k == 'sug') { rows(T, 'Projects'); cols(T); }
+  else if (k == 'rec') { names(['Drawings due', 'Overdue drawings carried over', 'Target progress'], '.rst', 'card', 'Figures'); rows(T, 'Projects'); cols(T); }
+  else if (k == 'over') cols(T);
+  else if (k == 'dec') { rows(T, 'Decisions', 1); out.forEach(p => { p.id = 'dec.' + key3(p.label); }); cols(T); out.splice(0, out.length, ...out.filter(p => p.id != 'dec.c1')); }
+  else if (k == 'flags') q('.rfl').forEach(e => { const l = tx(e.querySelector('.ltr')); add(l, l + '. ' + tx(e.querySelector('h3').firstChild).replace(/ ·$/, ''), [e]); });
+  else if (k == 'chg') q('.lmr:not(.lmh)').forEach(e => { const n = tx(e.querySelector('.lmn')); add('r:' + n, n, [e], 'Projects'); });
+  else if (k == 'out') { add('chart', 'Chart: planned and issued', q('.rchart')); q('.rnote p').forEach(e => { const n = tx(e.querySelector('b')).replace(/:$/, ''); add(n, n, [e], 'What the numbers show'); }); }
+  else if (k == 'tri' || k == 'comp') q('.rtwo>div').forEach((e, i) => add('t' + i, tx(e.querySelector('h3')), [e]));
+  else if (k == 'org') { add('heads', 'Heads of department', q('.rorh')); q('.rcol').forEach(e => { const n = tx(e.querySelector('.rcl')).replace(/ · \d+$/, ''); add('r:' + n, n, [e], 'Divisions'); }); }
+  else if (k == 'plan') { q('.rpc').forEach((e, i) => add('m' + i, tx(e.querySelector('em')), [e], 'Months')); add('list', 'Names of the drawings due', q('.rpc ul'), 'In each month'); add('target', 'Target progress', q('.rpc>b'), 'In each month'); }
+  else if (k == 'close') { q('.rkv').forEach(e => { const l = tx(e.firstElementChild); add(l, l + '. ' + tx(e.lastElementChild.firstChild).replace(/:$/, ''), [e], 'Data checks'); }); q('.rdl li').forEach(e => { const n = tx(e.querySelector('b')); add('d:' + key3(n), n, [e], 'Decisions'); }); }
+  else if (k == 'staff') { const n = tx(q('h2')[0]).replace(/ · project staff.*$/, ''); add('r:' + n, n, [sec], 'Projects'); cols(T); add('pie', 'Share of tasks by person (chart)', q('.rnote'), 'Columns'); }
+  else if (k == 'apx') q('.rkv').forEach(e => add(tx(e.firstElementChild), tx(e.lastElementChild), [e]));
+  else if (k == 'ach') names(['Delivery', 'Ahead of plan', 'Team'], '.rcd');
+  else if (k == 'notes') q('.rtwo>div').forEach((d, i) => q('li', d).forEach(e => { const n = tx(i ? e : e.querySelector('b')).replace(/:$/, ''); add((i ? 'o:' : 'd:') + n, n, [e], tx(d.querySelector('h3'))); }));
+  add('note', k == 'chg' ? 'Summary text under the chart' : 'Note at the bottom', q('.rsrc'), out.some(p => p.grp) ? 'Other' : '');
+  return out;
+}
+const rpNode = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; };
+/* the pages of one kind with the unticked parts taken out; a page with nothing left is dropped */
+function rpPick(k, pages, off){
+  return (pages || []).map(h => { const sec = rpNode(h), P = rpParts(k, sec), gone = P.filter(p => off.includes(p.id)); if (!gone.length) return h; if (gone.some(p => p.els.includes(sec))) return '';
+    gone.forEach(p => p.els.forEach(e => e.remove())); const q = s => [...sec.querySelectorAll(s)];
+    q('table').forEach(t => { if (!t.querySelector('tbody tr')) t.remove(); else if (k == 'dec') t.querySelectorAll('tbody tr').forEach((tr, i) => { tr.firstElementChild.innerHTML = `<b>${i + 1}</b>`; }); });
+    q('.rtwo>div,.rnote').forEach(d => { if (!d.querySelector('table,svg,li,.rkv,p:not(.rsrc)')) d.remove(); });
+    q('.rsts,.rcards,.rcols,.rtwo').forEach(g => { const n = g.children.length; if (!n) g.remove(); else if (!g.classList.contains('rtwo')) g.style.gridTemplateColumns = `repeat(${n},1fr)`; else if (n == 1) g.style.gridTemplateColumns = '1fr'; });
+    q('.rlm').forEach(g => { if (!g.querySelector('.lmr:not(.lmh)')) g.remove(); });
+    return k == 'cover' || sec.querySelector('table,svg,li,.rkv,.rst,.rcd,.rpc,.rfl,.lmr,.rob,.rnote p') ? sec.outerHTML : ''; }).filter(Boolean);
+}
+function rpOff(){ try { const v = JSON.parse(localStorage.getItem('rpt_off')); if (Array.isArray(v)) return v; } catch(e) {} return []; }
+function rpOffSave(a){ try { localStorage.setItem('rpt_off', JSON.stringify(a)); } catch(e) {} }
+let RPIT = {}; const RPOPENED = new Set(RPLIST.map((g, i) => 'g' + i));
+/* the tick list: main header > page > contents, each level a drop-down */
+function rpTree(D){
+  RPIT = {}; try { if (D.W) { const P = rpSlides(D, 'custom', 'parts'); RPALL.forEach(k => { const m = new Map(); if (k != 'toc') (P[k] || []).forEach(h => rpParts(k, rpNode(h)).forEach(p => m.has(p.id) || m.set(p.id, p))); RPIT[k] = [...m.values()].map(p => ({id: p.id, label: p.label, grp: p.grp})); }); } } catch(e) { console.error(e); }
+  const nameOf = x => x[0] == 'chg' && D.N > 1 ? 'Progress by month (' + D.N + ' months)' : x[1], box = (a, l) => `<input type="checkbox" ${a} aria-label="${esc(l)}">`, det = (id, head, body, cls) => `<details class="${cls}" data-rpd="${id}" ${RPOPENED.has(id) ? 'open' : ''}><summary>${head}<em></em></summary>${body}</details>`;
+  const items = k => { let g = null; return `<div class="rpi">${(RPIT[k] || []).map(p => { const h = p.grp != g && p.grp ? `<b>${esc(p.grp)}</b>` : ''; g = p.grp; return h + `<label><input type="checkbox" data-rpi="${esc(p.id)}" data-k="${k}"> <span>${esc(p.label)}</span></label>`; }).join('')}</div>`; };
+  return `<div class="rpk">${RPLIST.map((g, i) => { const one = g[1].length == 1 ? g[1][0][0] : '', nm = g[0] == 'Progress of the period' ? `Progress of ${D.N} Month${D.N == 1 ? '' : 's'}` : g[0];
+    return det('g' + i, box(one ? `data-rps="${one}"` : `data-rpg="${i}"`, nm) + `<span>${nm}</span>`, one ? items(one) : `<div class="rpp">${g[1].map(x => (RPIT[x[0]] || []).length ? det(x[0], box(`data-rps="${x[0]}"`, nameOf(x)) + `<span>${nameOf(x)}</span>`, items(x[0]), 'rpd') : `<label class="rpl1"><input type="checkbox" data-rps="${x[0]}"> <span>${nameOf(x)}</span></label>`).join('')}</div>`, 'rpg'); }).join('')}</div>`;
+}
+/* ticks, half ticks and counts from what is saved */
+function rpTicks(){
+  const S = rpSel(), O = rpOff(), q = s => [...document.querySelectorAll(s)], st = k => { const I = RPIT[k] || [], n = S.includes(k) ? I.filter(p => !O.includes(p.id)).length : 0; return {on: S.includes(k), part: S.includes(k) && n < I.length, n, of: I.length}; };
+  const set = (c, on, part, t) => { c.checked = on && !part; c.indeterminate = part; const e = c.parentNode.querySelector('em'); if (e) e.textContent = t; };
+  q('[data-rpi]').forEach(c => { c.checked = S.includes(c.dataset.k) && !O.includes(c.dataset.rpi); });
+  q('[data-rps]').forEach(c => { const x = st(c.dataset.rps); set(c, x.on, x.part, x.of ? `${x.n} of ${x.of}` : ''); });
+  q('[data-rpg]').forEach(c => { const K = RPLIST[c.dataset.rpg][1].map(x => st(x[0])), n = K.filter(x => x.on).length; set(c, n > 0, n > 0 && (n < K.length || K.some(x => x.part)), `${n} of ${K.length} pages`); });
+  const n = document.getElementById('rpn'), pt = S.filter(k => st(k).part).length; if (n) n.textContent = `${S.length} page type${S.length == 1 ? '' : 's'} selected` + (pt ? `, ${pt} with some contents left out` : '');
+}
+function rpTick(c){
+  const d = c.dataset; let S = rpSel(), O = rpOff(); const ids = k => (RPIT[k] || []).map(p => p.id), all = (k, on) => { S = S.filter(x => x != k); O = O.filter(x => !x.startsWith(k + '.')); if (on) S.push(k); };
+  if (d.rpg) { const K = RPLIST[d.rpg][1].map(x => x[0]); K.forEach(k => all(k, c.checked)); } else if (d.rps) all(d.rps, c.checked);
+  else { const k = d.k; /* a table needs rows as well as columns: the first tick on an empty page brings the other half with it, and a page left with no rows is switched off */
+    const I = RPIT[k] || [], it = I.find(p => p.id == d.rpi) || {}, aux = g => /^(Columns|In each month)$/.test(g), tab = k != 'over' && I.some(p => aux(p.grp)), note = p => p.id == k + '.note', fig = p => p.grp == 'Figures';
+    if (c.checked) { if (!S.includes(k)) { all(k, true); O.push(...I.filter(p => !(tab && !fig(it) && !note(p) && !fig(p) && aux(p.grp) != aux(it.grp)) && !(note(it) && !note(p))).map(p => p.id)); } O = O.filter(x => x != d.rpi); }
+    else { O.push(d.rpi); if (!I.some(p => !O.includes(p.id) && !note(p) && !(tab && aux(p.grp)))) all(k, false); } }
+  rpSelSave(RPALL.filter(k => S.includes(k))); rpOffSave([...new Set(O)]); rpTicks();
+}
 function rpSel(){ try { const v = JSON.parse(localStorage.getItem('rpt_sel2')); if (Array.isArray(v)) return v.filter(k => RPALL.includes(k)); const o = JSON.parse(localStorage.getItem('rpt_sel')); if (Array.isArray(o) && o.length) return RPALL.filter(k => k == 'toc' || o.includes(k)); } catch(e) {} return RPSUM.slice(); }
 function rpSelSave(a){ try { localStorage.setItem('rpt_sel2', JSON.stringify(a)); } catch(e) {} }
 function reportView(){
-  rpStyle(); const SEL = rpSel();
+  rpStyle(); setTimeout(rpTicks);
   const M = RPM(), D = rpData(), now = mkd(today), opts = Array.from({length: 12}, (_, i) => now - i);
   return `<div class="tr"><div><h1>Progress Report</h1><p class="sub">Executive reports for the Top Management Team. Every figure is taken from the schedules in this dashboard; inputs the schedules do not hold are marked [TBD / Insert].</p></div></div>
   <div class="rpbox"><div class="rpf"><label>Period<select data-rp="n"><option value="1" ${D.N == 1 ? 'selected' : ''}>1 month</option><option value="3" ${D.N == 3 ? 'selected' : ''}>3 months</option></select></label>
@@ -1330,10 +1398,10 @@ function reportView(){
   <label>Date<input data-rp="date" value="${esc(M.date || today.toLocaleDateString('en-GB', {day: '2-digit', month: 'long', year: 'numeric'}))}"></label></div>
   <div class="rpch"><div class="rpc2"><h3>Full Detail Report</h3><p>In the SMCD template, with a table of contents, header and footer. Six sections plus an appendix: Executive Summary, Progress Scorecard, Progress of ${D.N} Month${D.N == 1 ? '' : 's'}, Organization Chart, Improvement Plan and Suggestion to Construction Site.</p><button type="button" class="btn" data-rp-go="full">Generate Full Detail Report</button></div>
   <div class="rpc2"><h3>Top Management Brief</h3><p>The same template and six sections on fewer pages, one message per page, for a monthly briefing. Built from the schedules in this dashboard.</p><button type="button" class="btn" data-rp-go="brief" style="background:#0f1b33;border-color:#0f1b33">Generate Top Management Brief</button></div>
-  <div class="rpc2 alt"><h3>Custom Report</h3><p>Tick the slides you want. Start from a preset, then adjust.</p>
-  <div class="rpk-b"><button type="button" class="btn" data-rps-p="all">Select all</button><button type="button" class="btn" data-rps-p="sum">Summary (6)</button><button type="button" class="btn" data-rps-p="none">Clear</button></div>
-  <div class="rpk">${RPLIST.map(g => `<div class="rpg"><b>${g[0]}</b>${g[1].map(x => `<label><input type="checkbox" data-rps="${x[0]}" ${SEL.includes(x[0]) ? 'checked' : ''}> ${x[0] == 'chg' && D.N > 1 ? 'Progress by month (' + D.N + ' months)' : x[1]}</label>`).join('')}</div>`).join('')}</div>
-  <button type="button" class="btn" data-rp-go="custom">Generate Custom Report</button> <span class="rpn" id="rpn">${SEL.length} slide types selected</span></div></div>
+  <div class="rpc2 alt wide"><h3>Custom Report</h3><p>Tick a main header to take everything under it, or open it and tick only the pages and contents you want. Unticked contents are left out of the report.</p>
+  <div class="rpk-b"><button type="button" class="btn" data-rps-p="all">Select all</button><button type="button" class="btn" data-rps-p="sum">Summary (6)</button><button type="button" class="btn" data-rps-p="none">Clear</button><button type="button" class="btn" data-rps-p="open">Open all lists</button><button type="button" class="btn" data-rps-p="shut">Close all lists</button></div>
+  ${rpTree(D)}
+  <button type="button" class="btn" data-rp-go="custom">Generate Custom Report</button> <span class="rpn" id="rpn"></span></div></div>
   <p class="sub" style="margin-top:12px">${esc(D.months.map(mlab).join(' – '))} · ${D.W} drawings from ${D.ok.length} projects · ${STAFF.length} staff</p></div>
   <div class="ocard" style="margin-top:18px"><h2 class="olab">What the Full Detail Report contains</h2><table class="rpt"><tbody>
   <tr><td>Cover · Table of contents</td><td>Company, period and scope; the sections with their page numbers (click a line to go to the page)</td></tr>
@@ -1527,6 +1595,7 @@ function rpSlides(D, mode, sel){
     <div><h3>Open inputs, marked [TBD / Insert]</h3><ul class="rdn">${openIn.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`));
 
 
+  if (sel == 'parts') return P;
   /* Top Management Brief: 12 slides in the style of the monthly progress deck */
   const bs = (eb, title, body, cls) => rpFrame(esc(eb), esc(title), body, 'bf ' + (cls || '')), bcard = (t, d) => `<div class="bfc"><b>${t}</b><span>${d}</span></div>`;
   const stC = {'Late': '#c0262d', 'At Risk': '#b7791f', 'On Track': '#3f7d1f'}, nOn = cats.filter(x => x.c == 'On Track').length, mom = a => { try { return Math.round((a - 0)*100); } catch(e) { return 0; } };
@@ -1564,7 +1633,9 @@ function rpSlides(D, mode, sel){
   /* assemble */
   const ORD = [['Executive Summary', ['exec']], ['Progress Scorecard', ['score', 'proj', 'flags']], [secP, ['chg', 'out', 'over', 'tri']], [orgT, ['org', 'work']], ['Improvement Plan', ['plan', 'rec', 'dec', 'close']], [secS, ['sug']], ['Appendix', ['apx', 'comp', 'staff', 'ach', 'notes']]];
   const on = k => mode == 'custom' ? sel.includes(k) : mode == 'short' ? ['toc', ...RPSUM].includes(k) : k != 'close';
-  return rpBind(on('cover') ? P.cover : [], ORD.map(([n, ks]) => [n, ks.filter(on).flatMap(k => P[k] || [])]), on('toc'));
+  const off = mode == 'custom' ? rpOff() : [], pk = k => off.length ? rpPick(k, P[k], off) : P[k] || [];
+  if (off.length && on('dec')) { const n = pk('dec').reduce((x, h) => x + rpNode(h).querySelectorAll('tbody tr').length, 0); if (n && n < decs.length) P.exec = P.exec.map(h => h.replace(`${decs.length} decisions are listed`, n == 1 ? '1 decision is listed' : n + ' decisions are listed')); }
+  return rpBind(on('cover') ? pk('cover') : [], ORD.map(([n, ks]) => [n, ks.filter(on).flatMap(pk)]), on('toc'));
 }
 const RPCSS = `#rpt{position:fixed;inset:0;z-index:9999;background:#222a33;display:none;flex-direction:column}#rpt.on{display:flex}
 #rpt .rb{display:flex;gap:10px;align-items:center;justify-content:center;padding:8px;background:#161c23;color:#fff;font:600 14px Inter,"Segoe UI",sans-serif}#rpt .rb button{background:#2d3743;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}#rpt .rb button:hover{background:#3b4858}#rpt .rb button:disabled{opacity:.75;cursor:default}#rpt .rb .go{background:#168a5a}
@@ -1588,7 +1659,7 @@ const RPCSS = `#rpt{position:fixed;inset:0;z-index:9999;background:#222a33;displ
 .sl .rtb td:last-child{white-space:normal}.rtb.sm{font-size:17px}.sl .rtb.sm td{padding:9px 8px;white-space:normal}.sl .rtb.sm th{padding:8px}.sl .rbr{display:block;height:14px;background:#4c8a1f;border-radius:2px;min-width:3px}
 .sl .rfl{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;background:#f2f6ec;border-radius:6px;padding:10px 16px;margin-bottom:8px;border-left:5px solid #5f7a2b}.sl .rfl.ok{border-left-color:#4c8a1f}.sl .rfl .ltr{font-size:33.5px;font-weight:700;color:#5f7a2b;line-height:1.1}.sl .rfl h3{margin:0 0 3px;font-size:20px}.sl .rfl p{margin:0 0 2px;font-size:17px;line-height:1.4}
 .sl .rdl,.sl .rdn{margin:0;padding-left:22px;font-size:18px;line-height:1.45}.sl .rdl li,.sl .rdn li{margin-bottom:9px}.sl .rdl span{color:#555;font-size:16px}
-.rpch{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.rpc2{border:1px solid var(--rule);border-radius:14px;padding:18px;display:grid;gap:8px;align-content:start}.rpc2 h3{margin:0;font-size:17px}.rpc2 p{margin:0;font-size:13.5px;color:var(--mute);line-height:1.5}.rpc2 .btn{justify-self:start;margin-top:6px;background:#168a5a;color:#fff;border-color:#168a5a}.rpc2.alt .btn{background:#1f5f8b;border-color:#1f5f8b}.rpc2 .rpk-b{display:flex;gap:8px;flex-wrap:wrap}.rpc2 .rpk-b .btn{margin:0;background:var(--panel);color:var(--ink);border-color:var(--rule);padding:5px 12px;font-size:12.5px}.rpk{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.rpg{display:grid;gap:3px;align-content:start}.rpg b{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}.rpg label{display:flex;gap:7px;align-items:flex-start;font-size:13.5px;line-height:1.35;cursor:pointer}.rpg input{margin-top:2px}.rpn{font-size:12.5px;color:var(--mute);margin-left:8px}
+.rpch{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.rpc2{border:1px solid var(--rule);border-radius:14px;padding:18px;display:grid;gap:8px;align-content:start}.rpc2 h3{margin:0;font-size:17px}.rpc2 p{margin:0;font-size:13.5px;color:var(--mute);line-height:1.5}.rpc2 .btn{justify-self:start;margin-top:6px;background:#168a5a;color:#fff;border-color:#168a5a}.rpc2.alt .btn{background:#1f5f8b;border-color:#1f5f8b}.rpc2 .rpk-b{display:flex;gap:8px;flex-wrap:wrap}.rpc2 .rpk-b .btn{margin:0;background:var(--panel);color:var(--ink);border-color:var(--rule);padding:5px 12px;font-size:12.5px}.rpc2.wide{grid-column:1/-1}.rpk{columns:3 330px;column-gap:14px;margin-top:4px}.rpg{break-inside:avoid;border:1px solid var(--rule);border-radius:10px;margin:0 0 12px;overflow:hidden}.rpk summary{display:flex;gap:9px;align-items:center;cursor:pointer;list-style:none;font-size:13.5px;line-height:1.35;padding:6px 8px;border-radius:7px}.rpk summary::-webkit-details-marker{display:none}.rpk summary:hover{background:var(--soft)}.rpk summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.rpk summary>span{flex:1}.rpk summary em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap}.rpk summary::after{content:"";width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 2px;flex:none;transition:transform .15s}.rpk details[open]>summary::after{transform:rotate(-135deg);margin-top:3px}.rpg>summary{font-weight:700;background:var(--soft);border-radius:0;padding:9px 10px}.rpk input{width:16px;height:16px;margin:0;flex:none;cursor:pointer;accent-color:#168a5a}.rpp{padding:6px 2px 8px 12px}.rpk label{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.35;cursor:pointer;padding:4px 8px;border-radius:7px}.rpk label:hover{background:var(--soft)}.rpk label.rpl1{font-size:13.5px;padding:6px 8px}.rpi{padding:4px 4px 8px 26px;display:grid;gap:1px}.rpg>.rpi{padding-left:16px}.rpi>b{font-size:11.5px;color:var(--mute);margin:7px 8px 2px}.rpn{font-size:12.5px;color:var(--mute);margin-left:8px}
 .sl .rlm{font-size:14.5px}.sl .lmlg{display:flex;gap:20px;justify-content:flex-end;font-size:14.5px;color:#5d6658;margin:-10px 0 4px}.sl .lmlg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;padding:0;vertical-align:-1px}.sl .lmlg i.lgl{width:3px;height:13px;border-radius:0}
 .sl .lmr{display:grid;grid-template-columns:150px minmax(0,1fr) max-content max-content 100px;gap:14px;align-items:center;padding:4px 0;border-top:1px solid #dde3d5}.sl .lmr.lma{background:#eaf3e0}.sl .lmn{font-size:17px;color:#14180f}.sl .lmh{border-top:0;padding:2px 0;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5d6658;text-align:center}.sl .lmh>span:first-child{text-align:left}.sl .lmax{position:relative;height:14px;margin-right:48px;display:block}.sl .lmax em{position:absolute;transform:translateX(-50%);font-size:12.5px;color:#5d6658;letter-spacing:0;text-transform:none;font-weight:600}
 .sl .lmx{white-space:nowrap;text-align:center;font-size:14px;line-height:1.35}.sl .lmx b{font-size:15.5px}.sl .lm0{color:#5d6658;font-size:13px}.sl .lmv{display:inline-block;padding:0 6px;border-radius:5px;font-weight:700;font-size:13.5px}.sl .lmv.vg{background:#dcf5e6;color:#117a3b}.sl .lmv.vo{background:#fdecc8;color:#8a5a06}.sl .lmv.vr{width:auto;height:auto;background:#fbdcdc;color:#b3262c}
@@ -1624,7 +1695,7 @@ function rpFit(){ const w = document.querySelector('#rpt .rw'); if (!w) return; 
 function rpShow(i){ RPI = Math.max(0, Math.min(RPS.length - 1, i)); document.querySelectorAll('#rpt .sl').forEach((s, j) => s.classList.toggle('cur', j == RPI)); const c = document.querySelector('#rpt .cnt'); if (c) c.textContent = (RPI + 1) + ' / ' + RPS.length; }
 let RPMODE = 'full';
 function rpOpen(mode){
-  const D = rpData(); if (!D.W) return alert('No schedule data loaded yet.'); RPMODE = mode == 'short' ? 'short' : mode == 'custom' ? 'custom' : mode == 'brief' ? 'brief' : 'full'; let sel = null; if (RPMODE == 'custom') { sel = rpSel(); if (!sel.length) return alert('Tick at least one slide.'); } RPS = rpSlides(D, RPMODE, sel); if (!RPS.length) return alert('The selected slides have no content for this data.'); rpStyle();
+  const D = rpData(); if (!D.W) return alert('No schedule data loaded yet.'); RPMODE = mode == 'short' ? 'short' : mode == 'custom' ? 'custom' : mode == 'brief' ? 'brief' : 'full'; let sel = null; if (RPMODE == 'custom') { sel = rpSel(); if (!sel.length) return alert('Tick at least one page.'); } RPS = rpSlides(D, RPMODE, sel); if (!RPS.length) return alert('The selected slides have no content for this data.'); rpStyle();
   let el = document.getElementById('rpt'); if (!el) { el = document.createElement('div'); el.id = 'rpt'; document.body.appendChild(el); }
   el.innerHTML = `<div class="rb"><button data-rp-x="prev">‹ Prev</button><span class="cnt"></span><button data-rp-x="next">Next ›</button><button class="go" data-rp-x="pdf" title="Download the whole report as a PDF file">Download PDF</button><button data-rp-x="close">Close (Esc)</button></div><div class="rs"><div class="rw">${RPS.join('')}</div></div>`;
   el.classList.add('on'); document.body.classList.add('rp'); rpFitPages(); rpShow(0); rpFit();
@@ -1727,12 +1798,13 @@ const PdfKit = (() => {
 const rpPdf = btn => PdfKit.save(btn, {w: RPW, h: RPH, body: ['rp'], only: '#rpt', name: (RPMODE == 'brief' ? 'Technical_Department_Monthly_Progress_Report' : RPMODE == 'short' ? 'Technical_Department_Progress_Summary' : RPMODE == 'custom' ? 'Technical_Department_Progress_Custom_Report' : 'Technical_Department_Progress_Report') + '_' + mlab(rpData().end).replace(' ', '_')});
 const rpClose = () => { const el = document.getElementById('rpt'); if (el) el.classList.remove('on'); document.body.classList.remove('rp'); };
 document.addEventListener('click', e => { const t = e.target; const go = t.closest('[data-rp-go]'); if (go) return rpOpen(go.dataset.rpGo);
-  const pr = t.closest('[data-rps-p]'); if (pr) { const v = pr.dataset.rpsP, a = v == 'all' ? RPALL : v == 'sum' ? RPSUM : []; rpSelSave(a); document.querySelectorAll('[data-rps]').forEach(c => c.checked = a.includes(c.dataset.rps)); const n = document.getElementById('rpn'); if (n) n.textContent = a.length + ' slide types selected'; return; }
+  const pr = t.closest('[data-rps-p]'); if (pr) { const v = pr.dataset.rpsP; if (v == 'open' || v == 'shut') return document.querySelectorAll('[data-rpd]').forEach(d => { d.open = v == 'open'; }); rpSelSave(v == 'all' ? RPALL : v == 'sum' ? RPSUM : []); rpOffSave([]); return rpTicks(); }
   const pg = t.closest('[data-rp-pg]'); if (pg) return rpShow(pg.dataset.rpPg - 1);
   const x = t.closest('[data-rp-x]'); if (!x) return; const a = x.dataset.rpX; if (a == 'prev') rpShow(RPI - 1); else if (a == 'next') rpShow(RPI + 1); else if (a == 'close') rpClose(); else if (a == 'pdf') rpPdf(x); });
 document.addEventListener('keydown', e => { const el = document.getElementById('rpt'); if (!el || !el.classList.contains('on')) return; if (e.key == 'Escape') rpClose(); else if (/Arrow(Right|Down)|PageDown| /.test(e.key)) { rpShow(RPI + 1); e.preventDefault(); } else if (/Arrow(Left|Up)|PageUp/.test(e.key)) rpShow(RPI - 1); });
 addEventListener('resize', rpFit);
-document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.rps) { const a = RPALL.filter(k => { const c = document.querySelector('[data-rps="' + k + '"]'); return c && c.checked; }); rpSelSave(a); const n = document.getElementById('rpn'); if (n) n.textContent = a.length + ' slide types selected'; return; } const k = e.target.dataset && e.target.dataset.rp; if (!k) return; const M = RPM(); M[k] = k == 'n' ? +e.target.value : e.target.value; try { localStorage.setItem('rpt_meta', JSON.stringify(M)); } catch(x) {} if (k == 'n' || k == 'end') render(); });
+document.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.rpd; if (d) RPOPENED[e.target.open ? 'add' : 'delete'](d); }, true);
+document.addEventListener('change', e => { if (e.target.matches('[data-rpg],[data-rps],[data-rpi]')) return rpTick(e.target); const k = e.target.dataset && e.target.dataset.rp; if (!k) return; const M = RPM(); M[k] = k == 'n' ? +e.target.value : e.target.value; try { localStorage.setItem('rpt_meta', JSON.stringify(M)); } catch(x) {} if (k == 'n' || k == 'end') render(); });
 
 CFG = readCfg();
 render();
