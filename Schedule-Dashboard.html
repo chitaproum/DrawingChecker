@@ -1402,7 +1402,7 @@ function reportView(){
   <div class="rpk-b"><button type="button" class="btn" data-rps-p="all">Select all</button><button type="button" class="btn" data-rps-p="sum">Summary (6)</button><button type="button" class="btn" data-rps-p="none">Clear</button><button type="button" class="btn" data-rps-p="open">Open all lists</button><button type="button" class="btn" data-rps-p="shut">Close all lists</button></div>
   ${rpTree(D)}
   <button type="button" class="btn" data-rp-go="custom">Generate Custom Report</button> <span class="rpn" id="rpn"></span></div></div>
-  <p class="sub" style="margin-top:12px">${esc(D.months.map(mlab).join(' – '))} · ${D.W} drawings from ${D.ok.length} projects · ${STAFF.length} staff</p></div>
+  <p class="sub" style="margin-top:12px">${esc(D.months.map(mlab).join(' – '))} · ${rpScope(D, ' · ')}</p></div>
   <div class="ocard" style="margin-top:18px"><h2 class="olab">What the Full Detail Report contains</h2><table class="rpt"><tbody>
   <tr><td>Cover · Table of contents</td><td>Company, period and scope; the sections with their page numbers (click a line to go to the page)</td></tr>
   <tr><td>I. Executive Summary</td><td>Progress vs plan, drawings issued, on-time rate, overdue items, biggest gaps, data caution, decisions</td></tr>
@@ -1414,6 +1414,11 @@ function reportView(){
   <tr><td>Appendix</td><td>Team composition pies, all staff of each project, key achievements, definitions and open inputs</td></tr></tbody></table></div>`;
 }
 const escG = esc, fixTy = v => String(v == null ? '' : v).replace(/Arragement/gi, m => m[0] == 'A' ? 'Arrangement' : 'arrangement').replace(/\bAs[\s-]*Stake(d)?\s+Drawing/gi, 'As-Staked Drawing');
+/* cover scope: a project with "Design" in its name is a design project, the others are construction; staff by Base (Technical Dept. = HQ-Office, any other base = site), rows with no Base such as outsource companies are not counted */
+function rpScope(D, br){
+  const pj = D.ok.length, ds = D.ok.filter(p => /design/i.test(p.name)).length, cs = pj - ds, hq = STAFF.filter(x => /technical\s*dept|\bhq\b|head\s*office/i.test(x.base || '')).length, st = STAFF.filter(x => (x.base || '').trim()).length - hq, n = (v, w) => `${v} ${w}${v == 1 ? '' : 's'}`;
+  return `${n(pj, 'Project')} = ${[ds && n(ds, 'Design'), cs && n(cs, 'Construction')].filter(Boolean).join(' - ')} · ${D.W.toLocaleString('en')} drawings${br}${hq + st ? [hq && `${hq} staff at HQ-Office`, st && `${st} staff at Sites`].filter(Boolean).join(' · ') : STAFF.length + ' staff'}`;
+}
 function rpSlides(D, mode, sel){
   const esc = v => escG(fixTy(v)), uq = L => L.filter((r, i) => L.findIndex(x => x.t.n == r.t.n && x.proj === r.proj) == i);
   const M = D.M, co = M.company, by = M.by, dt = M.date || today.toLocaleDateString('en-GB', {day: '2-digit', month: 'long', year: 'numeric'});
@@ -1426,7 +1431,7 @@ function rpSlides(D, mode, sel){
   const cats = D.ok.map(p => ({p, c: catOf(p.c.tot.a, p.c.tot.pl), g: (p.c.tot.a - p.c.tot.pl)*100})), worst = [...cats].sort((a, b) => a.g - b.g)[0], nLate = cats.filter(x => x.c == 'Late').length, nRisk = cats.filter(x => x.c == 'At Risk').length;
   const upc = D.leaves.filter(r => r.a < 1 && r.f >= today).sort((a, b) => a.f - b.f)[0] || D.overdue[0];
   const P = {}, put = (k, h) => { (P[k] = P[k] || []).push(h); };
-  put('cover', sl('', `<div class="rti"><p class="reyebrow">For the Top Management Team · ${mode == 'short' ? 'Summary' : mode == 'custom' ? 'Selected sections' : 'Full detail'}</p><h1>Technical Department<br>progress ${mode == 'short' ? 'summary' : 'report'}</h1><div class="rtg"><span>Company</span><b>${fx(co)}</b><span>Period</span><b>${esc(per)}</b><span>Scope</span><b>${D.ok.length} projects · ${D.W} drawings · ${STAFF.length} staff</b><span>Presented by</span><b>${fx(by)}</b><span>Date</span><b>${esc(dt)}</b></div></div>`, 'cover'));
+  put('cover', sl('', `<div class="rti"><p class="reyebrow">For the Top Management Team · ${mode == 'short' ? 'Summary' : mode == 'custom' ? 'Selected sections' : 'Full detail'}</p><h1>Technical Department<br>progress ${mode == 'short' ? 'summary' : 'report'}</h1><div class="rtg"><span>Company</span><b>${fx(co)}</b><span>Period</span><b>${esc(per)}</b><span>Scope</span><b>${rpScope(D, '<br>')}</b><span>Presented by</span><b>${fx(by)}</b><span>Date</span><b>${esc(dt)}</b></div></div>`, 'cover'));
   /* scorecard */
   const mc = D.months.map(mlab), row = (name, vals, st) => `<tr><td>${name}</td>${vals.map(v => `<td>${v === '' || v == null ? DASH : v}</td>`).join('')}<td>${st}</td></tr>`, tag = (ok, t1, t2) => `<i class="${ok ? 'ok' : 'bad'}">${ok ? t1 : t2}</i>`;
   const done = D.leaves.filter(r => r.a >= 1).length;
@@ -1604,7 +1609,7 @@ function rpSlides(D, mode, sel){
   const dvIss = {}; D.per.forEach(() => {}); D.leaves.filter(r => r.a >= 1 && r.af && D.months.includes(mkd(r.af))).forEach(r => { const w = r.t.who || ''; whoNames(w).forEach(n => { const k = (staffOf(n) || {}).name || n; dvIss[k] = (dvIss[k] || 0) + 1; }); });
   const topIs = Object.entries(dvIss).sort((a, b) => b[1] - a[1]), topIsN = topIs.reduce((x, y) => x + y[1], 0);
   const bR = [];
-  const bcov = rpFrame('', '', `<div class="rti"><p class="reyebrow">Top Management Briefing</p><h1>Technical Department<br>${D.N == 1 ? 'Monthly ' : ''}Progress Report</h1><div class="rtg"><span>Company</span><b>${esc(co || 'SMCD')}</b><span>Period</span><b>${esc(per)}</b><span>Data through</span><b>${esc(dlb(today))}</b><span>Scope</span><b>${D.ok.length} projects · ${D.W.toLocaleString('en')} drawings · ${STAFF.length} staff</b><span>Presented by</span><b>${fx(by)}</b><span>Date</span><b>${esc(bdate)}</b></div></div>`, 'cover');
+  const bcov = rpFrame('', '', `<div class="rti"><p class="reyebrow">Top Management Briefing</p><h1>Technical Department<br>${D.N == 1 ? 'Monthly ' : ''}Progress Report</h1><div class="rtg"><span>Company</span><b>${esc(co || 'SMCD')}</b><span>Period</span><b>${esc(per)}</b><span>Data through</span><b>${esc(dlb(today))}</b><span>Scope</span><b>${rpScope(D, '<br>')}</b><span>Presented by</span><b>${fx(by)}</b><span>Date</span><b>${esc(bdate)}</b></div></div>`, 'cover');
   bR.push(bs('Executive Summary', `${pc(D.tot.a)} Progress Achieved; ${D.overdue.length} Overdue`, `<div class="bfk"><div><b>${pc(D.tot.a)}</b><span>Actual vs ${Math.round(D.tot.pl*100)}% plan</span></div><div><b>${iss}/${pln}</b><span>Drawings issued ${esc(per)}</span></div><div><b style="color:#d97706">${rate || '—'}</b><span>Issued on time</span></div><div><b style="color:#c0262d">${D.overdue.length}</b><span>Overdue items open</span></div></div>
     <div class="bfg3">${bcard('Project Status', `${nLate} late, ${nRisk} at risk, ${nOn} on track.`)}${bcard('Biggest Gap', D.overdue.length ? `${esc(topPj.n)} leads with ${topPj.v} overdue.` : 'No item is overdue.')}${bcard('Data Caution', nBad ? `${nBad} reconciliation check${nBad == 1 ? '' : 's'} remain open.` : 'All data checks reconcile.')}</div>`));
   const mo1 = a => `${Math.round(a*100)}%`;
