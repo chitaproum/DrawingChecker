@@ -1038,14 +1038,9 @@ body.layout-presentation .pg canvas {
   display: block;
   width: auto;
   height: auto;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 96px);
+  max-width: calc(var(--vw, 100vw) - 32px);
+  max-height: calc(var(--vh, 100vh) - 32px);
   background: #ffffff;
-}
-.vwrap.fs.layout-fs-slide .pg canvas,
-body.layout-presentation .vwrap.fs .pg canvas {
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 76px);
 }
 
 body.layout-book .view {
@@ -1071,28 +1066,20 @@ body.layout-book .pg canvas {
   display: block;
   width: auto;
   height: auto;
-  max-width: calc(50vw - 24px);
-  max-height: calc(100vh - 96px);
+  max-width: calc(var(--vw, 100vw) / 2 - 24px);
+  max-height: calc(var(--vh, 100vh) - 32px);
   background: #ffffff;
-}
-body.layout-book .vwrap.fs .pg canvas {
-  max-height: calc(100vh - 76px);
 }
 
 .slide-nav-float {
   display: none;
-  position: absolute;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.88);
+  flex: none;
+  background: #0f172a;
   color: #fff;
-  padding: 6px 14px;
-  border-radius: 99px;
+  padding: 7px 14px;
   gap: 12px;
   align-items: center;
-  z-index: 40;
-  box-shadow: var(--shadow-md);
+  justify-content: center;
   font-size: 12px;
   font-weight: 600;
 }
@@ -1108,6 +1095,8 @@ body.layout-book .slide-nav-float { display: flex; }
   font-size: 11.5px;
   font-weight: 600;
 }
+.slide-nav-float label { display: flex; align-items: center; gap: 6px; }
+.slide-nav-float input { width: 52px; padding: 3px 4px; text-align: center; font: inherit; color: #fff; background: #1e293b; border: 1px solid #64748b; border-radius: 6px; }
 .slide-nav-float button:disabled { opacity: 0.4; cursor: default; }
 
 /* Full Screen */
@@ -1940,7 +1929,7 @@ td.bad { color: var(--err); font-weight: 700; }
         <!-- Floating Slide/Book Navigation -->
         <div class="slide-nav-float">
           <button type="button" id="prevPageBtn">◀ Prev</button>
-          <span id="pageIndicator">Sheet 1 of 1</span>
+          <label title="Type a page number and press Enter">Page <input type="text" id="pageGo" inputmode="numeric" autocomplete="off" value="1" aria-label="Go to page"> <span id="pageIndicator">of 1</span></label>
           <button type="button" id="nextPageBtn">Next ▶</button>
         </div>
       </div>
@@ -2231,14 +2220,38 @@ document.querySelectorAll(".drawer-tab").forEach(btn => btn.addEventListener("cl
 
 // ================= VIEW LAYOUT MODES (SCROLL / SLIDE / BOOK) =================
 function setViewLayout(layout) {
+  const from = VIEW_LAYOUT === "scroll" ? scrollPage() : READER_PAGE;   // stay on the page that is open
   VIEW_LAYOUT = layout;
   document.querySelectorAll("[data-vlayout]").forEach(b => b.classList.toggle("active", b.dataset.vlayout === layout));
   document.body.classList.toggle("layout-presentation", layout === "presentation");
   document.body.classList.toggle("layout-book", layout === "book");
-  READER_PAGE = 0;
+  READER_PAGE = Math.max(0, from);
   setZ(100);
   updateReaderPages();
+  if (layout === "scroll") { const pg = document.querySelectorAll(".pg")[READER_PAGE]; if (pg) $("#view").scrollTop += pg.getBoundingClientRect().top - $("#view").getBoundingClientRect().top - 16; }
 }
+// the page that fills most of the viewer in Scroll mode
+function scrollPage() {
+  const v = $("#view").getBoundingClientRect(); let best = 0, most = 0;
+  document.querySelectorAll(".pg").forEach((p, i) => { const b = p.getBoundingClientRect(), h = Math.min(b.bottom, v.bottom) - Math.max(b.top, v.top); if (h > most + 1) { most = h; best = i; } });
+  return best;
+}
+// The number a page carries in the document itself: DOC_NUM[i] is set only when it differs from the position in the file
+let DOC_NUM = null;
+const pageNo = i => (DOC_NUM && DOC_NUM[i]) || (DOC_NUM ? "–" : String(i + 1));
+function docNumbers(cands, labels) {
+  const N = cands.length, votes = new Map();
+  cands.forEach((c, i) => new Set(c.map(n => n - i - 1)).forEach(o => votes.set(o, (votes.get(o) || 0) + 1)));
+  const top = [...votes].sort((a, b) => b[1] - a[1] || Math.abs(a[0]) - Math.abs(b[0]))[0];
+  if (top && top[1] >= 3 && top[1] >= N / 2) return top[0] === 0 ? null : cands.map((c, i) => i + 1 + top[0] > 0 ? String(i + 1 + top[0]) : "");
+  return labels && labels.length === N && labels.some((l, i) => l && l !== String(i + 1)) ? labels : null;
+}
+// fit size of the viewer, used by the Slide and Book styles
+new ResizeObserver(() => {
+  const v = $("#view"); if (!v.offsetWidth) return;
+  v.style.setProperty("--vw", v.offsetWidth + "px"); v.style.setProperty("--vh", v.offsetHeight + "px");
+  if (VIEW_LAYOUT !== "scroll" && Z !== 100) setZ(Z);
+}).observe($("#view"));
 document.querySelectorAll("[data-vlayout]").forEach(btn => btn.addEventListener("click", () => setViewLayout(btn.dataset.vlayout)));
 
 function updateReaderPages() {
@@ -2251,7 +2264,7 @@ function updateReaderPages() {
   if (VIEW_LAYOUT === "presentation") {
     READER_PAGE = Math.max(0, Math.min(total - 1, READER_PAGE));
     pgs[READER_PAGE].classList.add("active-slide");
-    $("#pageIndicator").textContent = `Page ${READER_PAGE + 1} of ${total}`;
+    showPageNo(READER_PAGE, READER_PAGE, total);
     $("#prevPageBtn").disabled = READER_PAGE === 0;
     $("#nextPageBtn").disabled = READER_PAGE >= total - 1;
   } else if (VIEW_LAYOUT === "book") {
@@ -2259,15 +2272,28 @@ function updateReaderPages() {
     pgs[READER_PAGE].classList.add("active-spread");
     if (pgs[READER_PAGE + 1]) {
       pgs[READER_PAGE + 1].classList.add("active-spread");
-      $("#pageIndicator").textContent = `Pages ${READER_PAGE + 1}–${READER_PAGE + 2} of ${total}`;
+      showPageNo(READER_PAGE, READER_PAGE + 1, total);
     } else {
-      $("#pageIndicator").textContent = `Page ${READER_PAGE + 1} of ${total}`;
+      showPageNo(READER_PAGE, READER_PAGE, total);
     }
     $("#prevPageBtn").disabled = READER_PAGE === 0;
     $("#nextPageBtn").disabled = READER_PAGE + 2 >= total;
   }
 }
 
+function showPageNo(a, b, total) {
+  $("#pageGo").value = pageNo(a);
+  const pos = a === b ? a + 1 : (a + 1) + "–" + (b + 1);
+  $("#pageIndicator").textContent = (a === b ? "" : "– " + pageNo(b) + " ") + (DOC_NUM ? `(${pos} of ${total} in the file)` : `of ${total}`);
+}
+$("#pageGo").addEventListener("focus", e => e.target.select());
+$("#pageGo").addEventListener("change", e => {
+  const t = e.target.value.trim(), total = document.querySelectorAll(".pg").length; let i = DOC_NUM ? DOC_NUM.indexOf(t) : -1;
+  if (i < 0 && /^\d+$/.test(t) && +t >= 1 && (!DOC_NUM || !DOC_NUM.some(n => /^\d+$/.test(n)))) i = Math.min(total, +t) - 1;
+  if (i >= 0) READER_PAGE = i;
+  updateReaderPages();
+});
+$("#pageGo").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 $("#prevPageBtn").onclick = () => { READER_PAGE -= (VIEW_LAYOUT === "book" ? 2 : 1); updateReaderPages(); };
 $("#nextPageBtn").onclick = () => { READER_PAGE += (VIEW_LAYOUT === "book" ? 2 : 1); updateReaderPages(); };
 
@@ -2768,7 +2794,7 @@ async function openFileObject(file, driveMeta = {}) {
 
   try { dispose3d(); } catch (e) {}
   if (window.VIDURL) { try { URL.revokeObjectURL(window.VIDURL); } catch (e) {} window.VIDURL = null; }
-  PM.length = 0; LM.length = 0; PASS.length = 0; INK.length = 0; READER_PAGE = 0;
+  PM.length = 0; LM.length = 0; PASS.length = 0; INK.length = 0; READER_PAGE = 0; DOC_NUM = null;
   Z = 100; $("#zoomPctLabel").textContent = "100%";
   $("#view").innerHTML = "";
   $("#emptyStage").hidden = true;
@@ -2869,16 +2895,19 @@ async function openFileObject(file, driveMeta = {}) {
 async function readPdf(file) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-  PDF = pdf;
-  const pages = [];
+  PDF = pdf; DOC_NUM = null;
+  const pages = [], cands = [];
   for (let p = 1; p <= pdf.numPages; p++) {
-    const tc = await (await pdf.getPage(p)).getTextContent();
+    const pgp = await pdf.getPage(p), tc = await pgp.getTextContent(), vp1 = pgp.getViewport({ scale: 1 });
+    cands.push(tc.items.map(i => { const m = /^(?:page\s*)?[-–—]?\s*(\d{1,4})\s*(?:(?:\/|of)\s*\d{1,4}\s*)?[-–—]?$/i.exec(i.str.trim()); if (!m) return 0; const y = vp1.convertToViewportPoint(i.transform[4], i.transform[5])[1] / vp1.height; return y < .1 || y > .88 ? +m[1] : 0; }).filter(Boolean));
     const items = tc.items.filter(i => i.str.trim()).map(i => ({ s: i.str.replace(/\s+/g, " ").trim(), x: i.transform[4], y: i.transform[5], w: i.width, h: i.height || 8 })).sort((a, b) => b.y - a.y || a.x - b.x);
     PM.push({ items });
     const ls = []; let cur = null;
     for (const it of items) { if (cur && Math.abs(cur.y - it.y) <= 3) cur.a.push(it); else { cur = { y: it.y, a: [it] }; ls.push(cur); } }
     pages.push(ls.map(l => { let o = 0; l.a.sort((p, q) => p.x - q.x).forEach(i => { i.o = o; o += i.s.length + 1; }); LM.push({ p: p - 1, its: l.a }); return l.a.map(i => i.s).join(" "); }));
   }
+  const labels = await pdf.getPageLabels().catch(() => null);
+  if (PDF === pdf) DOC_NUM = docNumbers(cands, labels);
   return pages;
 }
 
@@ -2908,14 +2937,18 @@ async function drawPdfPages(F) {
   }
 
   v.innerHTML = "";
-  for (let p = 0; p < PDF.numPages; p++) {
-    const page = await PDF.getPage(p + 1), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2.5, 2400 / v1.width) });
+  const doc = PDF;
+  for (let p = 0; p < doc.numPages; p++) {
+    const page = await doc.getPage(p + 1);
+    if (PDF !== doc) return;
+    const v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2.5, 2400 / v1.width) });
     const w = document.createElement("div"); w.className = "pg"; w.dataset.pgidx = p;
     const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
     w.appendChild(cv); v.appendChild(w);
     w.insertAdjacentHTML("beforeend", `<svg class="ink" viewBox="0 0 ${vp.width} ${vp.height}" preserveAspectRatio="none"></svg>`);
     w._pdf = { page, vp }; w._mm = 25.4 / 72 / vp.scale;
     await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+    if (PDF !== doc) return;
     F.forEach((f, i) => f.locs.filter(l => l.p === p).forEach(l => {
       const [vx, vy] = vp.convertToViewportPoint(l.x, l.y), hh = Math.max(l.h * vp.scale, 10) * 1.3;
       const d = document.createElement("div"); d.className = "mk " + SC[f.sev] + (l.xx ? " xx" : ""); d.dataset.f = i; d.dataset.n = i + 1; d.title = "#" + (i + 1) + " " + f.title;
@@ -3057,7 +3090,7 @@ function buildPageThumbnails() {
   grid.innerHTML = canvases.map((cv, i) => `
     <div class="thumb-card" data-jumppg="${i}">
       <img src="${cv.toDataURL("image/jpeg", 0.35)}" alt="Page ${i + 1}">
-      <span>Page ${i + 1}</span>
+      <span>Page ${DOC_NUM ? pageNo(i) + " (" + (i + 1) + " in the file)" : i + 1}</span>
     </div>`).join("");
 }
 
@@ -3822,7 +3855,8 @@ function setZ(nz) {
         if (Z === 100) {
           cv.style.width = ""; cv.style.height = ""; cv.style.maxWidth = ""; cv.style.maxHeight = "";
         } else {
-          const baseH = (window.innerHeight - 96) * (Z / 100);
+          const aw = VIEW_LAYOUT === "book" ? v.offsetWidth / 2 - 24 : v.offsetWidth - 32;
+          const baseH = Math.min(v.offsetHeight - 32, aw * cv.height / cv.width, cv.height) * (Z / 100);
           cv.style.maxWidth = "none";
           cv.style.maxHeight = "none";
           cv.style.height = Math.round(baseH) + "px";
@@ -4602,7 +4636,7 @@ function closeDocument(force) {
   try { dispose3d(); } catch (e) {}
   ACTIVE_FILE = { id: null, name: "", kind: "none", size: 0, folderId: null, folderName: "Local", webViewLink: "", textContent: "" };
   LAST_FILE_OBJ = null; PDF = null; LAST_PAGES = null; REPORT = "";
-  PM.length = 0; LM.length = 0; PASS.length = 0; INK.length = 0; READER_PAGE = 0;
+  PM.length = 0; LM.length = 0; PASS.length = 0; INK.length = 0; READER_PAGE = 0; DOC_NUM = null;
   $("#view").innerHTML = "";
   $("#out").hidden = true; $("#emptyStage").hidden = false; $("#markupToolbar").hidden = true;
   $("#splitPane").hidden = true; if ($("#splitToggleBtn")) $("#splitToggleBtn").classList.remove("btn-primary");
